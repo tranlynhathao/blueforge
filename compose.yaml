@@ -27,7 +27,7 @@ services:
       BF_PUBLIC_HTTPS_SUFFIX: ":${BF_HTTPS_PORT:-8443}"
       SSL_CERT_FILE: /run/secrets/tls_crt
       SSL_CERT_KEY_FILE: /run/secrets/tls_key
-      BLOCKING_PARANOIA: "${BF_WAF_PARANOIA:-1}"
+      BLOCKING_PARANOIA: "${BF_WAF_PARANOIA:-2}"
       ANOMALY_INBOUND: "5"
       ANOMALY_OUTBOUND: "4"
       ALLOWED_METHODS: "GET HEAD POST"

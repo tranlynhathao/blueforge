@@ -49,6 +49,9 @@ attacks:
      expect_rules: ["932"], body: {from_account: acc_alice01, to_account: acc_bob01, amount_minor: 1, memo: "x; cat /etc/passwd"}}
   - {name: sqli-union-in-memo, category: sqli, method: POST, path: /api/v1/transfers, actor: alice, idempotency_key: auto,
      expect_rules: ["942"], body: {from_account: acc_alice01, to_account: acc_bob01, amount_minor: 1, memo: "1 UNION SELECT owner_id FROM accounts"}}
+  - {name: pl2-rule-elsewhere, category: sqli, method: GET, actor: alice, expect_rules: ["942"],
+     path: "/api/v1/accounts/acc_alice01?note=Cam%20on%20ban%20nhieu%20%3C3",
+     note: "same text as a tuned memo, in a query parameter: the exclusion must not apply here (PL2 only)"}
   - {name: lfi-traversal, category: lfi, method: GET, actor: alice, expect_rules: ["930"],
      path: "/api/v1/accounts/acc_alice01?file=../../../../etc/passwd"}
   - {name: rce-command-injection, category: rce, method: GET, actor: alice, expect_rules: ["932"],
