@@ -230,6 +230,8 @@ class TrivyConfig(Check):
         fail_on = set(control.params["fail_on"])
         rows = []
         for path in control.params["paths"]:
+            if not (ctx.repo_root / path).is_dir():
+                raise RuntimeError(f"scan target {path} does not exist in this checkout")
             res = ctx.run(["trivy", "config", "--quiet", "--format", "json", path], timeout=300)
             if res.returncode != 0:
                 raise RuntimeError(f"trivy config failed for {path}: {res.stderr.strip()[:300]}")

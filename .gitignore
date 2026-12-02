@@ -21,3 +21,7 @@ dist/
 site/dist/
 
 .DS_Store
+
+# Terraform variables with real values
+*.tfvars
+!*.tfvars.example

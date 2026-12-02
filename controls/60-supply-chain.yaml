@@ -57,3 +57,10 @@ controls:
       params:
         paths: [edge, workloads/sample-api, infra/terraform]
         fail_on: [CRITICAL, HIGH]
+        skip_checks:
+          - id: AWS-0104
+            reason: >
+              The lab host needs outbound 443/80/53 to package mirrors, image registries, SSM and
+              CloudWatch Logs, which have no fixed address ranges; VPC interface endpoints would cost
+              more than the rest of the lab. Egress is limited by port, the host runs no SSH, and the
+              containers that need no egress sit on internal Docker networks (NET-002).

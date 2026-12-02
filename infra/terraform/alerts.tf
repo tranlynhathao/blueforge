@@ -1,0 +1,99 @@
+resource "aws_sns_topic" "alerts" {
+  name              = "${local.name}-alerts"
+  kms_master_key_id = aws_kms_key.lab.arn
+}
+
+resource "aws_sns_topic_subscription" "email" {
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
+data "aws_iam_policy_document" "alerts" {
+  statement {
+    sid       = "PublishFromLabDetections"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.alerts.arn]
+    principals {
+      type        = "Service"
+      identifiers = ["events.amazonaws.com", "cloudwatch.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
+}
+
+resource "aws_sns_topic_policy" "alerts" {
+  arn    = aws_sns_topic.alerts.arn
+  policy = data.aws_iam_policy_document.alerts.json
+}
+
+# DET-CLOUD-001: the pattern is read from the detection file.
+resource "aws_cloudwatch_event_rule" "sg_change" {
+  name          = "${local.name}-${lower(local.det_cloud.id)}"
+  description   = local.det_cloud.title
+  event_pattern = jsonencode(local.det_cloud.eventbridge_pattern)
+}
+
+resource "aws_cloudwatch_event_target" "sg_change" {
+  rule = aws_cloudwatch_event_rule.sg_change.name
+  arn  = aws_sns_topic.alerts.arn
+}
+
+# Transfer bucket for Ansible over SSM (the amazon.aws.aws_ssm connection
+# copies modules through S3). Short-lived objects only.
+resource "aws_s3_bucket" "transfer" {
+  bucket_prefix = "${local.name}-ansible-"
+  force_destroy = true
+}
+
+resource "aws_s3_bucket_public_access_block" "transfer" {
+  bucket                  = aws_s3_bucket.transfer.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_ownership_controls" "transfer" {
+  bucket = aws_s3_bucket.transfer.id
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "transfer" {
+  bucket = aws_s3_bucket.transfer.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "transfer" {
+  bucket = aws_s3_bucket.transfer.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.lab.arn
+    }
+    bucket_key_enabled = true
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "transfer" {
+  bucket = aws_s3_bucket.transfer.id
+  rule {
+    id     = "expire-transfers"
+    status = "Enabled"
+    filter {}
+    expiration {
+      days = 1
+    }
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
+  }
+}
