@@ -1,0 +1,104 @@
+{
+  "runs": [
+    {
+      "run_id": "20261202T151819Z-verify-local-22c14d",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-02T15:18:19.422Z",
+      "commit": "4248f6111efa0853ac690f2834be5bde1acb4277",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 1,
+        "NOT_APPLICABLE": 0,
+        "NOT_TESTED": 0,
+        "PASS": 15
+      },
+      "status": null,
+      "label": "Baseline (PL1, unpatched images): VUL-001 fails on fixable HIGH CVEs in the edge image"
+    },
+    {
+      "run_id": "20261202T151850Z-verify-local-e925ec",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-02T15:18:50.786Z",
+      "commit": "4248f6111efa0853ac690f2834be5bde1acb4277",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 2,
+        "NOT_APPLICABLE": 0,
+        "NOT_TESTED": 0,
+        "PASS": 0
+      },
+      "status": null,
+      "label": "WAF-TUNE-001 experiment: paranoia 2 without exclusions (5 false positives; DRF-001 flags the override)"
+    },
+    {
+      "run_id": "20261202T152012Z-verify-local-3a4f91",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-02T15:20:12.705Z",
+      "commit": "210a35fe640344442f013f58ef7a12061fd26c05",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 0,
+        "NOT_APPLICABLE": 0,
+        "NOT_TESTED": 0,
+        "PASS": 16
+      },
+      "status": null,
+      "label": "FND-001 retest after patching base OS packages: all controls pass"
+    },
+    {
+      "run_id": "20261202T152103Z-verify-local-b0449f",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-02T15:21:03.739Z",
+      "commit": "646496b98cc18e9aba1a518a4a6e16ecd3da26b6",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 0,
+        "NOT_APPLICABLE": 0,
+        "NOT_TESTED": 0,
+        "PASS": 16
+      },
+      "status": null,
+      "label": "Paranoia 2 with scoped memo exclusion: all controls pass"
+    },
+    {
+      "run_id": "20261202T152132Z-drill-waf-63a6f1",
+      "kind": "drill",
+      "scenario": "waf",
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-02T15:21:32.279Z",
+      "commit": "646496b98cc18e9aba1a518a4a6e16ecd3da26b6",
+      "counts": {
+        "PASS": 1
+      },
+      "status": "PASS",
+      "label": "Drill A: WAF block, audit record and detection"
+    },
+    {
+      "run_id": "20261202T152133Z-drill-authz-ee6025",
+      "kind": "drill",
+      "scenario": "authz",
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-02T15:21:33.875Z",
+      "commit": "646496b98cc18e9aba1a518a4a6e16ecd3da26b6",
+      "counts": {
+        "PASS": 1
+      },
+      "status": "PASS",
+      "label": "Drill B: authorization-denial burst, detection, token revocation and restore"
+    }
+  ]
+}
