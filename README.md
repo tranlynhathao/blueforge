@@ -17,8 +17,8 @@ All data is synthetic. Nothing here is a production system.
 
 | Track | State | Evidence |
 |---|---|---|
-| Local platform (Docker Compose) | **Verified**: 16 of 16 controls pass on commit `646496b`; WAF and authorization drills pass | `evidence/runs/` |
-| AWS deployment | **Not deployed.** Terraform and Ansible are being written; no AWS resource exists and no cloud claim is made | `docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md` (pending approval) |
+| Local platform (Docker Compose) | **Verified**: 16 of 16 controls and both drills pass, reproduced from a fresh clone of `86b8905` | `evidence/runs/20261202T154221Z-verify-local-fa2ccd` |
+| AWS deployment | **Not deployed.** Terraform is written, validated and scanned (`terraform validate`, Trivy) but has never been applied; no AWS resource exists and no cloud claim is made | `infra/terraform/`, `docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md` (pending approval) |
 | PayProof integration | **Not started.** The workload contract is defined; BlueForge runs on its own sample API | `docs/WORKLOAD_CONTRACT.md` |
 
 ## What runs
