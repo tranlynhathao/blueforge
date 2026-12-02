@@ -32,6 +32,14 @@ class Redactor:
             key=lambda kv: len(kv[1]),
             reverse=True,
         )
+        self._paths: list[tuple[str, str]] = []
+
+    def add_path(self, path: str, placeholder: str) -> None:
+        """Replace a local filesystem prefix (repository root, home directory)
+        so published evidence does not reveal local user or directory names."""
+        if path and len(path) > 1:
+            self._paths.append((path.rstrip("/"), placeholder))
+            self._paths.sort(key=lambda kv: len(kv[0]), reverse=True)
 
     def add(self, label: str, value: str) -> None:
         if value and len(value) >= 8:
@@ -39,6 +47,8 @@ class Redactor:
             self._known.sort(key=lambda kv: len(kv[1]), reverse=True)
 
     def redact(self, text: str) -> str:
+        for path, placeholder in self._paths:
+            text = text.replace(path, placeholder)
         for label, value in self._known:
             text = text.replace(value, f"[REDACTED:{label}]")
         for label, pattern in _PATTERNS:

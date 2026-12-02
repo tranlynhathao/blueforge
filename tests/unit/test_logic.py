@@ -45,6 +45,13 @@ def test_redactor_known_values_take_priority():
     assert r.contains_secret("nothing here") == []
 
 
+def test_redactor_normalizes_local_paths():
+    r = Redactor()
+    r.add_path("/Users/someone", "~")
+    r.add_path("/Users/someone/work/blueforge", "<repo>")
+    assert r.redact("/Users/someone/work/blueforge/runs/x and /Users/someone/.aws") == "<repo>/runs/x and ~/.aws"
+
+
 # --- detection engine ----------------------------------------------------------
 
 RULE = Rule("DET-APP-001", "t", "api", {"event_type": "authz.denied"}, "actor", 3, 60, "medium", "", None)

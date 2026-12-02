@@ -77,6 +77,8 @@ def load_environment(name: str, repo_root: Path = REPO_ROOT) -> RunContext:
     if not isinstance(env, dict) or env.get("kind") not in {"local", "aws"}:
         raise EnvironmentError_(f"{path}: 'kind' must be local or aws")
     redactor = Redactor()
+    redactor.add_path(str(repo_root.resolve()), "<repo>")
+    redactor.add_path(str(Path.home()), "~")
     secrets: dict[str, str] = {}
     sdir = env.get("secrets_dir")
     if sdir:
