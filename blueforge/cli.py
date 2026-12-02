@@ -6,6 +6,8 @@
     blueforge drill --scenario waf             run a controlled detection drill
     blueforge report --run-id <id>             re-render a report and re-verify evidence integrity
     blueforge runs                             list recorded runs
+    blueforge publish --run-id <id> --label .. promote a clean, verified run to evidence/
+    blueforge check-evidence                   re-verify every committed evidence run
 
 Exit codes: 0 ok, 1 control failed, 2 check error (or NOT_TESTED with
 --strict), 3 invalid specification or usage, 4 evidence integrity failure.
@@ -95,6 +97,29 @@ def cmd_report(args) -> int:
     return ExitCode.EVIDENCE_INVALID if problems else ExitCode.OK
 
 
+def cmd_publish(args) -> int:
+    from .publish import PublishError, publish
+
+    ctx = load_environment(args.environment)
+    try:
+        dest = publish(ctx, args.runs_dir, args.run_id, args.label)
+    except PublishError as e:
+        _p(f"refusing to publish: {e}")
+        return ExitCode.EVIDENCE_INVALID
+    print(dest)
+    return ExitCode.OK
+
+
+def cmd_check_evidence(args) -> int:
+    from .publish import verify_published
+
+    problems = verify_published(REPO_ROOT)
+    for p in problems:
+        print(p)
+    print(f"{len(problems)} integrity problem(s) in evidence/")
+    return ExitCode.EVIDENCE_INVALID if problems else ExitCode.OK
+
+
 def cmd_runs(args) -> int:
     if not args.runs_dir.is_dir():
         return ExitCode.OK
@@ -128,6 +153,14 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--run-id", required=True)
     r.set_defaults(fn=cmd_report)
     sub.add_parser("runs").set_defaults(fn=cmd_runs)
+    pb = sub.add_parser("publish", help="copy a verified run into the committed evidence/ directory")
+    pb.add_argument("--run-id", required=True)
+    pb.add_argument("--label", required=True, help="one-line description shown on the evidence site")
+    pb.add_argument("--environment", "-e", default="local", help="environment whose secrets are scanned for")
+    pb.set_defaults(fn=cmd_publish)
+    sub.add_parser("check-evidence", help="verify integrity of every committed evidence run").set_defaults(
+        fn=cmd_check_evidence
+    )
     return p
 
 

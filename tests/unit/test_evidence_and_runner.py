@@ -139,3 +139,41 @@ def test_unsafe_evidence_names_rejected(tmp_path):
 )
 def test_exit_codes(statuses, strict, code):
     assert aggregate_exit_code(statuses, strict) == code
+
+
+def _recorded_run(tmp_path, fake, dirty: bool):
+    s = store(tmp_path)
+    r = execute_control(ctx(tmp_path), control(), s)
+    s.write_json("run.json", {"run_id": s.run_id, "kind": "verify", "source": {"commit": "abc", "dirty": dirty}})
+    s.write_json("results.json", {"results": [r.to_dict()], "counts": {"PASS": 1}})
+    s.finalize()
+    return s
+
+
+def test_publish_refuses_dirty_and_secret_bearing_runs(tmp_path, fake):
+    from blueforge.publish import PublishError, publish
+
+    c = ctx(tmp_path)
+    s = _recorded_run(tmp_path, fake, dirty=True)
+    with pytest.raises(PublishError, match="modified working tree"):
+        publish(c, tmp_path / "runs", s.run_id, "x")
+
+    s2 = _recorded_run(tmp_path, fake, dirty=False)
+    leaked = s2.root / "drill.json"
+    leaked.write_text('{"note": "AKIAIOSFODNN7EXAMPLE"}')  # outside evidence/: caught by the secret scan
+    with pytest.raises(PublishError, match="secret pattern"):
+        publish(c, tmp_path / "runs", s2.run_id, "x")
+    leaked.unlink()
+
+    ev = next((s2.root / "evidence").rglob("*.json"))
+    original = ev.read_text()
+    ev.write_text(original + " ")
+    with pytest.raises(PublishError, match="integrity"):
+        publish(c, tmp_path / "runs", s2.run_id, "x")
+    ev.write_text(original)
+
+    dest = publish(c, tmp_path / "runs", s2.run_id, "clean run")
+    index = json.loads((tmp_path / "evidence" / "index.json").read_text())
+    assert dest.is_dir() and index["runs"][0]["label"] == "clean run"
+    with pytest.raises(PublishError, match="already published"):
+        publish(c, tmp_path / "runs", s2.run_id, "again")
