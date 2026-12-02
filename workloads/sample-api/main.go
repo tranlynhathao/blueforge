@@ -22,6 +22,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -36,7 +37,10 @@ var (
 	idemPattern      = regexp.MustCompile(`^[A-Za-z0-9_-]{16,64}$`)
 )
 
-const maxAmountMinor = 50_000_000 // 50,000,000 VND synthetic per-transfer cap
+const (
+	maxAmountMinor = 50_000_000 // 50,000,000 VND synthetic per-transfer cap
+	maxMemoChars   = 140
+)
 
 type server struct {
 	db     *pgxpool.Pool
@@ -332,8 +336,7 @@ func (s *server) createTransfer(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_body")
 		return
 	}
-	if req.AmountMinor <= 0 || req.AmountMinor > maxAmountMinor || len(req.Memo) > 140 ||
-		!idPattern.MatchString(req.ToAccount) || req.FromAccount == req.ToAccount {
+	if !validTransfer(req) {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_transfer")
 		return
 	}
@@ -367,6 +370,15 @@ func (s *server) createTransfer(w http.ResponseWriter, r *http.Request) {
 	}
 	s.audit(ctx, "transfer.completed", "transfer.create", req.FromAccount, "allow", reason)
 	writeJSON(w, status, t)
+}
+
+// validTransfer checks the request shape before any database access. The memo
+// limit counts characters, matching the database CHECK (length(memo) <= 140):
+// Vietnamese text with diacritics uses several bytes per character.
+func validTransfer(req transferRequest) bool {
+	return req.AmountMinor > 0 && req.AmountMinor <= maxAmountMinor &&
+		utf8.ValidString(req.Memo) && utf8.RuneCountInString(req.Memo) <= maxMemoChars &&
+		idPattern.MatchString(req.ToAccount) && req.FromAccount != req.ToAccount
 }
 
 var (

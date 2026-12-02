@@ -36,6 +36,9 @@ legitimate:
      expect_status: 201, body: {from_account: acc_alice01, to_account: acc_bob01, amount_minor: 1000, memo: "Tien dien: 1=1 phan, nuoc: 2 phan (or 3 neu thang 12)"}}
   - {name: memo-shell-ish, method: POST, path: /api/v1/transfers, actor: alice, idempotency_key: auto,
      expect_status: 201, body: {from_account: acc_alice01, to_account: acc_bob01, amount_minor: 1000, memo: "Tra no | gop qua & tien ship"}}
+  - {name: memo-long-vietnamese, method: POST, path: /api/v1/transfers, actor: alice, idempotency_key: auto,
+     expect_status: 201, note: "under 140 characters but over 140 bytes in UTF-8",
+     body: {from_account: acc_alice01, to_account: acc_bob01, amount_minor: 1000, memo: "Chuyển tiền học phí học kỳ hai cho em gái Ngọc, gồm tiền sách, đồng phục và tiền xe buýt tháng Mười Hai; nhớ xác nhận giúp anh nhé"}}
 attacks:
   - {name: sqli-union-query, category: sqli, method: GET, actor: alice, expect_rules: ["942"],
      path: "/api/v1/accounts/acc_alice01?sort=1%27%20UNION%20SELECT%20password%20FROM%20users--"}

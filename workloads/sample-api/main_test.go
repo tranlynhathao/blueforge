@@ -116,3 +116,28 @@ func TestAuthnRejectsMissingAndUnknownTokens(t *testing.T) {
 		t.Fatal("credential material written to logs")
 	}
 }
+
+func TestValidTransferCountsMemoCharactersNotBytes(t *testing.T) {
+	base := transferRequest{FromAccount: "acc_alice01", ToAccount: "acc_bob01", AmountMinor: 1000}
+	vietnamese := strings.Repeat("ệ", 140) // 140 characters, 420 bytes in UTF-8
+	cases := []struct {
+		name string
+		mod  func(r *transferRequest)
+		ok   bool
+	}{
+		{"140 multi-byte characters accepted", func(r *transferRequest) { r.Memo = vietnamese }, true},
+		{"141 characters rejected", func(r *transferRequest) { r.Memo = vietnamese + "a" }, false},
+		{"invalid UTF-8 rejected", func(r *transferRequest) { r.Memo = "\xff\xfe" }, false},
+		{"zero amount", func(r *transferRequest) { r.AmountMinor = 0 }, false},
+		{"over cap", func(r *transferRequest) { r.AmountMinor = maxAmountMinor + 1 }, false},
+		{"self transfer", func(r *transferRequest) { r.ToAccount = r.FromAccount }, false},
+		{"bad destination id", func(r *transferRequest) { r.ToAccount = "acc_BOB" }, false},
+	}
+	for _, c := range cases {
+		r := base
+		c.mod(&r)
+		if got := validTransfer(r); got != c.ok {
+			t.Errorf("%s: validTransfer = %v, want %v", c.name, got, c.ok)
+		}
+	}
+}
