@@ -1,0 +1,20 @@
+# SEEDED INSECURE FIXTURE - local negative tests only, never deploy.
+# Applied on top of compose.yaml under a separate project name so the runner
+# can prove it detects each weakening. Every published port stays on loopback.
+services:
+  edge:
+    ports: !override
+      - "127.0.0.1:9443:8443"
+      - "127.0.0.1:9080:8080"
+    environment:
+      BF_PUBLIC_HTTPS_SUFFIX: ":9443"
+  api:
+    user: "0:0"                     # CTR-001: runs as root
+    privileged: true                # CTR-001: privileged
+    cap_add: [NET_ADMIN]            # CTR-001: added capability
+    security_opt: !reset []         # CTR-001: no-new-privileges removed
+    read_only: false                # CTR-001: writable root filesystem
+  db:
+    ports:
+      - "127.0.0.1:15432:5432"      # NET-001: database published on the host
+    networks: [data_net, app_net]   # NET-002: edge network can reach the database

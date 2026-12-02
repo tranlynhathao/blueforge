@@ -1,0 +1,59 @@
+controls:
+  - id: SEC-001
+    title: No secrets in Git history
+    family: secrets
+    severity: critical
+    environments: [local]
+    rationale: A leaked credential in history stays leaked after it is deleted from the tree.
+    references: ["MoMo JD: secret scanning"]
+    check:
+      type: gitleaks_scan
+      params: {}
+
+  - id: SEC-002
+    title: Local secrets, Terraform state and keys are never tracked
+    family: secrets
+    severity: critical
+    environments: [local]
+    rationale: >
+      Defence in depth for SEC-001: even a non-secret-looking state file can hold
+      credentials and resource identifiers.
+    check:
+      type: no_tracked_sensitive_files
+      params:
+        forbidden_patterns:
+          - "^\\.secrets/"
+          - "\\.tfstate(\\.|$)"
+          - "\\.(pem|key|p12|pfx)$"
+          - "(^|/)\\.env(\\.|$)"
+          - "^runs/"
+
+  - id: VUL-001
+    title: Workload images have no fixable HIGH/CRITICAL vulnerabilities
+    family: vulnerability
+    severity: high
+    environments: [local]
+    rationale: >
+      Fixable findings at HIGH or above block release unless a dated, justified
+      exception exists. Findings without an upstream fix are reported and
+      tracked rather than silently ignored.
+    references: ["MoMo JD: container scanning, severity triage and remediation tracking"]
+    check:
+      type: trivy_image
+      params:
+        images: [blueforge/edge:local, blueforge/sample-api:local]
+        fail_on: [CRITICAL, HIGH]
+        exceptions_file: security/vuln-exceptions.yaml
+
+  - id: VUL-002
+    title: Dockerfiles and Terraform have no HIGH/CRITICAL misconfigurations
+    family: vulnerability
+    severity: medium
+    environments: [local]
+    rationale: Infrastructure code is reviewed by a scanner before it is applied.
+    references: ["MoMo JD: IaC and CI/CD security gates"]
+    check:
+      type: trivy_config
+      params:
+        paths: [edge, workloads/sample-api, infra/terraform]
+        fail_on: [CRITICAL, HIGH]

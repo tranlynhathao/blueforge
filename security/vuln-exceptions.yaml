@@ -1,0 +1,4 @@
+# Accepted vulnerability exceptions. Each entry needs an owner, a reason that
+# explains why the risk is acceptable in this deployment, and an expiry date;
+# expired entries stop applying automatically.
+exceptions: []

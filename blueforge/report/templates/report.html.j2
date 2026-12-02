@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlueForge run {{ run.run_id }}</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#57606a; --line:#d0d7de; --bg:#ffffff; --pass:#1a7f37; --fail:#cf222e;
+          --err:#9a6700; --nt:#6e7781; --na:#8c959f; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg);
+         margin: 0 auto; max-width: 1080px; padding: 32px 24px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); } code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+  .PASS { background: var(--pass); } .FAIL { background: var(--fail); } .ERROR { background: var(--err); }
+  .NOT_TESTED { background: var(--nt); } .NOT_APPLICABLE { background: var(--na); }
+  .meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 16px 0; }
+  .meta div:nth-child(odd) { color: var(--muted); }
+  .counts span { margin-right: 12px; }
+  details { margin: 4px 0 12px; } summary { cursor: pointer; color: var(--muted); }
+  .obs-fail { color: var(--fail); } .integrity-bad { border: 2px solid var(--fail); padding: 8px 12px; }
+  .integrity-ok { border: 1px solid var(--line); padding: 8px 12px; }
+</style>
+</head>
+<body>
+<h1>BlueForge {{ run.kind }} run</h1>
+<div class="muted mono">{{ run.run_id }}</div>
+
+<div class="meta">
+  <div>Environment</div><div>{{ run.environment }} ({{ run.environment_kind }})</div>
+  <div>Started / finished (UTC)</div><div>{{ run.started_at }} / {{ run.finished_at }}</div>
+  <div>Source revision</div><div class="mono">{{ run.source.commit or "uncommitted" }}{% if run.source.dirty %} <strong class="obs-fail">(working tree modified)</strong>{% endif %}</div>
+  <div>Control spec sha256</div><div class="mono">{{ run.control_spec_sha256 }}</div>
+  <div>Runner</div><div>blueforge {{ run.blueforge_version }} on {{ run.platform.system }}/{{ run.platform.machine }}, Python {{ run.platform.python }}</div>
+  <div>Tools</div><div class="mono">{% for k, v in run.tools.items() %}{{ k }}: {{ v or "not installed" }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>
+</div>
+
+<div class="{{ 'integrity-bad' if problems else 'integrity-ok' }}">
+{% if problems %}
+  <strong>Evidence integrity check failed.</strong> These results must not be relied on:
+  <ul>{% for p in problems %}<li class="mono">{{ p }}</li>{% endfor %}</ul>
+{% else %}
+  Evidence integrity verified: every referenced file exists and matches its recorded SHA-256.
+{% endif %}
+</div>
+
+{% if results.counts %}
+<h2>Summary</h2>
+<div class="counts">{% for k, v in results.counts.items() %}<span><span class="badge {{ k }}">{{ k }}</span> {{ v }}</span>{% endfor %}</div>
+{% endif %}
+
+{% if drill %}
+<h2>Drill: {{ drill.scenario }}</h2>
+<p>{{ drill.objective }}</p>
+<table>
+  <tr><th>Time (UTC)</th><th>Step</th><th>Detail</th></tr>
+  {% for t in drill.timeline %}
+  <tr><td class="mono">{{ t.at }}</td><td>{{ t.step }}</td><td>{{ t.detail | j }}</td></tr>
+  {% endfor %}
+</table>
+<h3>Outcome: <span class="badge {{ drill.status }}">{{ drill.status }}</span></h3>
+<p>{{ drill.summary }}</p>
+{% if drill.measurements %}<p class="mono">{{ drill.measurements | j }}</p>{% endif %}
+{% if drill.limitations %}<h3>Limitations</h3><ul>{% for l in drill.limitations %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+{% endif %}
+
+{% if results.results %}
+<h2>Controls</h2>
+<table>
+  <tr><th>Control</th><th>Status</th><th>Summary</th></tr>
+  {% for r in results.results %}
+  <tr>
+    <td><strong class="mono">{{ r.control_id }}</strong><br>{{ r.title }}<br><span class="muted">{{ r.family }} · {{ r.severity }}{% if r.exception %} · exception {{ r.exception }}{% endif %}</span></td>
+    <td><span class="badge {{ r.status }}">{{ r.status }}</span></td>
+    <td>{{ r.summary }}
+      {% if r.observations %}
+      <details><summary>{{ r.observations | length }} observations</summary>
+        <table>{% for o in r.observations %}
+          <tr class="{{ '' if o.ok else 'obs-fail' }}"><td>{{ '✓' if o.ok else '✗' }}</td><td>{{ o.name }}</td>
+          <td class="mono">expected {{ o.expected | j }}<br>observed {{ o.observed | j }}{% if o.note %}<br><em>{{ o.note }}</em>{% endif %}</td></tr>
+        {% endfor %}</table>
+      </details>
+      {% endif %}
+      {% if r.evidence %}<div class="mono muted">{% for e in r.evidence %}<a href="{{ e.path }}">{{ e.path }}</a> sha256:{{ e.sha256[:12] }}<br>{% endfor %}</div>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+<p class="muted">Generated from recorded results only; no check was re-executed to produce this page. Synthetic data; local lab environment unless stated otherwise.</p>
+</body>
+</html>

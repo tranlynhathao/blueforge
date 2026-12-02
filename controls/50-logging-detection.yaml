@@ -1,0 +1,41 @@
+controls:
+  - id: LOG-001
+    title: One request ID correlates edge, WAF and API records
+    family: logging
+    severity: medium
+    environments: [local]
+    rationale: >
+      Investigation starts from a request ID returned to the client. The edge
+      generates it, passes it to the API, and uses it as the ModSecurity
+      transaction ID, so one ID finds every record of a request.
+    check:
+      type: log_correlation
+      params:
+        allowed_request: {method: GET, path: /api/v1/accounts/acc_alice01, actor: alice}
+        blocked_request: {method: GET, path: "/api/v1/accounts/acc_alice01?q=1%27%20OR%20%271%27=%271", actor: alice}
+
+  - id: LOG-002
+    title: Credentials never appear in any service log
+    family: secrets
+    severity: high
+    environments: [local]
+    rationale: >
+      Logs are shipped off-host and read by more people than the application.
+      The check sends real tokens and a password-shaped canary, then scans all
+      service logs for the exact values and for credential patterns.
+    references: ["OWASP Logging Cheat Sheet: data to exclude"]
+    check:
+      type: log_hygiene
+      params: {services: [edge, api, db], actors: [alice, bob]}
+
+  - id: DET-001
+    title: Authorization-denial burst detection fires for the enumerating actor only
+    family: detection
+    severity: medium
+    environments: [local]
+    rationale: >
+      Detection rules are code and need tests: the rule must fire on its
+      pattern and stay silent for a normal actor active in the same window.
+    check:
+      type: detection_rule_fires
+      params: {rule: DET-APP-001, attacker: mallory, legit_actor: bob, requests: 6}

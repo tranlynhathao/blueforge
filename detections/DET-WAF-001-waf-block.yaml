@@ -1,0 +1,18 @@
+id: DET-WAF-001
+kind: threshold
+title: WAF blocked a request (anomaly score reached the blocking threshold)
+source: edge_audit
+severity: low
+match:
+  event_type: waf.blocked
+group_by: client_ip
+threshold: 1
+window_seconds: 300
+rationale: >
+  Every CRS block is recorded with its rule IDs and request ID. A single block
+  is low severity on an Internet-facing service; the value is the correlated
+  record used during investigation and false-positive triage.
+response: runbooks/RB-001-waf-block.md
+cloudwatch:
+  filter_pattern: '{ $.transaction.is_interrupted IS TRUE }'
+  metric_name: WafBlocked

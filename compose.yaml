@@ -1,0 +1,116 @@
+# BlueForge local environment. Only the edge is published, and only on the
+# loopback interface. The API and database sit on internal networks with no
+# route to the host or the Internet.
+name: blueforge
+
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  edge:
+    <<: *hardening
+    build:
+      context: ./edge
+    image: blueforge/edge:local
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:${BF_HTTPS_PORT:-8443}:8443"
+      - "127.0.0.1:${BF_HTTP_PORT:-8080}:8080"
+    environment:
+      BF_UPSTREAM: api:8080
+      BF_PUBLIC_HTTPS_SUFFIX: ":${BF_HTTPS_PORT:-8443}"
+      SSL_CERT_FILE: /run/secrets/tls_crt
+      SSL_CERT_KEY_FILE: /run/secrets/tls_key
+      BLOCKING_PARANOIA: "${BF_WAF_PARANOIA:-1}"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      ALLOWED_METHODS: "GET HEAD POST"
+      ALLOWED_REQUEST_CONTENT_TYPE: "|application/json|"
+      MODSEC_AUDIT_ENGINE: RelevantOnly
+      MODSEC_AUDIT_LOG_FORMAT: JSON
+      # Part B (request headers) is excluded: libmodsecurity v3 cannot redact
+      # the Authorization header, and request bodies (C/I) may carry memo text.
+      MODSEC_AUDIT_LOG_PARTS: AFHZ
+      MODSEC_RESP_BODY_ACCESS: "off"
+      LOGLEVEL: warn
+    secrets: [tls_crt, tls_key]
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    networks: [edge_net, app_net]
+    mem_limit: 256m
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/edge-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    <<: *hardening
+    build:
+      context: ./workloads/sample-api
+      args: { VERSION: "local" }
+    image: blueforge/sample-api:local
+    read_only: true
+    user: "65532:65532"
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      BF_TOKENS_FILE: /run/secrets/api_tokens
+      BF_DB_PASSWORD_FILE: /run/secrets/db_app_password
+      BF_DB_HOST: db
+    secrets: [api_tokens, db_app_password]
+    networks: [app_net, data_net]
+    mem_limit: 128m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "/sample-api", "-healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db:
+    <<: *hardening
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    user: "70:70"
+    read_only: true
+    environment:
+      POSTGRES_DB: blueforge
+      POSTGRES_USER: bf_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    secrets: [db_admin_password, db_app_password]
+    volumes:
+      - db_data:/var/lib/postgresql
+      - ./workloads/sample-api/db:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/run/postgresql:size=4m,uid=70,gid=70,mode=0775
+      - /tmp:size=16m,mode=1777
+    networks: [data_net]
+    mem_limit: 256m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bf_admin -d blueforge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  edge_net: {}
+  app_net: { internal: true }
+  data_net: { internal: true }
+
+volumes:
+  db_data: {}
+
+secrets:
+  tls_crt: { file: ./.secrets/tls.crt }
+  tls_key: { file: ./.secrets/tls.key }
+  api_tokens: { file: ./.secrets/api_tokens }
+  db_admin_password: { file: ./.secrets/db_admin_password }
+  db_app_password: { file: ./.secrets/db_app_password }

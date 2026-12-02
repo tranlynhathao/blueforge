@@ -1,0 +1,14 @@
+controls:
+  - id: IAM-101
+    title: Database application role can do only what the workload needs
+    family: iam
+    severity: high
+    environments: [local]
+    rationale: >
+      If the API is compromised, its database credential must not allow schema
+      changes, ledger deletion, account creation or ownership changes. Verified
+      by attempting each statement as the application role and rolling back.
+    references: ["MoMo JD: least privilege", "CIS PostgreSQL Benchmark: access control (least privilege for application roles)"]
+    check:
+      type: db_least_privilege
+      params: {service: db, app_role: bf_app, database: blueforge, admin_role: bf_admin}

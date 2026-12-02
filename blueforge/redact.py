@@ -1,0 +1,59 @@
+"""Redaction applied to every piece of evidence before it is written."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+
+# Pattern-based redaction for credential shapes that must never be stored,
+# even when the runner does not know the concrete value.
+_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)),
+    ("aws_access_key_id", re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
+    ("aws_secret_access_key", re.compile(r"(?i)(aws_secret_access_key\s*[=:]\s*)[A-Za-z0-9/+]{40}")),
+    ("aws_session_token", re.compile(r"(?i)(aws_session_token\s*[=:]\s*)[A-Za-z0-9/+=]{100,}")),
+    ("bearer_token", re.compile(r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/=-]{8,}")),
+    ("authorization_header", re.compile(r"(?i)(\"?authorization\"?\s*[:=]\s*\"?)[^\"\r\n]{4,}")),
+    ("password_assignment", re.compile(r"(?i)(\b(?:password|passwd|pwd)\s*[=:]\s*)[^\s\"',;]{3,}")),
+    ("github_token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b")),
+]
+
+
+class Redactor:
+    """Replaces known secret values and credential-shaped strings.
+
+    Known values (local tokens, generated passwords) are matched exactly and
+    take priority, so a secret is removed even when it does not look like one.
+    """
+
+    def __init__(self, known_secrets: Iterable[tuple[str, str]] = ()) -> None:
+        self._known = sorted(
+            ((label, value) for label, value in known_secrets if value and len(value) >= 8),
+            key=lambda kv: len(kv[1]),
+            reverse=True,
+        )
+
+    def add(self, label: str, value: str) -> None:
+        if value and len(value) >= 8:
+            self._known.append((label, value))
+            self._known.sort(key=lambda kv: len(kv[1]), reverse=True)
+
+    def redact(self, text: str) -> str:
+        for label, value in self._known:
+            text = text.replace(value, f"[REDACTED:{label}]")
+        for label, pattern in _PATTERNS:
+            if pattern.groups:
+                text = pattern.sub(lambda m, lb=label: f"{m.group(1)}[REDACTED:{lb}]", text)
+            else:
+                text = pattern.sub(f"[REDACTED:{label}]", text)
+        return text
+
+    def contains_secret(self, text: str) -> list[str]:
+        """Labels of secrets present in text, used by the log hygiene check."""
+        found = [label for label, value in self._known if value in text]
+        for label, pattern in _PATTERNS:
+            for m in pattern.finditer(text):
+                if "[REDACTED" not in m.group(0):
+                    found.append(label)
+                    break
+        return found

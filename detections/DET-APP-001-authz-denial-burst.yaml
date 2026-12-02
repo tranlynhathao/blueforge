@@ -1,0 +1,23 @@
+id: DET-APP-001
+kind: threshold
+title: Repeated object-level authorization denials by one actor
+source: api            # sample-api JSON events
+severity: medium
+match:
+  event_type: authz.denied
+group_by: actor
+threshold: 5
+window_seconds: 60
+rationale: >
+  A legitimate client rarely asks for accounts it does not own. Several denials
+  in a minute from one authenticated actor is consistent with object ID
+  enumeration (OWASP API1:2023 BOLA probing). The API already denies each
+  request; the detection exists so that someone looks at the actor.
+response: runbooks/RB-002-authz-denial-burst.md
+false_positives:
+  - A client bug that caches a stale account ID after an account is closed.
+cloudwatch:
+  # Used by the Terraform metric filter on the application log group.
+  filter_pattern: '{ $.event_type = "authz.denied" }'
+  metric_name: AuthzDenied
+  dimension: actor

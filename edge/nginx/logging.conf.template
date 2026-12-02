@@ -1,0 +1,20 @@
+# One JSON object per line. The Authorization header, cookies and request
+# bodies are never written; the query string is excluded because the API
+# does not accept secrets in URLs but clients might send them anyway.
+log_format bf_json escape=json '{'
+    '"ts":"$time_iso8601",'
+    '"event_type":"edge.access",'
+    '"request_id":"$request_id",'
+    '"client_ip":"$remote_addr",'
+    '"method":"$request_method",'
+    '"path":"$uri",'
+    '"status":$status,'
+    '"bytes_sent":$body_bytes_sent,'
+    '"request_time":$request_time,'
+    '"upstream_status":"$upstream_status",'
+    '"tls_protocol":"$ssl_protocol",'
+    '"user_agent":"$http_user_agent"'
+'}';
+
+access_log /dev/stdout bf_json;
+error_log /dev/stderr ${LOGLEVEL};

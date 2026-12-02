@@ -1,0 +1,14 @@
+# Gitleaks configuration: default rules, plus paths that hold local-only
+# generated material and are excluded from Git by .gitignore.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local generated secrets, evidence runs and tool caches (all git-ignored)"
+paths = [
+  '''^\.secrets/''',
+  '''^runs/''',
+  '''^\.venv/''',
+  '''(^|/)\.terraform/''',
+  '''(^|/)__pycache__/''',
+]

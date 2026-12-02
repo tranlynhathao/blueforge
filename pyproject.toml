@@ -1,0 +1,44 @@
+[project]
+name = "blueforge"
+version = "0.1.0"
+description = "Executable security control verification for a containerized workload"
+requires-python = ">=3.12"
+dependencies = [
+  "pyyaml>=6.0",
+  "jinja2>=3.1",
+  "defusedxml>=0.7",
+]
+
+[project.optional-dependencies]
+aws = ["boto3>=1.35"]
+
+[project.scripts]
+blueforge = "blueforge.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["blueforge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "integration: needs the local Docker Compose environment",
+]
+addopts = "-m 'not integration'"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["S101", "S603", "S607"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108"]

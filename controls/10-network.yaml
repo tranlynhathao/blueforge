@@ -1,0 +1,38 @@
+controls:
+  - id: NET-001
+    title: Only the edge publishes host ports, and only on approved addresses
+    family: network_exposure
+    severity: high
+    environments: [local, aws]
+    rationale: >
+      The API and database must be reachable only through the edge. Reading the
+      runtime port bindings (not compose.yaml) catches overrides and manual runs.
+      Locally the edge binds to loopback; in AWS the security group is the
+      Internet boundary and is checked separately.
+    references: ["CIS Docker Benchmark: container runtime - bind incoming traffic to a specific host interface"]
+    check:
+      type: docker_published_ports
+      params:
+        allowed: {edge: [8443, 8080]}
+        bind_addresses: ["127.0.0.1"]
+
+  - id: NET-002
+    title: Compose networks enforce edge -> api -> db segmentation and block egress
+    family: network_exposure
+    severity: high
+    environments: [local, aws]
+    rationale: >
+      A compromised edge must not reach the database directly, and the internal
+      networks must have no route out (no exfiltration or tool download from the
+      API or database tier). Each "unreachable" verdict is paired with a positive
+      control on the same network so a broken probe cannot pass as blocked.
+    references: ["MoMo JD: network segmentation and firewall rules"]
+    check:
+      type: container_reachability
+      params:
+        probes:
+          - {network: app_net, target: api, port: 8080, expect: reachable}
+          - {network: app_net, target: db, port: 5432, expect: unreachable}
+          - {network: app_net, target: internet, expect: unreachable}
+          - {network: data_net, target: db, port: 5432, expect: reachable}
+          - {network: data_net, target: internet, expect: unreachable}

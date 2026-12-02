@@ -1,0 +1,32 @@
+controls:
+  - id: CTR-001
+    title: Containers run unprivileged with dropped capabilities and resource limits
+    family: container_privileges
+    severity: high
+    environments: [local, aws]
+    exception: EXC-001
+    rationale: >
+      Limits the blast radius of a code-execution bug in any tier. The edge image
+      rewrites its configuration at start-up, so its root filesystem stays
+      writable under exception EXC-001 with compensating controls (non-root,
+      no capabilities, no-new-privileges).
+    references:
+      - "CIS Docker Benchmark: container runtime - privileged containers, Linux capabilities, read-only root filesystem, no-new-privileges, memory and PIDs limits, sensitive host mounts"
+    check:
+      type: container_hardening
+      params:
+        services: [edge, api, db]
+        read_only_exempt: [edge]
+
+  - id: DRF-001
+    title: Running containers match the committed Compose definition
+    family: drift
+    severity: medium
+    environments: [local]
+    rationale: >
+      A hand-edited container (extra port, extra privilege) would bypass review.
+      Compose records a configuration hash per service; a mismatch is drift.
+    check:
+      type: compose_drift
+      params:
+        services: [edge, api, db]

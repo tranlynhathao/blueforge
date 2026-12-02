@@ -1,0 +1,147 @@
+"""blueforge command line.
+
+    blueforge validate                         validate control and detection specs
+    blueforge list                             list controls
+    blueforge verify --environment local       execute controls, record evidence, render report
+    blueforge drill --scenario waf             run a controlled detection drill
+    blueforge report --run-id <id>             re-render a report and re-verify evidence integrity
+    blueforge runs                             list recorded runs
+
+Exit codes: 0 ok, 1 control failed, 2 check error (or NOT_TESTED with
+--strict), 3 invalid specification or usage, 4 evidence integrity failure.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .context import REPO_ROOT, EnvironmentError_, load_environment
+from .detect import load_rules
+from .evidence import EvidenceError, verify_run
+from .model import ExitCode, Status, aggregate_exit_code
+from .spec import SpecError
+
+
+def _p(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
+
+
+def cmd_validate(args) -> int:
+    from .runner import load_all
+
+    controls = load_all(REPO_ROOT)
+    rules = load_rules(REPO_ROOT / "detections")
+    print(f"{len(controls)} controls and {len(rules)} threshold detection rules are valid")
+    return ExitCode.OK
+
+
+def cmd_list(args) -> int:
+    from .runner import load_all
+
+    for c in load_all(REPO_ROOT):
+        print(f"{c.id:9} {c.family:22} {c.severity:8} {','.join(c.environments):10} {c.title}")
+    return ExitCode.OK
+
+
+def cmd_verify(args) -> int:
+    from .report import render
+    from .runner import load_all, run_verify
+
+    controls = load_all(REPO_ROOT)
+    only = set(args.control) if args.control else None
+    if only and not only <= {c.id for c in controls}:
+        _p(f"unknown control id(s): {sorted(only - {c.id for c in controls})}")
+        return ExitCode.INVALID_SPEC
+    ctx = load_environment(args.environment)
+    store, results = run_verify(ctx, args.runs_dir, controls, only, progress=_p)
+    report, problems = render(args.runs_dir, store.run_id)
+    counts = {s.value: sum(1 for r in results if r.status == s) for s in Status}
+    print(
+        json.dumps(
+            {"run_id": store.run_id, "counts": counts, "report": str(report), "integrity_problems": problems}, indent=2
+        )
+    )
+    if problems:
+        return ExitCode.EVIDENCE_INVALID
+    return aggregate_exit_code([r.status for r in results], strict=args.strict)
+
+
+def cmd_drill(args) -> int:
+    from .drills import run_drill
+    from .report import render
+
+    ctx = load_environment(args.environment)
+    store, drill = run_drill(ctx, args.runs_dir, args.scenario, progress=_p)
+    report, problems = render(args.runs_dir, store.run_id)
+    print(
+        json.dumps(
+            {"run_id": store.run_id, "status": drill["status"], "report": str(report), "integrity_problems": problems},
+            indent=2,
+        )
+    )
+    if problems:
+        return ExitCode.EVIDENCE_INVALID
+    return aggregate_exit_code([Status(drill["status"])], strict=args.strict)
+
+
+def cmd_report(args) -> int:
+    from .report import render
+
+    report, problems = render(args.runs_dir, args.run_id)
+    print(json.dumps({"run_id": args.run_id, "report": str(report), "integrity_problems": problems}, indent=2))
+    return ExitCode.EVIDENCE_INVALID if problems else ExitCode.OK
+
+
+def cmd_runs(args) -> int:
+    if not args.runs_dir.is_dir():
+        return ExitCode.OK
+    for d in sorted(args.runs_dir.iterdir()):
+        if (d / "results.json").is_file():
+            counts = json.loads((d / "results.json").read_text()).get("counts", {})
+            ok = "ok" if not verify_run(args.runs_dir, d.name) else "INTEGRITY-FAIL"
+            print(f"{d.name:55} {ok:15} {counts}")
+    return ExitCode.OK
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="blueforge", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    p.add_argument("--runs-dir", type=Path, default=REPO_ROOT / "runs")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("validate").set_defaults(fn=cmd_validate)
+    sub.add_parser("list").set_defaults(fn=cmd_list)
+    v = sub.add_parser("verify")
+    v.add_argument("--environment", "-e", default="local")
+    v.add_argument("--control", "-c", action="append", help="run only this control id (repeatable)")
+    v.add_argument("--strict", action="store_true", help="treat NOT_TESTED as a failure")
+    v.set_defaults(fn=cmd_verify)
+    d = sub.add_parser("drill")
+    d.add_argument("--scenario", "-s", required=True, choices=["waf", "authz", "cloud-change"])
+    d.add_argument("--environment", "-e", default="local")
+    d.add_argument("--strict", action="store_true")
+    d.set_defaults(fn=cmd_drill)
+    r = sub.add_parser("report")
+    r.add_argument("--run-id", required=True)
+    r.set_defaults(fn=cmd_report)
+    sub.add_parser("runs").set_defaults(fn=cmd_runs)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return int(args.fn(args))
+    except (SpecError, EnvironmentError_) as e:
+        _p(f"error: {e}")
+        return ExitCode.INVALID_SPEC
+    except EvidenceError as e:
+        _p(f"evidence error: {e}")
+        return ExitCode.EVIDENCE_INVALID
+
+
+if __name__ == "__main__":
+    sys.exit(main())

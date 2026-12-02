@@ -1,0 +1,146 @@
+"""Run directories, evidence files and integrity verification.
+
+Layout of one run::
+
+    runs/<run_id>/
+      run.json            metadata: environment, revision, tool versions, times
+      results.json        one ControlResult per control (written at the end)
+      manifest.json       sha256 of every evidence file
+      evidence/<control_id>/<name>
+      report.html
+
+Every evidence file is redacted before it is written and hashed after. A
+report is only valid when every referenced file exists and its hash matches.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import secrets
+from pathlib import Path
+from typing import Any
+
+from .redact import Redactor
+
+_SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
+RUN_ID_PATTERN = re.compile(r"^\d{8}T\d{6}Z-[a-z0-9-]{1,32}-[0-9a-f]{6}$")
+
+
+def utcnow() -> str:
+    return dt.datetime.now(dt.UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def new_run_id(kind: str) -> str:
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
+    return f"{stamp}-{kind}-{secrets.token_hex(3)}"
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+class EvidenceError(Exception):
+    pass
+
+
+class EvidenceStore:
+    def __init__(self, runs_dir: Path, run_id: str, redactor: Redactor) -> None:
+        if not RUN_ID_PATTERN.match(run_id):
+            raise EvidenceError(f"invalid run id: {run_id!r}")
+        self.run_id = run_id
+        self.root = runs_dir / run_id
+        self.redactor = redactor
+        self._hashes: dict[str, str] = {}
+
+    def create(self) -> None:
+        (self.root / "evidence").mkdir(parents=True, exist_ok=False)
+
+    def write(self, control_id: str, name: str, content: str | bytes | Any) -> str:
+        """Redact, write and hash one evidence item. Returns the relative path."""
+        if not _SAFE_NAME.match(control_id) or not _SAFE_NAME.match(name):
+            raise EvidenceError(f"unsafe evidence path component: {control_id!r}/{name!r}")
+        if isinstance(content, bytes):
+            text = content.decode("utf-8", errors="replace")
+        elif isinstance(content, str):
+            text = content
+        else:
+            text = json.dumps(content, indent=2, sort_keys=True, default=str)
+        text = self.redactor.redact(text)
+        rel = f"evidence/{control_id}/{name}"
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        self._hashes[rel] = sha256_file(path)
+        return rel
+
+    def write_json(self, name: str, data: Any) -> None:
+        text = json.dumps(data, indent=2, sort_keys=True, default=str)
+        (self.root / name).write_text(self.redactor.redact(text) + "\n", encoding="utf-8")
+
+    def ref(self, rel: str) -> dict[str, str]:
+        return {"path": rel, "sha256": self._hashes[rel]}
+
+    def finalize(self) -> None:
+        self.write_json("manifest.json", {"run_id": self.run_id, "files": dict(sorted(self._hashes.items()))})
+
+
+def load_run(runs_dir: Path, run_id: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    if not RUN_ID_PATTERN.match(run_id):
+        raise EvidenceError(f"invalid run id: {run_id!r}")
+    root = runs_dir / run_id
+    try:
+        run = json.loads((root / "run.json").read_text())
+        results = json.loads((root / "results.json").read_text())
+        manifest = json.loads((root / "manifest.json").read_text())
+    except FileNotFoundError as e:
+        raise EvidenceError(f"run {run_id} is incomplete: {e.filename} missing") from e
+    return run, results, manifest
+
+
+def verify_run(runs_dir: Path, run_id: str) -> list[str]:
+    """Return integrity problems; an empty list means every reference resolves.
+
+    Checks: each result's evidence exists, lies inside the run directory,
+    matches both the hash recorded in the result and in the manifest; PASS and
+    FAIL conclusions carry at least one evidence file; no unlisted files exist.
+    """
+    run, results, manifest = load_run(runs_dir, run_id)
+    root = (runs_dir / run_id).resolve()
+    problems: list[str] = []
+    listed = manifest.get("files", {})
+    referenced: set[str] = set()
+    for r in results.get("results", []):
+        cid = r.get("control_id", "?")
+        if r.get("status") in ("PASS", "FAIL") and not r.get("evidence"):
+            problems.append(f"{cid}: {r['status']} without evidence")
+        for ev in r.get("evidence", []):
+            rel = ev.get("path", "")
+            referenced.add(rel)
+            path = (root / rel).resolve()
+            if root not in path.parents:
+                problems.append(f"{cid}: evidence path escapes run directory: {rel}")
+                continue
+            if not path.is_file():
+                problems.append(f"{cid}: missing evidence {rel}")
+                continue
+            actual = sha256_file(path)
+            if actual != ev.get("sha256"):
+                problems.append(f"{cid}: hash mismatch for {rel}")
+            if listed.get(rel) != actual:
+                problems.append(f"{cid}: manifest hash mismatch for {rel}")
+    for dirpath, _, files in os.walk(root / "evidence"):
+        for f in files:
+            rel = str((Path(dirpath) / f).relative_to(root))
+            if rel not in listed:
+                problems.append(f"unlisted evidence file: {rel}")
+    if run.get("run_id") != run_id:
+        problems.append("run.json run_id does not match directory")
+    return problems

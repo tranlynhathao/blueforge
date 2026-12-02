@@ -1,0 +1,21 @@
+id: DET-CLOUD-001
+kind: eventbridge
+title: Security group ingress or egress rule changed
+source: cloudtrail
+severity: high
+rationale: >
+  Network exposure in this lab is defined only by Terraform. Any API call that
+  changes a security group rule outside a pipeline run is either drift or an
+  attack, and must be attributed to an identity.
+response: runbooks/RB-003-security-group-change.md
+eventbridge_pattern:
+  source: ["aws.ec2"]
+  detail-type: ["AWS API Call via CloudTrail"]
+  detail:
+    eventSource: ["ec2.amazonaws.com"]
+    eventName:
+      - AuthorizeSecurityGroupIngress
+      - AuthorizeSecurityGroupEgress
+      - RevokeSecurityGroupIngress
+      - RevokeSecurityGroupEgress
+      - ModifySecurityGroupRules

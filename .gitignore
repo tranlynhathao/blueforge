@@ -1,0 +1,23 @@
+# Local secrets and generated evidence
+.secrets/
+runs/
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+crash.log
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# Site build output
+site/dist/
+
+.DS_Store

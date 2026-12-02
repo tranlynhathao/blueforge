@@ -1,0 +1,15 @@
+# Local Docker Compose environment on the developer machine.
+kind: local
+compose_project: blueforge
+compose_files: [compose.yaml]
+secrets_dir: .secrets
+probe_image: blueforge/edge:local
+edge:
+  server_name: blueforge.local
+  connect_address: 127.0.0.1
+  https_port: 8443
+  http_port: 8080
+  ca_file: .secrets/tls.crt
+images:
+  - blueforge/edge:local
+  - blueforge/sample-api:local

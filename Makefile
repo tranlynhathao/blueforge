@@ -1,0 +1,40 @@
+# BlueForge developer entry points. Everything runs locally; nothing here
+# touches AWS (see infra/terraform and docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md).
+.PHONY: help secrets up down ps verify drills test test-integration lint report clean-runs
+
+help:
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
+
+secrets: ## Generate local-only secrets and TLS certificate in .secrets/
+	./scripts/gen-local-secrets.sh
+
+up: secrets ## Build and start the local stack (edge on 127.0.0.1:8443)
+	docker compose up -d --build --wait
+
+down: ## Stop the stack and delete its volume
+	docker compose down -v --remove-orphans
+
+ps:
+	docker compose ps
+
+verify: ## Run every control against the local stack and write a report
+	uv run blueforge verify --environment local
+
+drills: ## Run the local detection drills (WAF and authorization)
+	uv run blueforge drill --scenario waf
+	uv run blueforge drill --scenario authz
+
+test: ## Unit tests for the runner and the sample API
+	uv run pytest
+	cd workloads/sample-api && go test ./...
+
+test-integration: ## Integration and negative tests (needs Docker)
+	uv run pytest -m integration
+
+lint:
+	uv run ruff check blueforge tests
+	uv run ruff format --check blueforge tests
+	cd workloads/sample-api && gofmt -l . && go vet ./...
+
+clean-runs: ## Delete local evidence runs
+	rm -rf runs/
