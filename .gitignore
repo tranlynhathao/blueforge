@@ -40,3 +40,6 @@ environments/aws.yaml
 tfplan
 tfplan.json
 *.tfplan.json
+
+# Personal preparation notes (CV, interview); never pushed
+owner-notes/
