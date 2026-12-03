@@ -1,0 +1,23 @@
+[
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47042032643",
+    "commit": "57686a32885950d92b9731f7f63ddc49c422baa0",
+    "conclusion": "failure",
+    "note": "First run on GitHub. Static, history scan and Ansible jobs passed; in the stack job the stack, strict verification and drills passed, then the integration step failed at collection (boto3 not installed in that job). Fixed in 223aa57."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47042863430",
+    "commit": "223aa57ee7599232dbb881fea12b841c03dd8622",
+    "conclusion": "cancelled",
+    "note": "Static, history scan and Ansible jobs passed; the stack job hung in the apt install of nmap until its 45-minute limit. The step was bounded in c830483."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47048783071",
+    "commit": "c830483db87e93c27bd89379803b519b4b38aef1",
+    "conclusion": "success",
+    "note": "All four jobs passed: lint and unit tests, full-history gitleaks, the Ansible baseline in an AL2023 container, and the local stack with strict verification, drills and negative tests."
+  }
+]

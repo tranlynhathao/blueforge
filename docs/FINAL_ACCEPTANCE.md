@@ -60,6 +60,7 @@ how a check decides and are not cloud evidence.
 | Three separate identities (operator SSO, EC2 runtime role, read-only CI verifier) | **PASS** (design, Terraform validated) | `infra/terraform/iam.tf` |
 | Runtime and verifier grants contain no wildcard, IAM-write, PassRole, STS or execution action | **PASS** (unit test over the real `iam.tf` grants) | `tests/unit/test_plan_review.py` |
 | Verifier trust: GitHub OIDC immutable subject (`repo:OWNER@ID/REPO@ID:environment:aws-lab:job_workflow_ref:…`), exact `StringEquals`, `aud` = `sts.amazonaws.com` | **PASS** (design); **NOT_TESTED** against a real token | Claims-only run (no AWS call) planned before apply: [OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 8 |
+| Real token claims (claims-only run, no AWS call) | **BLOCKED** | Needs the owner's repository settings: OIDC subject template and the `aws-lab` environment ([OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 8) |
 | Denial of other branches, workflows, environments | **NOT_TESTED** | Needs the deployed role and a real token |
 | IAM simulation and DryRun denials (IAM-201–204) | **NOT_TESTED** | Simulated and executed checks are labelled separately in evidence |
 | Deployer permissions | **Accepted exception** | `AdministratorAccess` for the window, EXC-003 |
@@ -88,7 +89,7 @@ how a check decides and are not cloud evidence.
 | Item | Status | Note |
 |---|---|---|
 | Workflows lint clean | **PASS** at `25571a9`: actionlint 0 errors, zizmor 0 findings | `docs/verification/25571a959144/actionlint.txt`, `zizmor.txt`. Lint is not a CI pass |
-| CI run on GitHub | **NOT_TESTED**: no workflow has run on GitHub | |
+| CI run on GitHub | **PASS** at `c830483`: all four jobs (lint and unit tests, full-history gitleaks, Ansible baseline in AL2023, local stack with strict verification, drills and negative tests) | [run 47048783071](https://github.com/tranlynhathao/blueforge/actions/runs/47048783071). Earlier runs kept as recorded: a failure at `57686a3` (integration collection imported boto3; fixed in `223aa57`) and a cancellation at `223aa57` (apt install stalled; bounded in `c830483`). [`evidence/ci-runs.json`](../evidence/ci-runs.json) |
 | Cloud verification workflow | **NOT_TESTED** | Needs the deployed lab |
 
 ## 8. Independent review
@@ -112,7 +113,7 @@ commits and what is still open: [REVIEW_FINDINGS.md](REVIEW_FINDINGS.md).
 |---|---|---|
 | History audit before the first push | **PASS** | gitleaks over every commit and the tree: no leaks; no private paths, personal e-mail or tool attribution in any commit or file |
 | Author e-mail | **PASS** | History rewritten once to the GitHub no-reply address and re-signed; run records keep their original hashes, mapped in [`evidence/commit-map.json`](../evidence/commit-map.json) |
-| Private repository and push | **BLOCKED**: approved by the owner as private; not yet created | |
+| Private repository and push | **PASS** | `tranlynhathao/blueforge`, private, created 2026-12-03; only `main` pushed. Actions on a private repository draw on the account's included minutes (GitHub Free: $12 of compute a month); the three runs used about 67 job-minutes in total |
 | Public visibility | **BLOCKED** | Needs a separate release audit and the owner's approval |
 
 ## 10. Website
