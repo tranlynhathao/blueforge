@@ -138,7 +138,7 @@ You then decide:
      -F use_default=false -f 'include_claim_keys[]=repo' -f 'include_claim_keys[]=context' -f 'include_claim_keys[]=job_workflow_ref'
    ```
    - Create the environment `aws-lab`: deployment branches `main` only, with yourself as required reviewer.
-   - Repositories created after 2026-07-15 get an **immutable** OIDC subject: `repo:OWNER@OWNER-ID/REPO@REPO-ID:...` ([GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)). A name-only trust policy never matches. Put the two IDs in `terraform.tfvars`:
+   - Repositories created after 2026-07-15 get an **immutable** OIDC subject: `repo:OWNER@OWNER-ID/REPO@REPO-ID:...` (GitHub Docs, "OpenID Connect reference"). A name-only trust policy never matches. Put the two IDs in `terraform.tfvars`:
      ```sh
      gh api repos/<owner>/<repo> --jq '.owner.id, .id'
      ```
