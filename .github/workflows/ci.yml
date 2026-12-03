@@ -97,7 +97,12 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       - name: Install nmap
-        run: sudo apt-get update -q && sudo apt-get install -y -q nmap
+        # bounded: a stalled package mirror once held this step for the whole job budget
+        timeout-minutes: 6
+        run: |
+          apt_opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
+          sudo apt-get "${apt_opts[@]}" update -q
+          sudo apt-get "${apt_opts[@]}" install -y -q nmap
       - name: Install gitleaks and trivy (pinned, checksum verified)
         run: |
           curl -sSfL -o gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
