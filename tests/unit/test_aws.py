@@ -349,3 +349,56 @@ def test_prowler_account_level_findings_block_unless_accepted():
     assert len(rows) == 3 and {r["check_id"] for r in blocking} == {"iam_root_mfa_enabled", "ec2_sg_open"}
     _, blocking = evaluate_prowler(findings, ["critical", "high"], [{"check_id": "ec2_sg_open", "reason": "r"}])
     assert [r["check_id"] for r in blocking] == ["iam_root_mfa_enabled"]
+
+
+def _stub_empty_account(sess, kms_state=None, role_exists=False, volume=False):
+    ec2 = sess.stub("ec2")
+    ec2.add_response("describe_instances", {"Reservations": []})
+    ec2.add_response("describe_volumes", {"Volumes": [{"VolumeId": "vol-1", "State": "available"}] if volume else []})
+    ec2.add_response("describe_addresses", {"Addresses": []})
+    ec2.add_response("describe_snapshots", {"Snapshots": []})
+    ec2.add_response("describe_vpcs", {"Vpcs": []})
+    ec2.add_response("describe_security_groups", {"SecurityGroups": []})
+    sess.stub("s3").add_response("list_buckets", {"Buckets": [{"Name": "someone-else-bucket"}]})
+    sess.stub("logs").add_response("describe_log_groups", {"logGroups": []})
+    kms = sess.stub("kms")
+    if kms_state:
+        kms.add_response("list_aliases", {"Aliases": [{"AliasName": "alias/blueforge", "TargetKeyId": "k" * 36}]})
+        kms.add_response("describe_key", {"KeyMetadata": {"KeyId": "k" * 36, "KeyState": kms_state}})
+    else:
+        kms.add_response("list_aliases", {"Aliases": [{"AliasName": "alias/other", "TargetKeyId": "x" * 36}]})
+    sess.stub("sns").add_response("list_topics", {"Topics": []})
+    sess.stub("sqs").add_response("list_queues", {})
+    sess.stub("cloudtrail").add_response("describe_trails", {"trailList": []})
+    sess.stub("events").add_response("list_rules", {"Rules": []})
+    sess.stub("cloudwatch").add_response("describe_alarms", {"MetricAlarms": []})
+    iam = sess.stub("iam")
+    if role_exists:
+        role = {
+            "Path": "/",
+            "RoleName": "blueforge-runtime",
+            "RoleId": "AROAEXAMPLEEXAMPLE01",
+            "Arn": f"arn:aws:iam::{ACCOUNT}:role/blueforge-runtime",
+            "CreateDate": dt.datetime(2026, 12, 6),
+        }
+        iam.add_response("get_role", {"Role": role})
+    else:
+        iam.add_client_error("get_role", service_error_code="NoSuchEntity", http_status_code=404)
+    iam.add_client_error("get_role", service_error_code="NoSuchEntity", http_status_code=404)
+
+
+def test_leftovers_clean_account_and_pending_key(aws):
+    from blueforge.aws_teardown import blocking, find_leftovers
+
+    _stub_empty_account(aws[1], kms_state="PendingDeletion")
+    found = find_leftovers(aws[0])
+    assert [f["kind"] for f in found] == ["kms-key"] and not blocking(found)
+
+
+def test_leftovers_report_volume_enabled_key_and_role(aws):
+    from blueforge.aws_teardown import blocking, find_leftovers
+
+    _stub_empty_account(aws[1], kms_state="Enabled", role_exists=True, volume=True)
+    found = find_leftovers(aws[0])
+    assert {f["kind"] for f in blocking(found)} == {"ebs-volume", "kms-key", "iam-role"}
+    assert {f["kind"] for f in found if f["billable"]} == {"ebs-volume", "kms-key"}

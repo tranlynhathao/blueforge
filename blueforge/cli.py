@@ -8,6 +8,8 @@
     blueforge runs                             list recorded runs
     blueforge publish --run-id <id> --label .. promote a clean, verified run to evidence/
     blueforge check-evidence                   re-verify every committed evidence run
+    blueforge plan-review --plan F -e aws      check `terraform show -json` output against the approved inventory
+    blueforge aws-leftovers -e aws             after terraform destroy: list BlueForge resources still present
     blueforge site [--out DIR]                 build the static evidence website (fails on invalid evidence)
 
 Exit codes: 0 ok, 1 control failed, 2 check error (or NOT_TESTED with
@@ -136,6 +138,34 @@ def cmd_site(args) -> int:
     return ExitCode.OK
 
 
+def cmd_plan_review(args) -> int:
+    from .plan_review import review
+
+    ctx = load_environment(args.environment, REPO_ROOT)
+    cfg = ctx.env.get("aws") or {}
+    plan = json.loads(args.plan.read_text())
+    results, counts = review(
+        plan,
+        account_id=str(cfg.get("account_id")),
+        region=cfg.get("region", "ap-southeast-1"),
+        cidrs=list(cfg.get("allowed_https_cidrs") or []),
+        allow_update=args.allow_update,
+    )
+    for name, ok, detail in results:
+        print(ctx.redactor.redact(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}"))
+    print(f"planned actions: {counts}")
+    return ExitCode.OK if all(ok for _, ok, _ in results) else ExitCode.CONTROL_FAILED
+
+
+def cmd_aws_leftovers(args) -> int:
+    from .aws_teardown import blocking, find_leftovers
+
+    ctx = load_environment(args.environment, REPO_ROOT)
+    found = find_leftovers(ctx)
+    print(ctx.redactor.redact(json.dumps({"found": found, "blocking": len(blocking(found))}, indent=2)))
+    return ExitCode.CONTROL_FAILED if blocking(found) else ExitCode.OK
+
+
 def cmd_runs(args) -> int:
     if not args.runs_dir.is_dir():
         return ExitCode.OK
@@ -177,6 +207,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("check-evidence", help="verify integrity of every committed evidence run").set_defaults(
         fn=cmd_check_evidence
     )
+    pr = sub.add_parser("plan-review", help="review terraform show -json output against the approved deployment")
+    pr.add_argument("--plan", type=Path, required=True)
+    pr.add_argument("--environment", "-e", default="aws")
+    pr.add_argument("--allow-update", action="store_true", help="permit in-place updates (not deletes)")
+    pr.set_defaults(fn=cmd_plan_review)
+    lo = sub.add_parser("aws-leftovers", help="read-only search for BlueForge resources left after destroy")
+    lo.add_argument("--environment", "-e", default="aws")
+    lo.set_defaults(fn=cmd_aws_leftovers)
     st = sub.add_parser("site", help="build the static evidence website from evidence/")
     st.add_argument("--out", type=Path, default=REPO_ROOT / "site/dist")
     st.add_argument("--repo-url", help="https://github.com/<owner>/<repo>, to link repository paths")

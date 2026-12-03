@@ -37,3 +37,6 @@ environments/aws.yaml
 
 # Release image tarballs
 .artifacts/
+tfplan
+tfplan.json
+*.tfplan.json

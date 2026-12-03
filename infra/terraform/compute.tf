@@ -28,6 +28,8 @@ resource "aws_instance" "workload" {
     volume_size           = 20
     encrypted             = true
     delete_on_termination = true
+    # Explicit, so a volume left behind is found by the post-destroy check.
+    tags = { Name = "${local.name}-root", Project = "blueforge", ExpiresOn = var.expires_on }
   }
 
   tags = { Name = "${local.name}-workload" }
