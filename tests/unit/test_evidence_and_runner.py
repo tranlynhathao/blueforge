@@ -85,7 +85,10 @@ def test_evidence_is_redacted_before_write(tmp_path, fake):
 
 def _finish(s: EvidenceStore, results):
     s.write_json("run.json", {"run_id": s.run_id})
-    s.write_json("results.json", {"results": [r.to_dict() for r in results]})
+    counts: dict[str, int] = {}
+    for r in results:
+        counts[r.status.value] = counts.get(r.status.value, 0) + 1
+    s.write_json("results.json", {"counts": counts, "results": [r.to_dict() for r in results]})  # as the runner does
     s.finalize()
 
 

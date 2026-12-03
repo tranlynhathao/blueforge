@@ -78,8 +78,10 @@ def verify_published(repo_root: Path) -> list[str]:
     runs = repo_root / "evidence" / "runs"
     index_path = repo_root / "evidence" / "index.json"
     indexed = set()
+    entries: dict[str, dict[str, Any]] = {}
     if index_path.is_file():
-        indexed = {r["run_id"] for r in json.loads(index_path.read_text()).get("runs", [])}
+        entries = {r["run_id"]: r for r in json.loads(index_path.read_text()).get("runs", [])}
+        indexed = set(entries)
     present = {d.name for d in runs.iterdir() if d.is_dir()} if runs.is_dir() else set()
     problems += [f"{r}: listed in index.json but the run directory is missing" for r in sorted(indexed - present)]
     problems += [f"{r}: run directory is not listed in index.json" for r in sorted(present - indexed)]
@@ -88,6 +90,19 @@ def verify_published(repo_root: Path) -> list[str]:
     for d in sorted(runs.iterdir()):
         try:
             problems += [f"{d.name}: {p}" for p in verify_run(runs, d.name)]
+            run, results, _ = load_run(runs, d.name)
         except EvidenceError as e:
             problems.append(f"{d.name}: {e}")
+            continue
+        entry = entries.get(d.name)
+        if entry:
+            # the index is what the site shows: it must match the run's own records
+            want_counts = {k: v for k, v in (results.get("counts") or {}).items() if v}
+            if {k: v for k, v in (entry.get("counts") or {}).items() if v} != want_counts:
+                problems.append(f"{d.name}: index.json counts disagree with results.json")
+            if entry.get("commit") != (run.get("source") or {}).get("commit"):
+                problems.append(f"{d.name}: index.json commit disagrees with run.json")
+            if run.get("kind") == "drill" and results.get("results"):
+                if entry.get("status") != results["results"][0].get("status"):
+                    problems.append(f"{d.name}: index.json drill status disagrees with results.json")
     return problems

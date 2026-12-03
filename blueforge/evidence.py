@@ -110,7 +110,14 @@ def verify_run(runs_dir: Path, run_id: str) -> list[str]:
 
     Checks: each result's evidence exists, lies inside the run directory,
     matches both the hash recorded in the result and in the manifest; PASS and
-    FAIL conclusions carry at least one evidence file; no unlisted files exist.
+    FAIL conclusions carry at least one evidence file; no unlisted files exist;
+    every file the manifest lists exists with its hash (also files no result
+    references, such as drill records); each verdict agrees with its own
+    observations (PASS exactly when there are observations and all are ok).
+
+    What this proves: the published files agree with each other. It does not
+    prove who produced them or that nobody with write access regenerated a
+    consistent set; that rests on the git history (and would need signing).
     """
     run, results, manifest = load_run(runs_dir, run_id)
     root = (runs_dir / run_id).resolve()
@@ -121,6 +128,11 @@ def verify_run(runs_dir: Path, run_id: str) -> list[str]:
         cid = r.get("control_id", "?")
         if r.get("status") in ("PASS", "FAIL") and not r.get("evidence"):
             problems.append(f"{cid}: {r['status']} without evidence")
+        oks = [o.get("ok") for o in r.get("observations", [])]
+        if r.get("status") == "PASS" and not (oks and all(oks)):
+            problems.append(f"{cid}: PASS but not every observation passed")
+        if r.get("status") == "FAIL" and (not oks or all(oks)):
+            problems.append(f"{cid}: FAIL without a failed observation")
         for ev in r.get("evidence", []):
             rel = ev.get("path", "")
             referenced.add(rel)
@@ -136,6 +148,17 @@ def verify_run(runs_dir: Path, run_id: str) -> list[str]:
                 problems.append(f"{cid}: hash mismatch for {rel}")
             if listed.get(rel) != actual:
                 problems.append(f"{cid}: manifest hash mismatch for {rel}")
+    for rel, digest in listed.items():
+        path = (root / rel).resolve()
+        if root not in path.parents or not path.is_file():
+            problems.append(f"manifest lists a missing file: {rel}")
+        elif sha256_file(path) != digest:
+            problems.append(f"manifest hash mismatch for {rel}")
+    counts: dict[str, int] = {}
+    for r in results.get("results", []):
+        counts[r.get("status", "?")] = counts.get(r.get("status", "?"), 0) + 1
+    if {k: v for k, v in (results.get("counts") or {}).items() if v} != counts:
+        problems.append("results.json counts disagree with its results")
     for dirpath, _, files in os.walk(root / "evidence"):
         for f in files:
             rel = str((Path(dirpath) / f).relative_to(root))
