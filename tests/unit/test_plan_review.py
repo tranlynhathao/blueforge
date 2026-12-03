@@ -34,6 +34,11 @@ GOOD = {
             doc("data.aws_iam_policy_document.runtime", ["logs:PutLogEvents", "s3:GetObject", "kms:Decrypt"]),
             doc("data.aws_iam_policy_document.verifier", ["ec2:DescribeInstances", "iam:SimulatePrincipalPolicy"]),
             doc("data.aws_iam_policy_document.kms", ["kms:*"], principals=True),
+            {"address": "aws_iam_role_policy.runtime", "mode": "managed", "type": "aws_iam_role_policy",
+             "expressions": {"policy": {"references": ["data.aws_iam_policy_document.runtime.json",
+                                                       "data.aws_iam_policy_document.runtime"]}}},
+            {"address": "data.aws_ssm_parameter.al2023", "mode": "data", "type": "aws_ssm_parameter",
+             "expressions": {"name": {"constant_value": "/aws/service/ami-amazon-linux-latest/x"}}},
             {"address": "aws_instance.workload", "mode": "managed", "type": "aws_instance",
              "expressions": {"vpc_security_group_ids": {"references": ["aws_security_group.edge.id",
                                                                        "aws_security_group.edge"]}}},
@@ -194,7 +199,7 @@ def test_unlisted_managed_policy_and_inline_admin_fail():
 
 def test_instance_with_another_group_fails():
     p = mutate(
-        lambda p: p["configuration"]["root_module"]["resources"][4]["expressions"]["vpc_security_group_ids"][
+        lambda p: p["configuration"]["root_module"]["resources"][6]["expressions"]["vpc_security_group_ids"][
             "references"
         ].append("aws_security_group.canary.id")
     )
@@ -212,6 +217,26 @@ def test_the_real_runtime_and_verifier_grants_pass_the_gate():
     actions = []
     for name in ("runtime", "verifier"):
         block = re.search(rf'data "aws_iam_policy_document" "{name}" \{{(.*?)\n\}}', tf, re.S).group(1)
-        actions += re.findall(r'"([a-z0-9-]+:[A-Za-z*]+)"', block)
+        for statement in block.split("statement {")[1:]:
+            if 'effect    = "Deny"' not in statement:  # the gate also skips Deny statements
+                actions += re.findall(r'"([a-z0-9-]+:[A-Za-z*]+)"', statement)
     assert len(actions) > 20
     assert [a for a in actions if DANGEROUS_ACTION.search(a)] == []
+
+
+def test_role_policy_not_from_a_reviewed_document_fails():
+    p = mutate(
+        lambda p: p["configuration"]["root_module"]["resources"][4]["expressions"].update(
+            policy={"references": ["local.handwritten_policy"]}
+        )
+    )
+    assert failed(p) == ["identity policies grant no wildcard, IAM-write, PassRole, STS or execution actions"]
+
+
+def test_private_ssm_parameter_lookup_fails():
+    p = mutate(
+        lambda p: p["configuration"]["root_module"]["resources"][5]["expressions"].update(
+            name={"constant_value": "/prod/db/password"}
+        )
+    )
+    assert failed(p) == ["data sources only from the read-only allowlist"]

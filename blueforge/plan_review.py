@@ -58,7 +58,8 @@ MANAGED_POLICIES = {"AmazonSSMManagedInstanceCore"}
 # Allow-statements in identity policies (no principals) may not grant these.
 DANGEROUS_ACTION = re.compile(
     r"^\*$|^[a-z0-9-]+:\*$|^iam:(?!(Get|List|SimulatePrincipalPolicy))|^sts:|^organizations:"
-    r"|^ssm:(SendCommand|StartSession|PutParameter|CreateDocument|UpdateDocument)"
+    r"|^ssm:(SendCommand|StartSession|ResumeSession|StartAutomationExecution|GetParameter|PutParameter"
+    r"|CreateDocument|UpdateDocument)"
     r"|^kms:(Create|Put|Schedule|Disable|Delete|Update|ReplicateKey|CreateGrant)"
     r"|^ec2:(Authorize|Revoke|Run|Create|Delete|Modify|Attach|Associate|Replace)",
     re.I,
@@ -133,6 +134,14 @@ def _config_problems(plan: dict[str, Any], account_id: str, region: str) -> dict
     for r in resources:
         if r.get("mode") == "data" and r.get("type") not in DATA_TYPES:
             found["data"].append(f"{r['address']} ({r.get('type')})")
+        if r.get("mode") == "data" and r.get("type") == "aws_ssm_parameter":
+            name = ((r.get("expressions") or {}).get("name") or {}).get("constant_value")
+            if not (isinstance(name, str) and name.startswith("/aws/service/")):
+                found["data"].append(f"{r['address']}: only constant public /aws/service/ parameters")
+        if r.get("mode") == "managed" and r.get("type") in ("aws_iam_role_policy", "aws_iam_policy"):
+            refs = _refs((r.get("expressions") or {}).get("policy"))
+            if not refs or not all(x.startswith("data.aws_iam_policy_document.") for x in refs):
+                found["iam"].append(f"{r['address']}: policy not built from a reviewed policy document")
         if r.get("mode") == "data" and r.get("type") == "aws_iam_policy_document":
             statements = (r.get("expressions") or {}).get("statement") or []
             if any(st.get("principals") for st in statements):
@@ -270,6 +279,11 @@ def review(plan: dict[str, Any], *, account_id: str, region: str, cidrs: list[st
             arn = str(after.get("policy_arn") or "")
             if arn.rsplit("/", 1)[-1] not in MANAGED_POLICIES or ":iam::aws:policy/" not in arn:
                 iam.append(f"{c['address']}: managed policy {arn or 'unknown'}")
+        if c["type"] in ("aws_iam_role_policy", "aws_iam_policy") and not isinstance(after.get("policy"), str):
+            if not (c["change"].get("after_unknown") or {}).get("policy"):
+                iam.append(f"{c['address']}: no policy in the plan")
+            # unknown until apply: covered by the configuration check above,
+            # which requires a reviewed aws_iam_policy_document as its source
         if c["type"] in ("aws_iam_role_policy", "aws_iam_policy") and isinstance(after.get("policy"), str):
             try:
                 doc = json.loads(after["policy"])
