@@ -17,8 +17,8 @@ variable "allowed_https_cidrs" {
   description = "Client CIDRs allowed to reach TCP 443. No default: an Internet-wide rule must be an explicit decision."
   type        = list(string)
   validation {
-    condition     = length(var.allowed_https_cidrs) > 0 && alltrue([for c in var.allowed_https_cidrs : can(cidrhost(c, 0))])
-    error_message = "Give at least one valid IPv4 CIDR."
+    condition     = length(var.allowed_https_cidrs) > 0 && alltrue([for c in var.allowed_https_cidrs : can(cidrhost(c, 0)) && !endswith(c, "/0")])
+    error_message = "Give at least one valid IPv4 CIDR; an Internet-wide /0 is refused."
   }
 }
 

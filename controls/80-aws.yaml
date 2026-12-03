@@ -36,6 +36,7 @@ controls:
           - {action: "logs:DeleteLogGroup", resource: "arn:aws:logs:{region}:{account}:log-group:/blueforge/api"}
           - {action: "ec2:AuthorizeSecurityGroupIngress"}
           - {action: "iam:CreateUser"}
+          - {action: "ssm:GetParameter", resource: "arn:aws:ssm:{region}:{account}:parameter/any"}
           - {action: "iam:PassRole"}
           - {action: "cloudtrail:StopLogging"}
           - {action: "kms:ScheduleKeyDeletion"}

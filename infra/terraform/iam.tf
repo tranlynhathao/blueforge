@@ -42,6 +42,15 @@ data "aws_iam_policy_document" "runtime" {
     resources = [aws_s3_bucket.transfer.arn]
   }
 
+  # AmazonSSMManagedInstanceCore allows ssm:GetParameter(s) on every
+  # parameter in the account. The workload reads none, so deny it outright.
+  statement {
+    sid       = "NoParameterStoreReads"
+    effect    = "Deny"
+    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+    resources = ["*"]
+  }
+
   statement {
     sid       = "TransferBucketKey"
     actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
