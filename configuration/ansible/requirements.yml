@@ -1,0 +1,8 @@
+# Versions verified with ansible-core 2.21.3 on 2026-12-03.
+collections:
+  - name: community.docker   # docker connection for the container lab
+    version: "5.2.2"
+  - name: amazon.aws         # aws_ssm connection for the EC2 host
+    version: "11.4.0"
+  - name: ansible.posix      # sysctl
+    version: "2.2.2"

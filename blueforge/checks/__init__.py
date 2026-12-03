@@ -61,6 +61,7 @@ from . import (  # noqa: E402,F401
     container,
     database,
     detection,
+    host,
     http,
     logs,
     network,

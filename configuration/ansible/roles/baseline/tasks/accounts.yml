@@ -1,0 +1,52 @@
+- name: Read the account database
+  ansible.builtin.getent:
+    database: passwd
+
+- name: Only root has UID 0
+  ansible.builtin.assert:
+    that: getent_passwd | dict2items | selectattr('value.1', 'equalto', '0') | map(attribute='key') | list == ['root']
+    fail_msg: "Accounts with UID 0: {{ getent_passwd | dict2items | selectattr('value.1', 'equalto', '0') | map(attribute='key') | list }}"
+    quiet: true
+
+- name: Find account files present on the target
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: [/etc/passwd, /etc/group, /etc/shadow, /etc/gshadow, /etc/passwd-, /etc/group-, /etc/shadow-, /etc/gshadow-]
+  register: bf_account_files
+
+- name: Permissions on account files
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    owner: root
+    group: root
+    mode: "{{ '0000' if 'shadow' in item.item else '0644' }}"
+  loop: "{{ bf_account_files.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Default umask for login shells
+  ansible.builtin.copy:
+    dest: /etc/profile.d/60-blueforge-umask.sh
+    content: |
+      # Managed by BlueForge: new files are not world-readable.
+      umask 027
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Password ageing defaults for any future password account
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: "^{{ item.key }}\\s"
+    line: "{{ item.key }}\t{{ item.value }}"
+  loop: "{{ {'PASS_MAX_DAYS': 365, 'PASS_MIN_DAYS': 1, 'PASS_WARN_AGE': 7, 'UMASK': '027'} | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Restrict core dumps
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/60-blueforge-core.conf
+    content: "* hard core 0\n"
+    owner: root
+    group: root
+    mode: "0644"

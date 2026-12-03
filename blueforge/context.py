@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -48,14 +49,24 @@ class RunContext:
     def kind(self) -> str:
         return self.env["kind"]
 
-    def run(self, argv: list[str], timeout: float = 60, check_tool: bool = True) -> CommandResult:
+    def run(
+        self,
+        argv: list[str],
+        timeout: float = 60,
+        check_tool: bool = True,
+        env: dict[str, str] | None = None,
+        cwd: str | None = None,
+    ) -> CommandResult:
         """Run a fixed argv (never a shell string). Check implementations build
-        argv from validated parameters only."""
+        argv from validated parameters only. env adds fixed variables to the
+        inherited environment; cwd is relative to the repository root."""
         if check_tool and shutil.which(argv[0]) is None:
             from .model import CheckPrerequisiteMissing
 
             raise CheckPrerequisiteMissing(f"tool not installed: {argv[0]}")
-        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, cwd=self.repo_root)
+        workdir = self.repo_root / cwd if cwd else self.repo_root
+        full_env = {**os.environ, **env} if env else None
+        proc = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, cwd=workdir, env=full_env)
         res = CommandResult(argv, proc.returncode, proc.stdout, proc.stderr)
         self.command_log.append(res)
         return res
@@ -69,13 +80,19 @@ class RunContext:
         return self.secrets[key]
 
 
+# local: Docker Compose stack on the developer machine.
+# linux-lab: isolated Amazon Linux container for the Ansible baseline.
+# aws: the deployed lab account.
+ENV_KINDS = frozenset({"local", "linux-lab", "aws"})
+
+
 def load_environment(name: str, repo_root: Path = REPO_ROOT) -> RunContext:
     path = repo_root / "environments" / f"{name}.yaml"
     if not path.is_file():
         raise EnvironmentError_(f"unknown environment {name!r} ({path} not found)")
     env = yaml.safe_load(path.read_text())
-    if not isinstance(env, dict) or env.get("kind") not in {"local", "aws"}:
-        raise EnvironmentError_(f"{path}: 'kind' must be local or aws")
+    if not isinstance(env, dict) or env.get("kind") not in ENV_KINDS:
+        raise EnvironmentError_(f"{path}: 'kind' must be one of {sorted(ENV_KINDS)}")
     redactor = Redactor()
     redactor.add_path(str(repo_root.resolve()), "<repo>")
     redactor.add_path(str(Path.home()), "~")

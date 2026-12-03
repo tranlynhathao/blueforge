@@ -1,0 +1,42 @@
+- name: Refuse a mismatched host kind
+  ansible.builtin.assert:
+    that:
+      - bf_host_kind in ['container', 'ec2']
+      - (bf_host_kind == 'container') == (ansible_virtualization_type in ['docker', 'container', 'podman'])
+      - ansible_distribution == 'Amazon' and ansible_distribution_major_version == '2023'
+      - ansible_architecture == 'x86_64'
+    fail_msg: >-
+      Inventory says {{ bf_host_kind }}, facts say {{ ansible_virtualization_type }} /
+      {{ ansible_distribution }} {{ ansible_distribution_major_version }} / {{ ansible_architecture }}.
+      The baseline targets Amazon Linux 2023 x86-64 only.
+    quiet: true
+
+- name: Packages
+  ansible.builtin.import_tasks: packages.yml
+
+# Drop-in directories normally created by systemd/kmod packages. A minimal
+# container image may lack them; creating them is harmless on EC2.
+- name: Configuration drop-in directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: [/etc/sysctl.d, /etc/modprobe.d, /etc/security/limits.d, /etc/profile.d, /etc/nftables]
+- name: Accounts and permissions
+  ansible.builtin.import_tasks: accounts.yml
+- name: Administrative access
+  ansible.builtin.import_tasks: admin_access.yml
+- name: Kernel parameters and modules
+  ansible.builtin.import_tasks: kernel.yml
+- name: Logging and retention
+  ansible.builtin.import_tasks: logging.yml
+- name: Time synchronization
+  ansible.builtin.import_tasks: time.yml
+- name: Container runtime
+  ansible.builtin.import_tasks: docker.yml
+- name: Host firewall
+  ansible.builtin.import_tasks: firewall.yml
+- name: Unneeded services
+  ansible.builtin.import_tasks: services.yml

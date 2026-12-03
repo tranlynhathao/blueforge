@@ -1,0 +1,22 @@
+# bf_host_kind is set by the inventory: container (lab) or ec2.
+bf_is_host: "{{ bf_host_kind == 'ec2' }}"
+
+bf_remove_packages: [telnet, telnet-server, rsh, rsh-server, tftp, tftp-server, ypbind, talk, xinetd]
+bf_required_packages: [audit, chrony, nftables, sudo, logrotate, docker]
+
+bf_disable_services: [rpcbind, cups, avahi-daemon, postfix]
+# SSM is the only administration path; sshd is stopped and masked on EC2.
+bf_disable_sshd: true
+
+# Host firewall (nftables, input hook only). Docker-published ports are DNATed
+# and traverse FORWARD, so they are governed by the security group and Docker,
+# not by this chain.
+bf_host_firewall: true
+
+bf_journal_max_use: 500M
+bf_journal_retention: 14day
+bf_docker_log_max_size: 10m
+bf_docker_log_max_file: 3
+
+bf_compose_version: v5.8.1
+bf_compose_sha256: cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359

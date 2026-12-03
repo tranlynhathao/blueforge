@@ -32,7 +32,7 @@ FAMILIES = {
     "host_hardening",
 }
 SEVERITIES = {"critical", "high", "medium", "low", "info"}
-ENVIRONMENTS = {"local", "aws"}
+ENVIRONMENTS = {"local", "linux-lab", "aws"}
 _ALLOWED_KEYS = {
     "id",
     "title",

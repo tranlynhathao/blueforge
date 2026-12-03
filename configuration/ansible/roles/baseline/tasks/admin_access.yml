@@ -1,0 +1,83 @@
+- name: Sudo hardening (pty, dedicated log)
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/60-blueforge
+    content: |
+      # Managed by BlueForge.
+      Defaults use_pty
+      Defaults logfile="/var/log/sudo.log"
+      Defaults !visiblepw
+      Defaults timestamp_timeout=5
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s
+
+- name: Rotate the sudo log
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/blueforge-sudo
+    content: |
+      /var/log/sudo.log {
+          weekly
+          rotate 4
+          compress
+          missingok
+          notifempty
+          create 0600 root root
+      }
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Find cron directories present on the target
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: [/etc/cron.d, /etc/cron.daily, /etc/cron.hourly, /etc/cron.weekly, /etc/cron.monthly]
+  register: bf_cron_dirs
+
+- name: Cron directories are root-only
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    owner: root
+    group: root
+    mode: "0700"
+  loop: "{{ bf_cron_dirs.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Check for an SSH server
+  ansible.builtin.stat:
+    path: /usr/sbin/sshd
+  register: bf_sshd
+
+- name: SSH server hardening, in case it is ever re-enabled
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-blueforge.conf
+    content: |
+      # Managed by BlueForge. Administration is through SSM; sshd is masked on EC2.
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitEmptyPasswords no
+      X11Forwarding no
+      AllowTcpForwarding no
+      MaxAuthTries 3
+      ClientAliveInterval 300
+      ClientAliveCountMax 0
+      LogLevel VERBOSE
+    owner: root
+    group: root
+    mode: "0600"
+  when: bf_sshd.stat.exists
+
+- name: Validate the full sshd configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+  when: bf_sshd.stat.exists and bf_is_host | bool
+
+- name: Stop and mask sshd (SSM is the administration path)
+  ansible.builtin.systemd_service:
+    name: sshd
+    state: stopped
+    enabled: false
+    masked: true
+  when: bf_sshd.stat.exists and bf_is_host | bool and bf_disable_sshd | bool

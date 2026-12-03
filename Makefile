@@ -1,6 +1,6 @@
 # BlueForge developer entry points. Everything runs locally; nothing here
 # touches AWS (see infra/terraform and docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md).
-.PHONY: help secrets up down ps verify drills test test-integration lint report clean-runs
+.PHONY: help secrets up down ps verify drills test test-integration lint report clean-runs linux-lab linux-lab-down baseline-lab
 
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -35,6 +35,18 @@ lint:
 	uv run ruff check blueforge tests
 	uv run ruff format --check blueforge tests
 	cd workloads/sample-api && gofmt -l . && go vet ./...
+	cd configuration/ansible && uvx -p 3.13 ansible-lint baseline.yml audit.yml
+	cd infra/terraform && terraform fmt -check -recursive
+
+linux-lab: ## Start the isolated Amazon Linux 2023 x86-64 container for the Ansible baseline
+	./scripts/linux-lab.sh up
+
+linux-lab-down:
+	./scripts/linux-lab.sh down
+
+baseline-lab: ## Apply the baseline twice (idempotency drill), then verify LNX controls
+	uv run blueforge drill --scenario baseline --environment linux-lab
+	uv run blueforge verify --environment linux-lab
 
 clean-runs: ## Delete local evidence runs
 	rm -rf runs/

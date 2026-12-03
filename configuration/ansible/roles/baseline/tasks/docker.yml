@@ -1,0 +1,62 @@
+- name: Docker configuration directory
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Docker daemon configuration
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: "{{ bf_docker_daemon | to_nice_json }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    bf_docker_daemon:
+      icc: false
+      live-restore: true
+      no-new-privileges: true
+      userland-proxy: false
+      log-driver: local
+      log-opts:
+        max-size: "{{ bf_docker_log_max_size }}"
+        max-file: "{{ bf_docker_log_max_file | string }}"
+  notify: Restart docker
+
+- name: Compose plugin directory
+  ansible.builtin.file:
+    path: /usr/libexec/docker/cli-plugins
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Docker Compose plugin (pinned version and checksum)
+  ansible.builtin.get_url:
+    url: "https://github.com/docker/compose/releases/download/{{ bf_compose_version }}/docker-compose-linux-x86_64"
+    dest: /usr/libexec/docker/cli-plugins/docker-compose
+    checksum: "sha256:{{ bf_compose_sha256 }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Docker running
+  ansible.builtin.systemd_service:
+    name: docker
+    enabled: true
+    state: started
+  when: bf_is_host | bool
+
+- name: Docker socket is not group-shared with users
+  ansible.builtin.getent:
+    database: group
+    key: docker
+  failed_when: false
+
+- name: No interactive user is in the docker group (root-equivalent)
+  ansible.builtin.assert:
+    that: (getent_group.docker | default(['', '', ''], true))[2] | default('') == ''
+    fail_msg: "docker group members: {{ getent_group.docker[2] }}"
+    quiet: true

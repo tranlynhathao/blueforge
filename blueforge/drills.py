@@ -24,7 +24,7 @@ from .httpclient import EdgeClient
 from .model import CheckOutcome, CheckPrerequisiteMissing, ControlResult, Status
 from .runner import spec_digest
 
-SCENARIOS = ("waf", "authz", "cloud-change")
+SCENARIOS = ("waf", "authz", "cloud-change", "baseline")
 
 
 class Timeline:
@@ -239,6 +239,36 @@ def drill_authz(ctx: RunContext, store: EvidenceStore, tl: Timeline, out: CheckO
     }
 
 
+def drill_baseline(ctx: RunContext, store: EvidenceStore, tl: Timeline, out: CheckOutcome) -> dict[str, Any]:
+    """Apply the Ansible baseline twice with real execution. The first run may
+    change the host; the second must change nothing (idempotency), and the
+    read-only audit must pass afterwards."""
+    from .checks.host import audit_documents, changed_tasks, play_stats, run_playbook
+
+    runs = []
+    for n in (1, 2):
+        tl.add(f"apply-{n}-start", f"ansible-playbook baseline.yml (run {n})")
+        doc = run_playbook(ctx, "baseline.yml", check_mode=False)
+        stats = play_stats(doc)
+        tl.add(f"apply-{n}-end", json.dumps(stats, sort_keys=True))
+        runs.append({"run": n, "stats": stats, "changed_tasks": changed_tasks(doc), "returncode": doc["_returncode"]})
+        out.evidence.append(store.write("DRILL-BASELINE", f"apply-{n}.json", runs[-1]))
+        for host, st in stats.items():
+            out.observe(f"run {n} {host}: no failures", st.get("failures", 0) + st.get("unreachable", 0) == 0, 0, st)
+    for host, st in runs[1]["stats"].items():
+        out.observe(f"run 2 {host}: idempotent (changed == 0)", st.get("changed", 0) == 0, 0, st.get("changed"))
+    audits = audit_documents(run_playbook(ctx, "audit.yml", check_mode=False, timeout=900))
+    tl.add("audit", f"{len(audits)} host(s) audited")
+    out.evidence.append(store.write("DRILL-BASELINE", "audit.json", audits))
+    for host, audit in audits.items():
+        failed = [c["id"] for c in audit["checks"] if c["status"] in {"FAIL", "ERROR"}]
+        out.observe(f"{host}: audit has no failing item", not failed, [], failed)
+    return {
+        "changed_first_run": {h: s.get("changed") for h, s in runs[0]["stats"].items()},
+        "changed_second_run": {h: s.get("changed") for h, s in runs[1]["stats"].items()},
+    }
+
+
 def run_drill(ctx: RunContext, runs_dir: Path, scenario: str, progress=None) -> tuple[EvidenceStore, dict[str, Any]]:
     store = EvidenceStore(runs_dir, new_run_id(f"drill-{scenario}"), ctx.redactor)
     store.create()
@@ -263,7 +293,11 @@ def run_drill(ctx: RunContext, runs_dir: Path, scenario: str, progress=None) -> 
     summary = ""
     started = utcnow()
     try:
-        if scenario == "cloud-change":
+        if scenario == "baseline":
+            if ctx.kind not in {"linux-lab", "aws"}:
+                raise CheckPrerequisiteMissing("baseline drill needs a linux-lab or aws environment")
+            info = drill_baseline(ctx, store, tl, out)
+        elif scenario == "cloud-change":
             if ctx.kind != "aws":
                 raise CheckPrerequisiteMissing("cloud-change drill needs the aws environment (CloudTrail/EventBridge)")
             from .aws_drills import drill_cloud_change

@@ -1,0 +1,19 @@
+# Managed by BlueForge. Own table, input hook only: traffic to the host
+# itself. Docker's tables (iptables-nft) are left alone; published container
+# ports are DNATed and pass through FORWARD, not INPUT.
+table inet blueforge_host
+delete table inet blueforge_host
+
+table inet blueforge_host {
+  chain input {
+    type filter hook input priority filter; policy drop;
+    iif "lo" accept
+    ct state established,related accept
+    ct state invalid drop
+    ip protocol icmp icmp type { echo-request, destination-unreachable, time-exceeded, parameter-problem } limit rate 10/second accept
+    meta l4proto ipv6-icmp accept
+    # DHCP replies from the VPC resolver (lease renewal).
+    udp sport 67 udp dport 68 accept
+    limit rate 5/minute log prefix "bf-host-drop: " level info
+  }
+}

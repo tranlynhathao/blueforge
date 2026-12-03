@@ -1,0 +1,27 @@
+- name: Apply sysctl
+  ansible.builtin.command: sysctl --system
+  changed_when: true
+  when: bf_is_host | bool
+
+- name: Restart journald
+  ansible.builtin.systemd_service:
+    name: systemd-journald
+    state: restarted
+  when: bf_is_host | bool
+
+- name: Load audit rules
+  ansible.builtin.command: augenrules --load
+  changed_when: true
+  when: bf_is_host | bool
+
+- name: Restart docker
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
+  when: bf_is_host | bool
+
+- name: Reload nftables
+  ansible.builtin.systemd_service:
+    name: nftables
+    state: restarted
+  when: bf_is_host | bool and bf_host_firewall | bool

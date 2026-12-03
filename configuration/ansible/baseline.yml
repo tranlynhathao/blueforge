@@ -1,0 +1,6 @@
+- name: BlueForge Linux security baseline
+  hosts: all
+  become: true
+  gather_facts: true
+  roles:
+    - baseline

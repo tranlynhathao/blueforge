@@ -1,0 +1,26 @@
+- name: Host firewall ruleset
+  ansible.builtin.template:
+    src: blueforge.nft.j2
+    dest: /etc/nftables/blueforge.nft
+    owner: root
+    group: root
+    mode: "0600"
+    validate: "{{ 'nft -c -f %s' if bf_is_host | bool else 'true %s' }}"
+  notify: Reload nftables
+
+- name: Load the BlueForge ruleset at boot
+  ansible.builtin.lineinfile:
+    path: /etc/sysconfig/nftables.conf
+    line: 'include "/etc/nftables/blueforge.nft"'
+    create: true
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Reload nftables
+
+- name: Nftables running
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true
+    state: started
+  when: bf_is_host | bool and bf_host_firewall | bool

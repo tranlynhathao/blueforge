@@ -1,0 +1,21 @@
+- name: Kernel parameters
+  ansible.builtin.template:
+    src: sysctl.conf.j2
+    dest: /etc/sysctl.d/60-blueforge.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply sysctl
+
+- name: Disable rarely used filesystems and network protocols
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/60-blueforge.conf
+    content: |
+      # Managed by BlueForge.
+      {% for m in ['cramfs', 'freevxfs', 'hfs', 'hfsplus', 'jffs2', 'udf', 'dccp', 'sctp', 'rds', 'tipc'] %}
+      install {{ m }} /bin/false
+      blacklist {{ m }}
+      {% endfor %}
+    owner: root
+    group: root
+    mode: "0644"

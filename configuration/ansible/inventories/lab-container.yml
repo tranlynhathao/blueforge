@@ -1,0 +1,11 @@
+# Isolated Amazon Linux 2023 (x86-64) container used to develop and test the
+# baseline before the cloud phase. It is NOT equivalent to an EC2 host: tasks
+# that need systemd, the kernel, auditd or host networking are skipped here
+# and verified only on EC2 (see docs/LINUX_BASELINE.md).
+all:
+  hosts:
+    bf-linux-lab:
+      ansible_connection: community.docker.docker
+      ansible_user: root
+      ansible_become: false   # the container shell is already root; no sudo installed
+      bf_host_kind: container

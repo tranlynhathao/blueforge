@@ -1,0 +1,6 @@
+# Isolated Amazon Linux 2023 x86-64 container for the Ansible baseline
+# (scripts/linux-lab.sh up). Verifies file-scope host controls only.
+kind: linux-lab
+ansible:
+  inventory: lab-container.yml
+  host_kind: container

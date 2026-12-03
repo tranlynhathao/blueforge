@@ -1,0 +1,20 @@
+## Managed by BlueForge. Changes to identity, privilege, time and container
+## runtime configuration; logins and privileged command use.
+-w /etc/passwd -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/sudoers -p wa -k privilege
+-w /etc/sudoers.d/ -p wa -k privilege
+-w /var/log/sudo.log -p wa -k privilege
+-w /etc/ssh/sshd_config -p wa -k sshd
+-w /etc/ssh/sshd_config.d/ -p wa -k sshd
+-w /etc/docker/ -p wa -k docker
+-w /usr/bin/dockerd -p x -k docker
+-w /var/run/docker.sock -p rwa -k docker
+-w /etc/sysctl.conf -p wa -k sysctl
+-w /etc/sysctl.d/ -p wa -k sysctl
+-w /etc/chrony.conf -p wa -k time
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time
+-w /var/log/lastlog -p wa -k logins
+-a always,exit -F arch=b64 -S execve -C uid!=euid -F euid=0 -k setuid

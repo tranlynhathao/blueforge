@@ -1,0 +1,7 @@
+# The project uses one prefix (bf_) for every BlueForge variable, set in
+# inventories and roles alike, instead of the per-role prefix rule.
+profile: production
+skip_list:
+  - var-naming[no-role-prefix]
+exclude_paths:
+  - inventories/

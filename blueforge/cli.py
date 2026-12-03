@@ -22,6 +22,7 @@ from pathlib import Path
 
 from .context import REPO_ROOT, EnvironmentError_, load_environment
 from .detect import load_rules
+from .drills import SCENARIOS
 from .evidence import EvidenceError, verify_run
 from .model import ExitCode, Status, aggregate_exit_code
 from .spec import SpecError
@@ -145,7 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--strict", action="store_true", help="treat NOT_TESTED as a failure")
     v.set_defaults(fn=cmd_verify)
     d = sub.add_parser("drill")
-    d.add_argument("--scenario", "-s", required=True, choices=["waf", "authz", "cloud-change"])
+    d.add_argument("--scenario", "-s", required=True, choices=list(SCENARIOS))
     d.add_argument("--environment", "-e", default="local")
     d.add_argument("--strict", action="store_true")
     d.set_defaults(fn=cmd_drill)

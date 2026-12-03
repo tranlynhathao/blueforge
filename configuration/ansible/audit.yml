@@ -1,0 +1,17 @@
+# Read-only audit. Runs files/bf_host_audit.py on the target and prints one
+# JSON document; the control runner parses it (check type host_baseline).
+- name: BlueForge Linux baseline audit (read-only)
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Run the audit script
+      ansible.builtin.script:
+        cmd: "roles/baseline/files/bf_host_audit.py --host-kind {{ bf_host_kind }}"
+        executable: python3
+      register: bf_audit
+      changed_when: false
+
+    - name: Emit audit result
+      ansible.builtin.debug:
+        msg: "BF_AUDIT_JSON {{ bf_audit.stdout | trim }}"

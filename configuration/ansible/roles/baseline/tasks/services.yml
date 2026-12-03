@@ -1,0 +1,11 @@
+- name: Collect service facts
+  ansible.builtin.service_facts:
+  when: bf_is_host | bool
+
+- name: Disable services the workload does not need
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ bf_disable_services }}"
+  when: bf_is_host | bool and (item ~ '.service') in ansible_facts.services

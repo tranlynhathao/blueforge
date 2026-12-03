@@ -1,0 +1,42 @@
+controls:
+  - id: LNX-001
+    title: Linux host matches the Ansible baseline (check mode reports no changes)
+    family: host_hardening
+    severity: medium
+    environments: [linux-lab, aws]
+    rationale: >
+      Hardening that was applied once and then drifted is not hardening. Running the
+      baseline playbook in check mode shows whether any managed setting differs from
+      the declared state, without changing the host.
+    references: ["configuration/ansible/roles/baseline", "docs/LINUX_BASELINE.md"]
+    check:
+      type: host_converged
+      params: {}
+
+  - id: LNX-002
+    title: Linux baseline audit passes for every item the host kind can verify
+    family: host_hardening
+    severity: high
+    environments: [linux-lab]
+    rationale: >
+      The audit reads the resulting state (files, and on a real host the running
+      kernel, services, firewall and listeners). In the lab container only file-scope
+      items can be verified; runtime and cloud items are reported as not applicable
+      and are verified by LNX-102 on EC2.
+    references: ["docs/LINUX_BASELINE.md (CIS Amazon Linux 2023 Benchmark mapping by recommendation title)"]
+    check:
+      type: host_audit
+      params: {expect_host_kind: container, min_checked: 15}
+
+  - id: LNX-102
+    title: Linux baseline audit passes on the EC2 host, including runtime and IMDSv2 items
+    family: host_hardening
+    severity: high
+    environments: [aws]
+    rationale: >
+      Kernel parameters, auditd, chrony, the host firewall, listening sockets, sshd state
+      and the metadata service can only be verified on the real instance.
+    references: ["docs/LINUX_BASELINE.md"]
+    check:
+      type: host_audit
+      params: {expect_host_kind: ec2, min_checked: 25}

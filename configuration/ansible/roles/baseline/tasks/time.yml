@@ -1,0 +1,8 @@
+# Amazon Linux 2023 points chrony at the Amazon Time Sync Service
+# (169.254.169.123) by default; the baseline keeps that and ensures it runs.
+- name: Chrony running
+  ansible.builtin.systemd_service:
+    name: chronyd
+    enabled: true
+    state: started
+  when: bf_is_host | bool

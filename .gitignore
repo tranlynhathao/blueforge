@@ -25,3 +25,9 @@ site/dist/
 # Terraform variables with real values
 *.tfvars
 !*.tfvars.example
+
+# Ansible inventory with real instance IDs
+configuration/ansible/inventories/aws.yml
+
+# ansible-lint cache
+.ansible/

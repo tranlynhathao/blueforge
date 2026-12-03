@@ -1,0 +1,16 @@
+- name: Apply available security updates
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest
+    security: true
+    update_only: true
+
+- name: Remove legacy network clients and servers
+  ansible.builtin.dnf:
+    name: "{{ bf_remove_packages }}"
+    state: absent
+
+- name: Install required packages
+  ansible.builtin.dnf:
+    name: "{{ bf_required_packages }}"
+    state: present
