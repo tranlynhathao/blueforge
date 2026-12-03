@@ -39,11 +39,10 @@ variable "github_repository" {
 
 variable "github_environment" {
   description = <<-EOT
-    GitHub environment whose jobs may assume the verifier role. A job that
-    declares an environment receives the OIDC subject
-    repo:<owner>/<repo>:environment:<name> (not the ref form), so the trust
-    policy matches that exact subject. Branch and reviewer restrictions are
-    configured on the environment in GitHub.
+    GitHub environment whose jobs may assume the verifier role. Branch and
+    reviewer restrictions are also configured on the environment in GitHub,
+    but the trust policy does not rely on them: the subject also pins the
+    workflow file and ref (see github_workflow_path, github_ref).
   EOT
   type        = string
   default     = "aws-lab"
@@ -78,4 +77,24 @@ variable "expires_on" {
   description = "Teardown date, applied as a tag to every resource."
   type        = string
   default     = "2026-12-13"
+}
+
+variable "github_workflow_path" {
+  description = "Workflow file allowed to assume the verifier role."
+  type        = string
+  default     = ".github/workflows/cloud-verify.yml"
+  validation {
+    condition     = can(regex("^\\.github/workflows/[A-Za-z0-9_.-]+\\.ya?ml$", var.github_workflow_path))
+    error_message = "Must be a workflow file under .github/workflows/."
+  }
+}
+
+variable "github_ref" {
+  description = "Git ref the workflow must run from."
+  type        = string
+  default     = "refs/heads/main"
+  validation {
+    condition     = can(regex("^refs/heads/[A-Za-z0-9_./-]+$", var.github_ref))
+    error_message = "Must be a branch ref."
+  }
 }

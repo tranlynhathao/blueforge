@@ -74,6 +74,11 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
+  github_oidc_subject = join(":", [
+    "repo", var.github_repository,
+    "environment", var.github_environment,
+    "job_workflow_ref", "${var.github_repository}/${var.github_workflow_path}@${var.github_ref}",
+  ])
   github_oidc_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:${local.partition}:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"
 }
 
@@ -89,11 +94,15 @@ data "aws_iam_policy_document" "verifier_assume" {
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
-    # Exact subject: one repository, one GitHub environment. No wildcards.
+    # Exact subject, no wildcards: one repository, one GitHub environment, one
+    # workflow file at one ref. GitHub only puts job_workflow_ref into the
+    # subject after the repository's OIDC subject template is customized
+    # (docs/OWNER_ACTIONS.md); until then no token matches and the role cannot
+    # be assumed (fail closed).
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:environment:${var.github_environment}"]
+      values   = [local.github_oidc_subject]
     }
   }
 }

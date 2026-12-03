@@ -2,8 +2,11 @@
 #  - manual dispatch only; never runs for pull requests
 #  - the job uses the GitHub environment "aws-lab", which the owner restricts
 #    to the main branch and to required reviewers
-#  - the OIDC token's subject is repo:<owner>/<repo>:environment:aws-lab,
-#    which is the only subject the verifier role trusts (infra/terraform/iam.tf)
+#  - with the repository's OIDC subject template set to
+#    ["repo", "context", "job_workflow_ref"] (docs/OWNER_ACTIONS.md) the token
+#    subject is repo:<o>/<r>:environment:aws-lab:job_workflow_ref:
+#    <o>/<r>/.github/workflows/cloud-verify.yml@refs/heads/main, the only
+#    subject the verifier role trusts (infra/terraform/iam.tf)
 #  - the role is read-only; checks that need SSM Run Command, the approved
 #    client CIDR or local Terraform state are not run here
 name: cloud-verify
