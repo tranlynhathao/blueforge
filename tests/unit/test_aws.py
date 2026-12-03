@@ -431,3 +431,24 @@ def test_edge_egress_stays_within_exception_scope(aws, egress, ok):
     ec2.add_response("describe_network_interfaces", {"NetworkInterfaces": []})
     r = run(aws, "aws_security_groups", {**PARAMS, "egress_tcp_ports": [443, 80]})
     assert (r.status == Status.PASS) is ok
+
+
+def test_prowler_stays_local_when_docker_runs_through_ssm(aws, monkeypatch):
+    ctx = aws[0]
+    ctx.env["docker"] = {"via": "ssm", "instance_id": "i-1", "output_bucket": "b"}
+    with pytest.raises(ValueError, match="refusing to send environment"):
+        ctx.run(["docker", "ps"], env={"AWS_SECRET_ACCESS_KEY": "x"})
+    called = {}
+    monkeypatch.setattr(ctx, "_run_docker_via_ssm", lambda *a, **k: called.setdefault("ssm", True))
+    import subprocess
+
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda argv, **kw: called.setdefault("local", argv) or subprocess.CompletedProcess(argv, 0, "", ""),
+    )
+    try:
+        ctx.run(["docker", "version"], local=True, check_tool=False)
+    except Exception:  # noqa: BLE001, S110 - only the routing decision matters here
+        pass
+    assert "ssm" not in called and called.get("local", [None])[0] == "docker"

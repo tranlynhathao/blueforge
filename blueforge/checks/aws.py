@@ -711,6 +711,8 @@ class ProwlerScan(Check):
                 "docker",
                 "run",
                 "--rm",
+                "--platform",
+                "linux/amd64",  # the image is published for amd64 only
                 "--read-only",
                 "--tmpfs",
                 "/tmp",  # noqa: S108 - container-private tmpfs, not a host path
@@ -730,8 +732,6 @@ class ProwlerScan(Check):
                 "aws",
                 "--region",
                 cfg.get("region", "ap-southeast-1"),
-                "-f",
-                cfg.get("region", "ap-southeast-1"),
                 "--services",
                 *control.params["services"],
                 "--output-formats",
@@ -742,7 +742,7 @@ class ProwlerScan(Check):
                 "prowler",
                 "--no-banner",
             ]
-            res = ctx.run(argv, timeout=3600, env=env)
+            res = ctx.run(argv, timeout=3600, env=env, local=True)
             files = list(Path(tmp).rglob("*.ocsf.json"))
             if not files:
                 raise RuntimeError(f"prowler wrote no OCSF output (rc={res.returncode}): {res.stderr[-300:]}")

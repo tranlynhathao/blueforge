@@ -185,3 +185,22 @@ controls:
     check:
       type: terraform_drift
       params: {}
+
+  - id: VUL-101
+    title: Prowler finds no unaccepted critical or high issue in the services the lab uses
+    family: vulnerability
+    severity: high
+    environments: [aws]
+    rationale: >
+      An independent cloud posture scanner reviews what Terraform created and the
+      account settings around it (root MFA, password policy). Account-level findings
+      block too; a finding is accepted only with a written reason, never suppressed.
+      Runs from the operator machine in a pinned, read-only container; credentials
+      are passed as environment values and redacted from the evidence.
+    references: ["docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md", "Prowler 5.53.0"]
+    check:
+      type: prowler_scan
+      params:
+        image: prowlercloud/prowler:5.53.0@sha256:33c2e70cd610aa02d74df35f1db22f9e1f92d2a457599f01423e7ecd965a16dc
+        services: [account, cloudtrail, cloudwatch, ec2, eventbridge, iam, kms, s3, sns, sqs, ssm, vpc]
+        fail_on: [critical, high]

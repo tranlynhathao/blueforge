@@ -56,11 +56,19 @@ class RunContext:
         check_tool: bool = True,
         env: dict[str, str] | None = None,
         cwd: str | None = None,
+        local: bool = False,
     ) -> CommandResult:
         """Run a fixed argv (never a shell string). Check implementations build
         argv from validated parameters only. env adds fixed variables to the
-        inherited environment; cwd is relative to the repository root."""
-        if argv and argv[0] == "docker" and (self.env.get("docker") or {}).get("via") == "ssm":
+        inherited environment; cwd is relative to the repository root.
+
+        In an environment with docker.via=ssm, docker commands inspect the
+        workload host and run there through SSM, unless local=True: tools the
+        operator runs in a container on this machine (Prowler) stay local,
+        and their env is never sent to the host."""
+        if not local and argv and argv[0] == "docker" and (self.env.get("docker") or {}).get("via") == "ssm":
+            if env:
+                raise ValueError("refusing to send environment values to the workload host")
             res = self._run_docker_via_ssm(argv, timeout)
             self.command_log.append(res)
             return res
