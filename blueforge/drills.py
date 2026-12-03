@@ -255,11 +255,23 @@ def drill_baseline(ctx: RunContext, store: EvidenceStore, tl: Timeline, out: Che
         out.evidence.append(store.write("DRILL-BASELINE", f"apply-{n}.json", runs[-1]))
         for host, st in stats.items():
             out.observe(f"run {n} {host}: no failures", st.get("failures", 0) + st.get("unreachable", 0) == 0, 0, st)
+    for r in runs:
+        out.observe(f"run {r['run']}: ansible-playbook exit code", r["returncode"] == 0, 0, r["returncode"])
     for host, st in runs[1]["stats"].items():
         out.observe(f"run 2 {host}: idempotent (changed == 0)", st.get("changed", 0) == 0, 0, st.get("changed"))
-    audits = audit_documents(run_playbook(ctx, "audit.yml", check_mode=False, timeout=900))
+    audit_doc = run_playbook(ctx, "audit.yml", check_mode=False, timeout=900)
+    out.observe("audit: ansible-playbook exit code", audit_doc["_returncode"] == 0, 0, audit_doc["_returncode"])
+    audits = audit_documents(audit_doc)
     tl.add("audit", f"{len(audits)} host(s) audited")
     out.evidence.append(store.write("DRILL-BASELINE", "audit.json", audits))
+    # every host must appear in both applies and the audit; a partial result fails
+    hosts = [set(runs[0]["stats"]), set(runs[1]["stats"]), set(audits)]
+    out.observe(
+        "same hosts in both applies and the audit",
+        bool(hosts[0]) and hosts[0] == hosts[1] == hosts[2],
+        sorted(hosts[0]),
+        [sorted(h) for h in hosts],
+    )
     for host, audit in audits.items():
         failed = [c["id"] for c in audit["checks"] if c["status"] in {"FAIL", "ERROR"}]
         out.observe(f"{host}: audit has no failing item", not failed, [], failed)

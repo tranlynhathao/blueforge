@@ -98,7 +98,7 @@ jobs:
       - name: Read-only cloud controls
         if: ${{ !inputs.claims_only }}
         run: >
-          uv run blueforge verify --environment aws
+          uv run blueforge verify --environment aws --strict
           -c IAM-201 -c IAM-202 -c IAM-203 -c IAM-204 -c NET-101 -c HST-101
           -c SSM-001 -c LOG-101 -c DET-101
       - name: Upload run record

@@ -45,8 +45,8 @@ linux-lab-down:
 	./scripts/linux-lab.sh down
 
 baseline-lab: ## Apply the baseline twice (idempotency drill), then verify LNX controls
-	uv run blueforge drill --scenario baseline --environment linux-lab
-	uv run blueforge verify --environment linux-lab
+	uv run blueforge drill --scenario baseline --environment linux-lab --strict
+	uv run blueforge verify --environment linux-lab --strict
 
 site: ## Build the static evidence website into site/dist (fails on invalid evidence)
 	uv run blueforge site
