@@ -19,11 +19,12 @@ Each track is a separate claim; results are never combined across them.
 
 | Track | State | Evidence |
 |---|---|---|
-| Local platform (Docker Compose) | **Verified**: 16 of 16 local controls pass; drills A and B pass. First reproduced from a fresh clone of `86b8905`; latest regression on `91b4e14` | `20261203T032359Z-verify-local-bc3aa1`, `20261202T154221Z-verify-local-fa2ccd` |
-| Linux host baseline (Ansible) | **Verified in an Amazon Linux 2023 container**: LNX-001 and LNX-002 pass (17 file-scope items), the unhardened container fails both, a second apply changes nothing. Runtime and cloud items need EC2 and are not tested | `20261203T023512Z-verify-linux-lab-807d0f`, [`docs/LINUX_BASELINE.md`](docs/LINUX_BASELINE.md) |
-| AWS deployment | **Not deployed.** Terraform, 14 AWS controls plus the EC2 host audit (LNX-102), drill C, plan review and post-destroy checks are written. The AWS check logic is unit-tested against stubbed API responses only, which is not cloud evidence. No AWS resource exists; every AWS control is `NOT_TESTED` | [`docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md`](docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md), [`docs/OWNER_ACTIONS.md`](docs/OWNER_ACTIONS.md) |
-| CI (GitHub Actions) | **Not run.** Workflows are written and pass `actionlint` and `zizmor`; the repository has not been pushed | `.github/workflows/` |
-| Evidence website | **Built locally, not hosted.** `make site` generates it from `evidence/` and refuses invalid evidence | `blueforge/website/` |
+| Local platform (Docker Compose) | **Verified**: 16 of 16 local controls pass; drills A and B pass. First reproduced from a fresh clone of `86b8905`; latest published regression on `25571a9`, and every push runs the stack with strict verification in CI | `20261203T050840Z-verify-local-0b4b6b`, `20261203T050907Z-drill-waf-4ba1fe`, `20261203T050909Z-drill-authz-87e88b`, `20261202T154221Z-verify-local-fa2ccd` |
+| Linux host baseline (Ansible) | **Verified in an Amazon Linux 2023 container**: the unhardened container fails LNX-001 and LNX-002, the first apply changes 16 items, the second none, then both pass (17 file-scope items). Runtime and cloud items need EC2 and are not tested | `20261203T051133Z-verify-linux-lab-d47d96`, `20261203T051254Z-drill-baseline-1f87cc`, `20261203T051608Z-verify-linux-lab-4585bf`, [`docs/LINUX_BASELINE.md`](docs/LINUX_BASELINE.md) |
+| AWS deployment | **Not deployed.** Terraform, 14 AWS controls plus the EC2 host audit (LNX-102), drill C, plan review and post-destroy checks are written. The AWS check logic is unit-tested against stubbed API responses only, which is not cloud evidence. No AWS resource exists; every AWS control is `NOT_TESTED`. The GitHub OIDC token the verifier role will trust was checked against a real token, without any AWS call | [`docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md`](docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md), [`docs/OWNER_ACTIONS.md`](docs/OWNER_ACTIONS.md) |
+| CI (GitHub Actions) | **Runs on GitHub** (private repository): lint and unit tests, full-history secret scan, the Ansible baseline in an AL2023 container, and the local stack with strict verification, drills and negative tests. Every run, including the failed and cancelled first attempts, is listed with its commit and conclusion | [`evidence/ci-runs.json`](evidence/ci-runs.json) |
+| Independent review | Five review sessions run by an AI model, not by a person, and not a human audit. Every High finding fixed except one closed only after apply (policies rendered at apply time are checked right after apply); open items listed | [`docs/REVIEW_FINDINGS.md`](docs/REVIEW_FINDINGS.md) |
+| Evidence website | **Built locally, not hosted.** `make site` generates it from `evidence/` and refuses invalid evidence; accessibility checked with axe-core on every page | `blueforge/website/`, `scripts/axe-check.mjs` |
 | PayProof integration | **Not started.** The workload contract is defined; BlueForge runs on its own sample API | [`docs/WORKLOAD_CONTRACT.md`](docs/WORKLOAD_CONTRACT.md) |
 
 ## What runs
@@ -134,7 +135,7 @@ tests/              runner unit tests, integration and negative tests
 
 See also the end of [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-- Single host. Results so far are local and from a Linux container; no AWS control has run.
+- Single host. Results so far are local, from a Linux container and from CI; no AWS control has run.
 - The WAF corpus is small and hand-written: it shows the pipeline and the tuning method, not resistance to bypasses.
 - No load testing.
 - No compliance claim. CIS references name the recommendation a control relates to, not a benchmark score.

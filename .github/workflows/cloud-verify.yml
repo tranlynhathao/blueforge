@@ -93,9 +93,12 @@ jobs:
         run: uv sync --extra aws --locked
       - name: Environment file (no credentials; account ID from a repository secret)
         if: ${{ !inputs.claims_only }}
+        # Repository secrets, not environment secrets: this private repository's
+        # plan has no environments. Only this manually dispatched job on main
+        # reads them; ci.yml does not, and fork pull requests never receive them.
         env:
-          ACCOUNT_ID: ${{ secrets.BF_AWS_ACCOUNT_ID }}
-          ALLOWED_CIDRS: ${{ secrets.BF_ALLOWED_HTTPS_CIDRS }}
+          ACCOUNT_ID: ${{ secrets.BF_AWS_ACCOUNT_ID }} # zizmor: ignore[secrets-outside-env]
+          ALLOWED_CIDRS: ${{ secrets.BF_ALLOWED_HTTPS_CIDRS }} # zizmor: ignore[secrets-outside-env]
         run: |
           python3 - <<'PY'
           import json, os

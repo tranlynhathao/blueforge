@@ -19,5 +19,33 @@
     "commit": "c830483db87e93c27bd89379803b519b4b38aef1",
     "conclusion": "success",
     "note": "All four jobs passed: lint and unit tests, full-history gitleaks, the Ansible baseline in an AL2023 container, and the local stack with strict verification, drills and negative tests."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47049613796",
+    "commit": "bd49876f39b04de98de16eb8ca7ec9856d4f8de6",
+    "conclusion": "success",
+    "note": "All four jobs passed on the commit that recorded the first runs (job time 7.7 min in total)."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47104348731",
+    "commit": "5cea8fbbfa7684ed634990dcb17d62151449bf02",
+    "conclusion": "success",
+    "note": "All four jobs passed after the verifier trust moved from a GitHub environment to exact OIDC claim conditions (job time 8.9 min in total)."
+  },
+  {
+    "workflow": "oidc-claims",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47104360813",
+    "commit": "5cea8fbbfa7684ed634990dcb17d62151449bf02",
+    "conclusion": "success",
+    "note": "Claims-only run of cloud-verify.yml, no AWS call: a real token from a manual dispatch on main matched all seven values in infra/terraform/github-oidc.json (aud, sub, repository_id, repository_owner_id, ref, job_workflow_ref, actor_id); environment claim absent. Only selected claims were recorded, never the token. Not cloud verification."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47126988703",
+    "commit": "b6dd93141f96c439306c5be74d53b79dcfa4c81b",
+    "conclusion": "failure",
+    "note": "Two jobs failed, so the stack and baseline jobs were skipped: the full-history secret scan reported a made-up test value committed in d034202 (not a credential; exempted by commit, file, rule and line in .gitleaksignore in 0c59b33), and Ansible lint timed out downloading a collection from Galaxy."
   }
 ]

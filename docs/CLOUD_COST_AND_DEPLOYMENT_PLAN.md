@@ -201,6 +201,14 @@ cd ../.. && uv run blueforge plan-review --plan infra/terraform/blueforge.tfplan
 - [ ] the instance is `t3a.small` or `t3.small`, requires IMDSv2, and has no key pair
 - [ ] account ID and region match `environments/aws.yaml`; the provider pins `allowed_account_ids`
 - [ ] every taggable resource carries `Project=blueforge`
+- [ ] policies: no wildcard, IAM-write, PassRole, STS or execution action; identity-policy resources inside the lab; resource policies name only allowlisted services (acting for this account) or the account root; role trust only EC2 or the exact GitHub OIDC identity in `github-oidc.json`
+- [ ] the instance uses only the edge group and the runtime instance profile; one unaliased `hashicorp/aws` provider; data sources from the read-only allowlist; a single-region trail
+- [ ] the Terraform source has no `dynamic` block and every policy argument is a plain policy document reference
+
+Policies that reference resources created in the same apply are only rendered
+at apply time. Right after apply, `terraform show -json > blueforge.state.json`
+and `blueforge plan-review --state` check every policy as applied; a failure
+means destroy, not repair ([OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 7).
 
 The owner also reads the plan summary line (`Plan: N to add, 0 to change, 0 to
 destroy`) and confirms that it changes nothing outside BlueForge.

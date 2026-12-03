@@ -121,6 +121,14 @@ terraform show -json blueforge.tfplan > blueforge.tfplan.json && shasum -a 256 b
 cd ../.. && uv run blueforge plan-review --plan infra/terraform/blueforge.tfplan.json -e aws   # must pass
 ```
 
+The plan is made from a clean checkout of the release commit: the review also
+checks the Terraform source (no `dynamic` blocks, every policy a plain policy
+document reference), which is only meaningful for the source the plan came
+from. Policy documents that reference resources created in the same apply
+(bucket, topic, key ARNs) are rendered only at apply time; for those the plan
+review can check only what the configuration shows, so every policy is checked
+again, as applied, right after apply (step 7).
+
 The plan file contains the alert address and the account ID; it stays on
 your machine and is never committed. The operator then gives you one approval
 request with: the release commit, the SHA-256 of `blueforge.tfplan`, the AWS
@@ -143,6 +151,16 @@ CIDR or address) needs a new approval.
 ```sh
 cd infra/terraform && AWS_PROFILE=blueforge terraform apply blueforge.tfplan   # the approved plan file only; the paid step
 ```
+
+Immediately afterwards, before anything is deployed to the instance:
+
+```sh
+AWS_PROFILE=blueforge terraform show -json > blueforge.state.json   # contains account details: never committed, deleted after
+cd ../.. && uv run blueforge plan-review --state infra/terraform/blueforge.state.json -e aws   # must pass
+```
+
+If it fails, nothing is deployed and the lab is destroyed at once
+(`terraform destroy`), not repaired in place.
 
 Then:
 1. `scripts/gen-aws-secrets.sh <public_ip>`.
@@ -209,3 +227,8 @@ Free options, as of 2026-12-03 (check the current terms before choosing):
 - **Neither.** Share the built site as an archive, or show it locally during the interview.
 
 No domain is bought, and nothing is published, without your approval. Publishing the site publishes every run in `evidence/`.
+
+Prepared, not enabled: `.github/workflows/pages.yml` builds the site from committed evidence and deploys it to Pages. It runs only when dispatched from `main`, and only after Pages is enabled with the "GitHub Actions" source. Before any public release:
+1. Re-audit what would become public: every ref and the history reachable from `main` (`gitleaks git`, `git-ai-trace range`, `blueforge check-evidence`), and the built site (`gitleaks dir -c .gitleaks.toml site/dist`). The local branch `pre-rewrite-main` and the backup bundle are never pushed. 39 of the 70 commits on `origin/main` (at `5cea8fb`) hold files that name the AI tools used: the reviewing tool, the session commands were run in, and the file name of a removed raw review record in the commit map. The current tree names none. This is kept as truthful history, not rewritten.
+2. Decide visibility: on GitHub Free, Pages needs a public repository (`gh repo edit --visibility public --accept-visibility-change-consequences`).
+3. Settings → Pages → Source: GitHub Actions; then `gh workflow run pages.yml --ref main`.
