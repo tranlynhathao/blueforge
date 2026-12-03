@@ -52,7 +52,7 @@
   </tbody></table></details>
   {% endif %}
   {% if res.evidence %}
-  <ul class="evidence">{% for ev in res.evidence %}<li><a href="{{ run.run_id }}/{{ ev.path }}">{{ ev.path.split("/")[-1] }}</a> <span class="mono hash">{{ ev.sha256 }}</span></li>{% endfor %}</ul>
+  <ul class="evidence">{% for ev in res.evidence %}<li><a href="{{ run.run_id }}/{{ ev.path | served }}">{{ ev.path.split("/")[-1] }}</a> <span class="mono hash">{{ ev.sha256 }}</span></li>{% endfor %}</ul>
   {% endif %}
   {% if res.exception %}<p class="note">Exception: {{ res.exception }}</p>{% endif %}
   </td>

@@ -33,6 +33,19 @@ from markupsafe import Markup
 from ..evidence import load_run
 from ..publish import verify_published
 
+# Raw evidence is published only in formats a browser shows as data. Anything
+# else (nmap XML, which can carry a stylesheet instruction; any HTML or SVG an
+# imported run might contain) is served with ".txt" appended.
+INERT_SUFFIXES = {".json", ".jsonl", ".txt"}
+REPO_URL = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+CI_RUN_URL = re.compile(r"^(https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/actions/runs/\d+(/attempts/\d+)?$")
+CI_WORKFLOWS = {"ci", "cloud-verify"}
+
+
+def served(path: str) -> str:
+    return path if PurePosixPath(path).suffix in INERT_SUFFIXES else path + ".txt"
+
+
 RUN_ID = re.compile(r"\b\d{8}T\d{6}Z-[a-z]+(?:-[a-z0-9-]+)?-[0-9a-f]{6}\b")
 ENVIRONMENTS = (
     ("local", "Local (Docker Compose)"),
@@ -77,6 +90,8 @@ class Builder:
     def __init__(self, repo_root: Path, repo_url: str | None = None):
         self.root = repo_root
         self.repo_url = repo_url.rstrip("/") if repo_url else None
+        if self.repo_url and not REPO_URL.match(self.repo_url):
+            raise ValueError("--repo-url must look like https://github.com/OWNER/REPO")
         self.problems: list[str] = []
         self.md = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": False}).enable(
             ["table", "strikethrough"]
@@ -92,6 +107,7 @@ class Builder:
         self.env.filters["short"] = lambda c: (c or "")[:7]
         self.env.filters["pretty"] = lambda v: json.dumps(v, indent=2, ensure_ascii=False, sort_keys=True)
         self.env.filters["compact"] = compact
+        self.env.filters["served"] = served
 
     # ------------------------------------------------------------------ data
     def load(self) -> None:
@@ -338,7 +354,11 @@ class Builder:
             page(f"{d.slug}.html", "doc.html.j2", title=d.title, doc=d, **extra)
         for rid, r in self.runs.items():
             src = self.root / "evidence/runs" / rid
-            shutil.copytree(src, out / "runs" / rid, ignore=shutil.ignore_patterns("report.html"))
+            dest = out / "runs" / rid
+            shutil.copytree(src, dest, ignore=shutil.ignore_patterns("report.html"))
+            for f in sorted(dest.rglob("*")):
+                if f.is_file() and f.suffix not in INERT_SUFFIXES:
+                    f.rename(f.with_name(f.name + ".txt"))
             page(
                 f"runs/{rid}.html",
                 "run.html.j2",
@@ -432,8 +452,13 @@ class Builder:
             return []
         runs = json.loads(p.read_text())
         for r in runs:
-            if not str(r.get("url", "")).startswith("https://github.com/"):
-                self.problems.append(f"evidence/ci-runs.json: run without a GitHub URL: {r}")
+            m = CI_RUN_URL.match(str(r.get("url", "")))
+            if not m:
+                self.problems.append(f"evidence/ci-runs.json: not a GitHub Actions run URL: {r.get('url')!r}")
+            elif self.repo_url and m.group(1) != self.repo_url:
+                self.problems.append(f"evidence/ci-runs.json: run from another repository: {r.get('url')}")
+            if r.get("workflow") not in CI_WORKFLOWS:
+                self.problems.append(f"evidence/ci-runs.json: unknown workflow {r.get('workflow')!r}")
             if r.get("conclusion") not in {"success", "failure", "cancelled"}:
                 self.problems.append(f"evidence/ci-runs.json: invalid conclusion {r.get('conclusion')!r}")
             if not git(self.root, "rev-parse", "--verify", "--quiet", f"{r.get('commit', '')}^{{commit}}"):

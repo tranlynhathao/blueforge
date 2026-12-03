@@ -93,11 +93,30 @@ def test_invalid_references_in_documents_block_the_build(clone, tmp_path, line, 
     assert any(problem in p for p in problems(clone, tmp_path / "out"))
 
 
-def test_ci_runs_require_real_github_urls(clone, tmp_path):
+@pytest.mark.parametrize(
+    "url",
+    ["file:///x", "https://github.com/someone/blueforge", "https://github.com/someone/blueforge/actions"],
+)
+def test_ci_runs_require_an_actions_run_url(clone, tmp_path, url):
     (clone / "evidence/ci-runs.json").write_text(
-        json.dumps([{"workflow": "ci", "url": "file:///x", "commit": "HEAD", "conclusion": "success"}])
+        json.dumps([{"workflow": "ci", "url": url, "commit": "HEAD", "conclusion": "success"}])
     )
-    assert any("GitHub URL" in p for p in problems(clone, tmp_path / "out"))
+    assert any("not a GitHub Actions run URL" in p for p in problems(clone, tmp_path / "out"))
+
+
+def test_repo_url_must_be_a_plain_github_repository():
+    with pytest.raises(ValueError):
+        Builder(REPO_ROOT, 'https://github.com/a/b" onmouseover="x')
+
+
+def test_raw_evidence_is_published_only_in_inert_formats(clone, tmp_path):
+    out = tmp_path / "out"
+    build_site(clone, out)
+    raw_dirs = [d for d in (out / "runs").iterdir() if d.is_dir()]  # runs/<id>.html are generated pages
+    suffixes = {f.suffix for d in raw_dirs for f in d.rglob("*") if f.is_file()}
+    assert suffixes <= {".json", ".jsonl", ".txt"}
+    page = next((out / "runs").glob("*verify-local-fa2ccd.html")).read_text()
+    assert "nmap-ssl-enum-ciphers.xml.txt" in page
 
 
 def test_markdown_raw_html_is_not_rendered():
