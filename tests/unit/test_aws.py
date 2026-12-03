@@ -402,3 +402,32 @@ def test_leftovers_report_volume_enabled_key_and_role(aws):
     found = find_leftovers(aws[0])
     assert {f["kind"] for f in blocking(found)} == {"ebs-volume", "kms-key", "iam-role"}
     assert {f["kind"] for f in found if f["billable"]} == {"ebs-volume", "kms-key"}
+
+
+def _tcp(port, cidr="0.0.0.0/0", proto="tcp"):
+    return {"IpProtocol": proto, "FromPort": port, "ToPort": port, "IpRanges": [{"CidrIp": cidr}]}
+
+
+@pytest.mark.parametrize(
+    "egress, ok",
+    [
+        ([_tcp(443), _tcp(80)], True),
+        ([_tcp(443), _tcp(80), _tcp(53, proto="udp")], False),  # DNS to outside resolvers
+        ([{"IpProtocol": "-1", "IpRanges": [{"CidrIp": "0.0.0.0/0"}]}], False),  # all traffic
+    ],
+)
+def test_edge_egress_stays_within_exception_scope(aws, egress, ok):
+    ec2 = aws[1].stub("ec2")
+    ec2.add_response(
+        "describe_security_groups",
+        {
+            "SecurityGroups": [
+                sg("blueforge-edge", "sg-edge", [https("203.0.113.10/32")], egress),
+                sg("blueforge-canary", "sg-can"),
+            ]
+        },
+    )
+    ec2.add_response("describe_security_groups", {"SecurityGroups": [sg("default", "sg-def", tags={})]})
+    ec2.add_response("describe_network_interfaces", {"NetworkInterfaces": []})
+    r = run(aws, "aws_security_groups", {**PARAMS, "egress_tcp_ports": [443, 80]})
+    assert (r.status == Status.PASS) is ok

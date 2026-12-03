@@ -156,7 +156,9 @@ class AwsSecurityGroups(Check):
 
     type = "aws_security_groups"
     env_kinds = frozenset({"aws"})
-    params = ParamSpec(required={"edge_group": str, "canary_group": str, "https_port": int})
+    params = ParamSpec(
+        required={"edge_group": str, "canary_group": str, "https_port": int}, optional={"egress_tcp_ports": list}
+    )
 
     def run(self, ctx, control, store):
         out = CheckOutcome()
@@ -187,7 +189,18 @@ class AwsSecurityGroups(Check):
             )
             world = [r for r in ingress if r.get("cidr") in ("0.0.0.0/0", "::/0")]
             out.observe("edge ingress: nothing open to the whole Internet", not world, [], world)
-            snapshot["edge_egress"] = _rules(edge, "IpPermissionsEgress")
+            egress = _rules(edge, "IpPermissionsEgress")
+            snapshot["edge_egress"] = egress
+            if "egress_tcp_ports" in control.params:
+                # EXC-002: destinations are open, so the ports are the boundary.
+                ports = set(control.params["egress_tcp_ports"])
+                extra = [r for r in egress if not (r["proto"] == "tcp" and r["from"] == r["to"] and r["from"] in ports)]
+                out.observe(
+                    f"edge egress: only TCP {sorted(ports)} (EXC-002 scope)",
+                    not extra,
+                    [f"tcp/{x}" for x in sorted(ports)],
+                    extra or "ok",
+                )
         canary = groups.get(control.params["canary_group"])
         if canary:
             rules = _rules(canary, "IpPermissions")

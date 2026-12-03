@@ -92,7 +92,7 @@ controls:
     references: ["CIS AWS Foundations: no security group allows ingress from 0.0.0.0/0 to admin ports"]
     check:
       type: aws_security_groups
-      params: {edge_group: blueforge-edge, canary_group: blueforge-canary, https_port: 443}
+      params: {edge_group: blueforge-edge, canary_group: blueforge-canary, https_port: 443, egress_tcp_ports: [443, 80]}
 
   - id: NET-111
     title: On the EC2 host only the edge publishes a port, 443 on all interfaces (the security group limits who reaches it)

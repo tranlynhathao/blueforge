@@ -57,15 +57,16 @@ resource "aws_vpc_security_group_ingress_rule" "https" {
   cidr_ipv4         = each.value
 }
 
-# Egress is limited to the protocols the host needs for package updates,
-# image pulls, SSM, CloudWatch Logs and DNS. Destinations are not limited
-# because those services have no fixed address range in this design (no VPC
-# endpoints, see the cost plan).
+# Egress is limited to the ports the host needs for package updates, SSM,
+# CloudWatch Logs and S3. Destinations are not limited because those services
+# have no fixed address range in this design (no VPC endpoints, see the cost
+# plan); this is exception EXC-002. There is no DNS rule: security groups
+# cannot block DNS to the VPC resolver (VPC+2), which the host uses, so a UDP
+# 53 rule would only add DNS to resolvers outside AWS.
 resource "aws_vpc_security_group_egress_rule" "egress" {
   for_each = {
     https = { proto = "tcp", port = 443 }
     http  = { proto = "tcp", port = 80 }
-    dns   = { proto = "udp", port = 53 }
   }
   security_group_id = aws_security_group.edge.id
   description       = "Outbound ${each.key}"
