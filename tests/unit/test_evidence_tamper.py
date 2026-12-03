@@ -54,3 +54,12 @@ def test_index_that_disagrees_with_the_run_is_detected(copy):
 
     edit_json(copy / "evidence/index.json", bump)
     assert any("index.json counts disagree" in p for p in verify_published(copy))
+
+
+def test_index_drill_status_that_disagrees_with_the_run_is_detected(copy):
+    def flip(index):
+        entry = next(r for r in index["runs"] if r["run_id"] == DRILL)
+        entry["status"] = "FAIL" if entry["status"] == "PASS" else "PASS"
+
+    edit_json(copy / "evidence/index.json", flip)
+    assert any("drill status disagrees" in p for p in verify_published(copy))
