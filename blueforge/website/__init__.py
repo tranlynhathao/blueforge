@@ -39,7 +39,8 @@ from ..publish import verify_published
 INERT_SUFFIXES = {".json", ".jsonl", ".txt"}
 REPO_URL = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 CI_RUN_URL = re.compile(r"^(https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/actions/runs/\d+(/attempts/\d+)?$")
-CI_WORKFLOWS = {"ci", "cloud-verify"}
+# "oidc-claims" is a cloud-verify run with claims_only=true: no AWS call, shown apart
+CI_WORKFLOWS = {"ci", "cloud-verify", "oidc-claims"}
 
 
 def served(path: str) -> str:
@@ -358,7 +359,10 @@ class Builder:
             shutil.copytree(src, dest, ignore=shutil.ignore_patterns("report.html"))
             for f in sorted(dest.rglob("*")):
                 if f.is_file() and f.suffix not in INERT_SUFFIXES:
-                    f.rename(f.with_name(f.name + ".txt"))
+                    target = f.with_name(f.name + ".txt")
+                    if target.exists():
+                        raise ValueError(f"run {rid}: {f.name} and {target.name} would be served as one file")
+                    f.rename(target)
             page(
                 f"runs/{rid}.html",
                 "run.html.j2",

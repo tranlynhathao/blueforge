@@ -139,7 +139,11 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
                 )["Events"]
                 for e in ev:
                     detail = json.loads(e["CloudTrailEvent"])
-                    if detail.get("requestParameters", {}).get("groupId") == gid and marker in e["CloudTrailEvent"]:
+                    if (
+                        detail.get("requestParameters", {}).get("groupId") == gid
+                        and marker in e["CloudTrailEvent"]
+                        and not detail.get("errorCode")
+                    ):
                         seen["cloudtrail"] = {
                             "event_time": _epoch(e["EventTime"]),
                             "seen_after_s": round(time.time() - t0, 1),
@@ -191,25 +195,37 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
                 time.sleep(10)
     finally:
         # ---- remediation always runs, even if detection timed out or the
-        # authorize response was lost: revoke whatever ingress the canary has
-        # (it had none before), with bounded retries, then verify.
-        restored, after = False, {}
+        # authorize response was lost: revoke the rules that carry this run's
+        # marker as their description (only the drill creates those), with
+        # bounded retries, then verify. Rules anyone else added are left alone
+        # and reported; NET-101 fails on them.
+        restored, after, others = False, {}, []
         for attempt in range(3):
             try:
                 rules = ec2.describe_security_group_rules(Filters=[{"Name": "group-id", "Values": [gid]}])
-                ids = [r["SecurityGroupRuleId"] for r in rules["SecurityGroupRules"] if not r.get("IsEgress")]
+                ingress = [r for r in rules["SecurityGroupRules"] if not r.get("IsEgress")]
+                ids = [r["SecurityGroupRuleId"] for r in ingress if r.get("Description") == marker]
+                others = [r["SecurityGroupRuleId"] for r in ingress if r.get("Description") != marker]
                 if ids:
                     ec2.revoke_security_group_ingress(GroupId=gid, SecurityGroupRuleIds=ids)
                 after = ec2.describe_security_groups(GroupIds=[gid])["SecurityGroups"][0]
-                restored = not after.get("IpPermissions")
+                restored = not any(
+                    rng.get("Description") == marker
+                    for perm in after.get("IpPermissions", [])
+                    for rng in perm.get("IpRanges", [])
+                )
             except Exception as exc:  # noqa: BLE001 - keep retrying cleanup, report below
                 tl.add("remediation-error", type(exc).__name__)
             if restored:
                 break
             time.sleep(2 * (attempt + 1))
         t_fix = time.time()
-        tl.add("remediation", "drill rule revoked")
-        tl.add("verify-restored", "canary has no ingress rules" if restored else "canary still has rules")
+        tl.add("remediation", "drill rule revoked" if restored else "drill rule NOT revoked")
+        tl.add(
+            "verify-restored",
+            ("canary has no drill rule" if restored else "canary still has the drill rule")
+            + (f"; {len(others)} rule(s) not created by this drill left in place" if others else ""),
+        )
         store.write("DRILL-CLOUD-CHANGE", "postcondition.json", {"ingress": after.get("IpPermissions", [])})
 
     for stage in ("cloudtrail", "eventbridge", "notification"):
@@ -227,7 +243,15 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
         "drill caller",
         (ct_ev.get("actor_arn") or "none").rsplit("/", 1)[-1],
     )
-    out.observe("canary restored to no rules", restored, "no rules", "restored" if restored else "not restored")
+    out.observe(
+        "drill rule removed from the canary", restored, "no drill rule", "removed" if restored else "still present"
+    )
+    out.observe(
+        "canary has no other ingress rules",
+        not others,
+        "none",
+        f"{len(others)} rule(s) left in place" if others else "none",
+    )
     ids = {k: (seen.get(k) or {}).get("event_id") for k in ("cloudtrail", "eventbridge", "notification")}
     out.observe(
         "all stages carry the same CloudTrail event",

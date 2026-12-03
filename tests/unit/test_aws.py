@@ -502,7 +502,7 @@ def test_prowler_stays_local_when_docker_runs_through_ssm(aws, monkeypatch):
 
 def test_cloud_drill_cleans_up_when_the_change_response_is_lost(aws):
     """The authorize call fails after AWS may have applied it: cleanup still
-    revokes what is on the canary and verifies it is empty."""
+    revokes the rule carrying this run's marker, and only that rule."""
     from botocore.exceptions import ClientError
 
     from blueforge.aws_drills import drill_cloud_change
@@ -521,7 +521,22 @@ def test_cloud_drill_cleans_up_when_the_change_response_is_lost(aws):
     ec2.add_client_error("authorize_security_group_ingress", service_error_code="InternalError")
     ec2.add_response(
         "describe_security_group_rules",
-        {"SecurityGroupRules": [{"SecurityGroupRuleId": "sgr-drill", "GroupId": "sg-can", "IsEgress": False}]},
+        {
+            "SecurityGroupRules": [
+                {
+                    "SecurityGroupRuleId": "sgr-drill",
+                    "GroupId": "sg-can",
+                    "IsEgress": False,
+                    "Description": f"blueforge drill {store.run_id}",
+                },
+                {
+                    "SecurityGroupRuleId": "sgr-other",
+                    "GroupId": "sg-can",
+                    "IsEgress": False,
+                    "Description": "added by someone else",
+                },
+            ]
+        },
     )
     ec2.add_response(
         "revoke_security_group_ingress", {"Return": True}, {"GroupId": "sg-can", "SecurityGroupRuleIds": ["sgr-drill"]}
@@ -558,6 +573,8 @@ def test_public_addresses_are_redacted_in_aws_evidence(tmp_path):
     text = ctx.redactor.redact("came from 54.169.10.20. Then 2406:da18:abcd::1 and fe80::1 at 12:30:45")
     assert "54.169.10.20" not in text and "2406:da18" not in text
     assert "fe80::1" in text and "12:30:45" in text
+    text = ctx.redactor.redact("to 2600:1900:4000:1:2:3:4:: and 2600:1900:4000:1:2:3:4:5 done")
+    assert "2600:1900" not in text
 
 
 def test_ssm_docker_command_times_out_and_is_cancelled(aws, monkeypatch):

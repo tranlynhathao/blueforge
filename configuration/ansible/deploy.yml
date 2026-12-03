@@ -133,7 +133,8 @@
       changed_when: bf_up.stderr is search('(Created|Recreated|Started)')
 
     - name: Remove tarballs
+      # unconditional: a previous run that loaded images and then failed in
+      # compose left them behind, and this run may have nothing to load
       ansible.builtin.file:
         path: /var/tmp/blueforge
         state: absent
-      when: bf_load | length > 0
