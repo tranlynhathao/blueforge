@@ -4,7 +4,7 @@
 #    to the main branch and to required reviewers
 #  - with the repository's OIDC subject template set to
 #    ["repo", "context", "job_workflow_ref"] (docs/OWNER_ACTIONS.md) the token
-#    subject is repo:<o>/<r>:environment:aws-lab:job_workflow_ref:
+#    subject is repo:<o>@<owner-id>/<r>@<repo-id>:environment:aws-lab:job_workflow_ref:
 #    <o>/<r>/.github/workflows/cloud-verify.yml@refs/heads/main, the only
 #    subject the verifier role trusts (infra/terraform/iam.tf)
 #  - the role is read-only; checks that need SSM Run Command, the approved
@@ -13,6 +13,11 @@ name: cloud-verify
 
 on:
   workflow_dispatch:
+    inputs:
+      claims_only:
+        description: "Only record the OIDC token's identity claims (no AWS call); run once before terraform apply"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,14 +41,50 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - name: Record the token's identity claims (never the token)
+        # Checks the immutable subject rule infra/terraform/iam.tf uses against
+        # a real token: repo:OWNER@ID/REPO@ID:environment:aws-lab:job_workflow_ref:...
+        # Fails if GitHub renders the subject differently. Only selected claims
+        # are written; the JWT itself is neither printed nor stored.
+        run: |
+          mkdir -p runs
+          python3 - <<'PY'
+          import base64, json, os, urllib.request
+          req = urllib.request.Request(
+              os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=sts.amazonaws.com",
+              headers={"Authorization": "bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
+          )
+          token = json.load(urllib.request.urlopen(req, timeout=30))["value"]
+          body = token.split(".")[1]
+          claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+          del token, body
+          keep = ["sub", "aud", "iss", "ref", "environment", "job_workflow_ref", "workflow_ref",
+                  "repository", "repository_id", "repository_owner", "repository_owner_id",
+                  "event_name", "repository_visibility", "runner_environment"]
+          owner, name = claims["repository"].split("/")
+          expected = ":".join([
+              "repo", f"{owner}@{claims['repository_owner_id']}/{name}@{claims['repository_id']}",
+              "environment", "aws-lab",
+              "job_workflow_ref", f"{claims['repository']}/.github/workflows/cloud-verify.yml@refs/heads/main",
+          ])
+          record = {k: claims.get(k) for k in keep}
+          record["expected_sub"] = expected
+          record["sub_matches_terraform_rule"] = claims["sub"] == expected
+          json.dump(record, open("runs/oidc-claims.json", "w"), indent=2)
+          print(json.dumps(record, indent=2))
+          raise SystemExit(0 if record["sub_matches_terraform_rule"] else 1)
+          PY
+      - if: ${{ !inputs.claims_only }}
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.BF_VERIFIER_ROLE_ARN }}
           aws-region: ap-southeast-1
           role-session-name: blueforge-cloud-verify-${{ github.run_id }}
           role-duration-seconds: 900
-      - run: uv sync --extra aws --locked
+      - if: ${{ !inputs.claims_only }}
+        run: uv sync --extra aws --locked
       - name: Environment file (no credentials; account ID from an environment secret)
+        if: ${{ !inputs.claims_only }}
         env:
           ACCOUNT_ID: ${{ secrets.BF_AWS_ACCOUNT_ID }}
           ALLOWED_CIDRS: ${{ secrets.BF_ALLOWED_HTTPS_CIDRS }}
@@ -55,6 +96,7 @@ jobs:
           open("environments/aws.yaml", "w").write(json.dumps(env))
           PY
       - name: Read-only cloud controls
+        if: ${{ !inputs.claims_only }}
         run: >
           uv run blueforge verify --environment aws
           -c IAM-201 -c IAM-202 -c IAM-203 -c IAM-204 -c NET-101 -c HST-101

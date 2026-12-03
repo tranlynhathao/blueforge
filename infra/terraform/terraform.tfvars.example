@@ -3,3 +3,6 @@ account_id          = "123456789012"
 allowed_https_cidrs = ["203.0.113.10/32"]
 alert_email         = "alerts@example.com"
 github_repository   = "example-owner/blueforge"
+# Immutable OIDC subject IDs: gh api repos/OWNER/REPO --jq '.owner.id, .id'
+github_owner_id      = "1000001"
+github_repository_id = "2000002"

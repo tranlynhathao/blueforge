@@ -74,8 +74,14 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
+  github_owner = split("/", var.github_repository)[0]
+  github_name  = split("/", var.github_repository)[1]
+  # Immutable subject (GitHub OIDC reference): the repo segment carries the
+  # numeric owner and repository IDs; the rest follows the customized template
+  # ["repo", "context", "job_workflow_ref"]. The exact value is checked against
+  # a real token by the cloud-verify workflow's claims-only run before apply.
   github_oidc_subject = join(":", [
-    "repo", var.github_repository,
+    "repo", "${local.github_owner}@${var.github_owner_id}/${local.github_name}@${var.github_repository_id}",
     "environment", var.github_environment,
     "job_workflow_ref", "${var.github_repository}/${var.github_workflow_path}@${var.github_ref}",
   ])
@@ -98,7 +104,9 @@ data "aws_iam_policy_document" "verifier_assume" {
     # workflow file at one ref. GitHub only puts job_workflow_ref into the
     # subject after the repository's OIDC subject template is customized
     # (docs/OWNER_ACTIONS.md); until then no token matches and the role cannot
-    # be assumed (fail closed).
+    # be assumed (fail closed). The token's ref, environment and workflow are
+    # bound only through this subject, so a token from another branch, another
+    # workflow file or a job without the environment does not match.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"

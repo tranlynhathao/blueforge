@@ -37,6 +37,28 @@ variable "github_repository" {
   }
 }
 
+variable "github_owner_id" {
+  description = <<-EOT
+    Numeric ID of the repository owner (gh api repos/OWNER/REPO --jq .owner.id).
+    Repositories created after 2026-07-15 get immutable OIDC subjects of the
+    form repo:OWNER@OWNER-ID/REPO@REPO-ID:..., so a name-only subject never matches.
+  EOT
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9]{1,20}$", var.github_owner_id))
+    error_message = "Numeric owner ID."
+  }
+}
+
+variable "github_repository_id" {
+  description = "Numeric repository ID (gh api repos/OWNER/REPO --jq .id)."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9]{1,20}$", var.github_repository_id))
+    error_message = "Numeric repository ID."
+  }
+}
+
 variable "github_environment" {
   description = <<-EOT
     GitHub environment whose jobs may assume the verifier role. Branch and

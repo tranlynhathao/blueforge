@@ -86,7 +86,7 @@ The console (Billing → Budgets → Create budget → Cost budget) does the sam
 Both values go only into git-ignored files on your machine:
 
 ```sh
-cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars   # edit: account_id, allowed_https_cidrs, alert_email, github_repository
+cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars   # edit: account_id, allowed_https_cidrs, alert_email, github_repository, github_owner_id, github_repository_id
 cp environments/aws.yaml.example environments/aws.yaml                         # filled after apply from terraform output
 ```
 
@@ -138,6 +138,15 @@ You then decide:
      -F use_default=false -f 'include_claim_keys[]=repo' -f 'include_claim_keys[]=context' -f 'include_claim_keys[]=job_workflow_ref'
    ```
    - Create the environment `aws-lab`: deployment branches `main` only, with yourself as required reviewer.
+   - Repositories created after 2026-07-15 get an **immutable** OIDC subject: `repo:OWNER@OWNER-ID/REPO@REPO-ID:...` ([GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)). A name-only trust policy never matches. Put the two IDs in `terraform.tfvars`:
+     ```sh
+     gh api repos/<owner>/<repo> --jq '.owner.id, .id'
+     ```
+   - **Before `terraform apply`**, run the workflow once with `claims_only=true`; it makes no AWS call:
+     ```sh
+     gh workflow run cloud-verify.yml --ref main -f claims_only=true
+     ```
+     It records the token's `sub`, `job_workflow_ref`, `ref`, `environment` and `aud` (never the token) in the run artifact. It fails unless `sub` equals the subject that `infra/terraform/iam.tf` builds. The docs define `job_workflow_ref` only for reusable workflows, and `cloud-verify.yml` is not one, so this run is how the claim is confirmed.
    - Environment variable `BF_VERIFIER_ROLE_ARN` (from `terraform output verifier_role_arn`).
    - Environment secrets `BF_AWS_ACCOUNT_ID` and `BF_ALLOWED_HTTPS_CIDRS` (JSON list).
 4. CI counts as passing only after a workflow has actually run on GitHub. The run is then recorded in `evidence/ci-runs.json` with its URL, commit and conclusion; the evidence site rejects entries without a GitHub URL.
