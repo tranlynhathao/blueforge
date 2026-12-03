@@ -8,7 +8,7 @@
   <div><dt>Kind</dt><dd>{{ run.kind }}{% if run.scenario is defined and run.scenario %} · {{ run.scenario }}{% endif %}</dd></div>
   <div><dt>Environment</dt><dd>{{ run.environment }} ({{ run.environment_kind }})</dd></div>
   <div><dt>Started · finished</dt><dd class="mono">{{ run.started_at }} · {{ run.finished_at }}</dd></div>
-  <div><dt>Commit</dt><dd>{% if repo_url %}<a class="mono" href="{{ repo_url }}/tree/{{ run.source.commit }}">{{ run.source.commit }}</a>{% else %}<code>{{ run.source.commit }}</code>{% endif %}{% if run.source.dirty %} <strong>(modified working tree)</strong>{% endif %}</dd></div>
+  {% set now = run.source.commit | current_commit %}<div><dt>Commit</dt><dd>{% if repo_url %}<a class="mono" href="{{ repo_url }}/tree/{{ now }}">{{ now }}</a>{% else %}<code>{{ now }}</code>{% endif %}{% if run.source.dirty %} <strong>(modified working tree)</strong>{% endif %}{% if now != run.source.commit %}<br><span class="muted small">Recorded as <code>{{ run.source.commit }}</code> before the history rewrite; same source tree (<a href="../reproducibility.html">commit map</a>).</span>{% endif %}</dd></div>
   <div><dt>Platform</dt><dd>{{ run.platform | compact }}</dd></div>
   <div><dt>Control spec</dt><dd class="mono hash">{{ run.control_spec_sha256 }}</dd></div>
 </dl>

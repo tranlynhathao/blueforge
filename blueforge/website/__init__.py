@@ -30,6 +30,7 @@ from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescap
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 
+from .. import commit_map
 from ..evidence import load_run
 from ..publish import verify_published
 
@@ -106,6 +107,8 @@ class Builder:
         )
         self.env.filters["status"] = status_html
         self.env.filters["short"] = lambda c: (c or "")[:7]
+        # a run recorded before the history rewrite: the commit with the same tree now
+        self.env.filters["current_commit"] = lambda c: commit_map.resolve(self.root, c or "")[0] or (c or "")
         self.env.filters["pretty"] = lambda v: json.dumps(v, indent=2, ensure_ascii=False, sort_keys=True)
         self.env.filters["compact"] = compact
         self.env.filters["served"] = served
@@ -248,7 +251,7 @@ class Builder:
                 if cid not in self.control_ids:
                     self.problems.append(f"{source}: references unknown control {cid}")
         for sha in set(re.findall(r"`([0-9a-f]{7,12})`", text)):
-            if not git(self.root, "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"):
+            if not commit_map.resolve(self.root, sha)[0]:
                 self.problems.append(f"{source}: references unknown commit {sha}")
 
     def readme_section(self, heading: str) -> str:

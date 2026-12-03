@@ -13,6 +13,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from . import commit_map
 from .context import RunContext
 from .evidence import EvidenceError, load_run, verify_run
 
@@ -85,6 +86,7 @@ def verify_published(repo_root: Path) -> list[str]:
     present = {d.name for d in runs.iterdir() if d.is_dir()} if runs.is_dir() else set()
     problems += [f"{r}: listed in index.json but the run directory is missing" for r in sorted(indexed - present)]
     problems += [f"{r}: run directory is not listed in index.json" for r in sorted(present - indexed)]
+    problems += commit_map.problems(repo_root)
     if not runs.is_dir():
         return problems
     for d in sorted(runs.iterdir()):
@@ -102,6 +104,8 @@ def verify_published(repo_root: Path) -> list[str]:
                 problems.append(f"{d.name}: index.json counts disagree with results.json")
             if entry.get("commit") != (run.get("source") or {}).get("commit"):
                 problems.append(f"{d.name}: index.json commit disagrees with run.json")
+        if bad := commit_map.run_commit_problem(repo_root, (run.get("source") or {}).get("commit") or ""):
+            problems.append(f"{d.name}: {bad}")
             if run.get("kind") == "drill" and results.get("results"):
                 if entry.get("status") != results["results"][0].get("status"):
                     problems.append(f"{d.name}: index.json drill status disagrees with results.json")
