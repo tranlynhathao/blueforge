@@ -1,0 +1,8 @@
+{
+  "files": {
+    "evidence/DRF-001/config-hashes.json": "c781f012e6ad2d03d2d02b9a670c036071f1ff90cd6685c9d7f8337b12494edc",
+    "evidence/WAF-001/corpus-results.json": "b9b517a84ce392308bfab700ab853e9e198df9d74a557d226756da38f8e9ddf5",
+    "evidence/WAF-001/waf-audit-records.json": "326f2a8b274ae1f8d0a7594221fe377f6e259d5c429eb5397b08496834908cf7"
+  },
+  "run_id": "20261202T151850Z-verify-local-e925ec"
+}

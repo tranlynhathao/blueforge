@@ -1,0 +1,118 @@
+[
+  {
+    "elapsed_ms": 7.1,
+    "method": "GET",
+    "name": "no token",
+    "path": "/api/v1/accounts/acc_alice01",
+    "request_id": "e5e29b0925e3491ba6576d4657c1303a",
+    "response_body_prefix": "{\"error\":\"unauthenticated\"}\n",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "28",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "application/json",
+      "date": "Wed, 02 Dec 2026 15:20:22 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "www-authenticate": "Bearer realm=\"blueforge\"",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "e5e29b0925e3491ba6576d4657c1303a"
+    },
+    "sent_at_epoch": 1796224822.485,
+    "status": 401
+  },
+  {
+    "elapsed_ms": 20.0,
+    "method": "GET",
+    "name": "own account",
+    "path": "/api/v1/accounts/acc_alice01",
+    "request_id": "ee2d84c125fcde4d073ed5c8f416e325",
+    "response_body_prefix": "{\"id\":\"acc_alice01\",\"display_name\":\"Alice (synthetic)\",\"balance_minor\":4738000,\"currency\":\"VND\"}\n",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "97",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "application/json",
+      "date": "Wed, 02 Dec 2026 15:20:22 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "ee2d84c125fcde4d073ed5c8f416e325"
+    },
+    "sent_at_epoch": 1796224822.492,
+    "status": 200
+  },
+  {
+    "elapsed_ms": 5.3,
+    "method": "GET",
+    "name": "foreign account",
+    "path": "/api/v1/accounts/acc_alice01",
+    "request_id": "000f632047f84fca844c7303f71d406b",
+    "response_body_prefix": "{\"error\":\"account_not_found\"}\n",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "30",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "application/json",
+      "date": "Wed, 02 Dec 2026 15:20:22 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "000f632047f84fca844c7303f71d406b"
+    },
+    "sent_at_epoch": 1796224822.512,
+    "status": 404
+  },
+  {
+    "elapsed_ms": 3.4,
+    "method": "GET",
+    "name": "nonexistent account",
+    "path": "/api/v1/accounts/acc_nobody99",
+    "request_id": "0e67d41890c675177fa0c8ecda9ef782",
+    "response_body_prefix": "{\"error\":\"account_not_found\"}\n",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "30",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "application/json",
+      "date": "Wed, 02 Dec 2026 15:20:22 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "0e67d41890c675177fa0c8ecda9ef782"
+    },
+    "sent_at_epoch": 1796224822.518,
+    "status": 404
+  },
+  {
+    "elapsed_ms": 3.8,
+    "method": "GET",
+    "name": "foreign transfer history",
+    "path": "/api/v1/accounts/acc_bob01/transfers",
+    "request_id": "60e5c07ad7eb3435e8e7d8f3329b9a2b",
+    "response_body_prefix": "{\"error\":\"account_not_found\"}\n",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "30",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "application/json",
+      "date": "Wed, 02 Dec 2026 15:20:22 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "60e5c07ad7eb3435e8e7d8f3329b9a2b"
+    },
+    "sent_at_epoch": 1796224822.521,
+    "status": 404
+  }
+]

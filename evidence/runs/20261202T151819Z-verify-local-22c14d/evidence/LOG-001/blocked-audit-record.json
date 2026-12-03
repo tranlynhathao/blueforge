@@ -1,0 +1,27 @@
+{
+  "http_code": 403,
+  "interrupted": true,
+  "method": "GET",
+  "rules": [
+    {
+      "data": "Matched Data: s&sos found within ARGS:q: 1' OR '1'='1",
+      "message": "SQL Injection Attack Detected via libinjection",
+      "rule_id": "942100",
+      "severity": "2",
+      "tags": [
+        "attack-sqli",
+        "paranoia-level/1"
+      ]
+    },
+    {
+      "data": "",
+      "message": "Inbound Anomaly Score Exceeded (Total Score: 5)",
+      "rule_id": "949110",
+      "severity": "0",
+      "tags": []
+    }
+  ],
+  "time_stamp": "Wed Dec  2 15:18:29 2026",
+  "unique_id": "c952e3159030f9c25fe985887f832cc0",
+  "uri": "/api/v1/accounts/acc_alice01?q=1%27%20OR%20%271%27=%271"
+}

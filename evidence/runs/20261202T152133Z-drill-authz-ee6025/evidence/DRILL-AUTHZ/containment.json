@@ -1,0 +1,26 @@
+{
+  "restored_probe": {
+    "elapsed_ms": 18.9,
+    "method": "GET",
+    "path": "/api/v1/accounts/acc_mallory01",
+    "request_id": "b72704d90444244343e96b349cfcd9f9",
+    "sent_at_epoch": 1796224906.069,
+    "status": 200
+  },
+  "revoked_probe": {
+    "elapsed_ms": 12.5,
+    "method": "GET",
+    "path": "/api/v1/accounts/acc_mallory01",
+    "request_id": "dc5eaa8e8930b066f94d0d177ca9b85c",
+    "sent_at_epoch": 1796224900.245,
+    "status": 401
+  },
+  "unaffected_probe": {
+    "elapsed_ms": 5.8,
+    "method": "GET",
+    "path": "/api/v1/accounts/acc_bob01",
+    "request_id": "458cd251682d923d1ae46782384bd973",
+    "sent_at_epoch": 1796224900.258,
+    "status": 200
+  }
+}

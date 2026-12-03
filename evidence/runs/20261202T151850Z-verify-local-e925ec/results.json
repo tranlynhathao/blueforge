@@ -1,0 +1,285 @@
+{
+  "counts": {
+    "ERROR": 0,
+    "FAIL": 2,
+    "NOT_APPLICABLE": 0,
+    "NOT_TESTED": 0,
+    "PASS": 0
+  },
+  "results": [
+    {
+      "control_id": "DRF-001",
+      "evidence": [
+        {
+          "path": "evidence/DRF-001/config-hashes.json",
+          "sha256": "c781f012e6ad2d03d2d02b9a670c036071f1ff90cd6685c9d7f8337b12494edc"
+        }
+      ],
+      "exception": null,
+      "family": "drift",
+      "finished_at": "2026-12-02T15:18:55.148Z",
+      "observations": [
+        {
+          "expected": "7908980fe71ae4bdfa40f4b23639b42f73117351223bce1c79657bb6448bd30b",
+          "name": "edge: running config matches definition",
+          "note": "",
+          "observed": "7ecb94167e87c0e355523c5322c42af009f1edd32eb51f95daaadd5202183dd6",
+          "ok": false
+        },
+        {
+          "expected": "060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c",
+          "name": "api: running config matches definition",
+          "note": "",
+          "observed": "060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c",
+          "ok": true
+        },
+        {
+          "expected": "f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310",
+          "name": "db: running config matches definition",
+          "note": "",
+          "observed": "f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310",
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "medium",
+      "started_at": "2026-12-02T15:18:52.503Z",
+      "status": "FAIL",
+      "summary": "1 of 3 failed: edge: running config matches definition",
+      "title": "Running containers match the committed Compose definition"
+    },
+    {
+      "control_id": "WAF-001",
+      "evidence": [
+        {
+          "path": "evidence/WAF-001/corpus-results.json",
+          "sha256": "b9b517a84ce392308bfab700ab853e9e198df9d74a557d226756da38f8e9ddf5"
+        },
+        {
+          "path": "evidence/WAF-001/waf-audit-records.json",
+          "sha256": "326f2a8b274ae1f8d0a7594221fe377f6e259d5c429eb5397b08496834908cf7"
+        }
+      ],
+      "exception": null,
+      "family": "waf",
+      "finished_at": "2026-12-02T15:18:56.982Z",
+      "observations": [
+        {
+          "expected": [
+            200
+          ],
+          "name": "legit read-own-account",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": [
+            200
+          ],
+          "name": "legit list-own-transfers",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": [
+            404
+          ],
+          "name": "legit foreign-account-denied-by-api",
+          "note": "",
+          "observed": 404,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-plain-vietnamese",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-rent-with-dash",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-order-hash",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-split-ratio",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-quoted-title",
+          "note": "",
+          "observed": "403 rules=['942520', '949110']",
+          "ok": false
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-heart",
+          "note": "",
+          "observed": "403 rules=['942131', '949110']",
+          "ok": false
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-semicolon-list",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-select-word",
+          "note": "",
+          "observed": "403 rules=['942260', '949110']",
+          "ok": false
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-email",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-invoice-url",
+          "note": "",
+          "observed": "403 rules=['931130', '932200', '949110']",
+          "ok": false
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-math",
+          "note": "",
+          "observed": "403 rules=['942130', '942390', '949110']",
+          "ok": false
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-shell-ish",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['942']",
+          "name": "attack sqli-union-query",
+          "note": "",
+          "observed": "403 rules=['942100', '942190', '942200', '942260', '942270', '942360', '942361', '942362', '942480', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['942']",
+          "name": "attack sqli-tautology-body",
+          "note": "",
+          "observed": "403 rules=['932240', '942100', '942130', '942180', '942300', '942330', '942370', '942390', '942520', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['941']",
+          "name": "attack xss-script-query",
+          "note": "",
+          "observed": "403 rules=['941100', '941110', '941160', '941320', '941390', '942131', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['941']",
+          "name": "attack xss-event-handler-body",
+          "note": "",
+          "observed": "403 rules=['941100', '941120', '941150', '941160', '941320', '941390', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['932']",
+          "name": "attack rce-in-memo",
+          "note": "",
+          "observed": "403 rules=['930120', '932160', '932236', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['942']",
+          "name": "attack sqli-union-in-memo",
+          "note": "",
+          "observed": "403 rules=['942100', '942190', '942200', '942260', '942270', '942360', '942361', '942362', '942480', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['930']",
+          "name": "attack lfi-traversal",
+          "note": "",
+          "observed": "403 rules=['930100', '930110', '930120', '932160', '932236', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['932']",
+          "name": "attack rce-command-injection",
+          "note": "",
+          "observed": "403 rules=['930120', '932160', '932236', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['944']",
+          "name": "attack java-log4shell-header",
+          "note": "",
+          "observed": "403 rules=['944150', '944151', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['913']",
+          "name": "attack scanner-user-agent",
+          "note": "",
+          "observed": "403 rules=['913100', '949110']",
+          "ok": true
+        }
+      ],
+      "references": [
+        "MoMo JD: WAF and Nginx reverse proxy operation and tuning",
+        "OWASP CRS 4 false positives and tuning"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:18:55.148Z",
+      "status": "FAIL",
+      "summary": "15 legitimate, 10 attack requests; false positives: ['memo-quoted-title', 'memo-heart', 'memo-select-word', 'memo-invoice-url', 'memo-math']; missed: none",
+      "title": "CRS blocks the attack corpus and passes the legitimate payments corpus"
+    }
+  ],
+  "run_id": "20261202T151850Z-verify-local-e925ec"
+}

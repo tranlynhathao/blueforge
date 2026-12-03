@@ -1,0 +1,1470 @@
+{
+  "counts": {
+    "ERROR": 0,
+    "FAIL": 0,
+    "NOT_APPLICABLE": 0,
+    "NOT_TESTED": 0,
+    "PASS": 16
+  },
+  "results": [
+    {
+      "control_id": "NET-001",
+      "evidence": [
+        {
+          "path": "evidence/NET-001/published-ports.json",
+          "sha256": "9836a68ce043a0a6a7874e95a75390c8a7d380424c5c81553ffa853da40099d4"
+        }
+      ],
+      "exception": null,
+      "family": "network_exposure",
+      "finished_at": "2026-12-02T15:20:13.910Z",
+      "observations": [
+        {
+          "expected": [],
+          "name": "api: only allowlisted host ports (effective)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "api: only allowlisted host ports (configured)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "db: only allowlisted host ports (effective)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "db: only allowlisted host ports (configured)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [
+            8443,
+            8080
+          ],
+          "name": "edge: only allowlisted host ports (effective)",
+          "note": "",
+          "observed": [
+            "127.0.0.1:8080",
+            "127.0.0.1:8443"
+          ],
+          "ok": true
+        },
+        {
+          "expected": [
+            "127.0.0.1"
+          ],
+          "name": "edge: bound only to ['127.0.0.1'] (effective)",
+          "note": "",
+          "observed": "ok",
+          "ok": true
+        },
+        {
+          "expected": [
+            8443,
+            8080
+          ],
+          "name": "edge: only allowlisted host ports (configured)",
+          "note": "",
+          "observed": [
+            "127.0.0.1:8080",
+            "127.0.0.1:8443"
+          ],
+          "ok": true
+        },
+        {
+          "expected": [
+            "127.0.0.1"
+          ],
+          "name": "edge: bound only to ['127.0.0.1'] (configured)",
+          "note": "",
+          "observed": "ok",
+          "ok": true
+        }
+      ],
+      "references": [
+        "CIS Docker Benchmark: container runtime - bind incoming traffic to a specific host interface"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:20:13.819Z",
+      "status": "PASS",
+      "summary": "8 observation(s) passed",
+      "title": "Only the edge publishes host ports, and only on approved addresses"
+    },
+    {
+      "control_id": "NET-002",
+      "evidence": [
+        {
+          "path": "evidence/NET-002/probes.txt",
+          "sha256": "f385410cd57e466f5c4fe30adaceda06b0af476f75871cd2577c856b52d0f543"
+        }
+      ],
+      "exception": null,
+      "family": "network_exposure",
+      "finished_at": "2026-12-02T15:20:21.828Z",
+      "observations": [
+        {
+          "expected": "reachable",
+          "name": "app_net -> api:8080",
+          "note": "",
+          "observed": "reachable",
+          "ok": true
+        },
+        {
+          "expected": "unreachable",
+          "name": "app_net -> db:5432",
+          "note": "",
+          "observed": "unreachable",
+          "ok": true
+        },
+        {
+          "expected": "unreachable",
+          "name": "app_net -> internet:443",
+          "note": "",
+          "observed": "unreachable",
+          "ok": true
+        },
+        {
+          "expected": "reachable",
+          "name": "data_net -> db:5432",
+          "note": "",
+          "observed": "reachable",
+          "ok": true
+        },
+        {
+          "expected": "unreachable",
+          "name": "data_net -> internet:443",
+          "note": "",
+          "observed": "unreachable",
+          "ok": true
+        }
+      ],
+      "references": [
+        "MoMo JD: network segmentation and firewall rules"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:20:13.910Z",
+      "status": "PASS",
+      "summary": "5 observation(s) passed",
+      "title": "Compose networks enforce edge -> api -> db segmentation and block egress"
+    },
+    {
+      "control_id": "CTR-001",
+      "evidence": [
+        {
+          "path": "evidence/CTR-001/docker-inspect.json",
+          "sha256": "b8c9a85fa983cd2198fdbf4f5dfe8a0a71999eb420fabb51e8a21124ffe5819d"
+        }
+      ],
+      "exception": "EXC-001",
+      "family": "container_privileges",
+      "finished_at": "2026-12-02T15:20:21.921Z",
+      "observations": [
+        {
+          "expected": "running",
+          "name": "edge: container running",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": "non-root",
+          "name": "edge: runs as non-root user",
+          "note": "",
+          "observed": "nginx",
+          "ok": true
+        },
+        {
+          "expected": false,
+          "name": "edge: not privileged",
+          "note": "",
+          "observed": false,
+          "ok": true
+        },
+        {
+          "expected": [
+            "ALL"
+          ],
+          "name": "edge: drops all capabilities",
+          "note": "",
+          "observed": [
+            "ALL"
+          ],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "edge: adds no capabilities",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": "no-new-privileges:true",
+          "name": "edge: no-new-privileges",
+          "note": "",
+          "observed": [
+            "no-new-privileges:true"
+          ],
+          "ok": true
+        },
+        {
+          "expected": "exception",
+          "name": "edge: read-only root filesystem (exempt)",
+          "note": "documented exception; see control exception reference",
+          "observed": false,
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "edge: NetworkMode not host",
+          "note": "",
+          "observed": "blueforge_app_net",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "edge: PidMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "edge: IpcMode not host",
+          "note": "",
+          "observed": "private",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "edge: UTSMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "edge: memory limit set",
+          "note": "",
+          "observed": 268435456,
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "edge: pids limit set",
+          "note": "",
+          "observed": 256,
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "edge: no sensitive host mounts",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": "running",
+          "name": "api: container running",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": "non-root",
+          "name": "api: runs as non-root user",
+          "note": "",
+          "observed": "65532",
+          "ok": true
+        },
+        {
+          "expected": false,
+          "name": "api: not privileged",
+          "note": "",
+          "observed": false,
+          "ok": true
+        },
+        {
+          "expected": [
+            "ALL"
+          ],
+          "name": "api: drops all capabilities",
+          "note": "",
+          "observed": [
+            "ALL"
+          ],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "api: adds no capabilities",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": "no-new-privileges:true",
+          "name": "api: no-new-privileges",
+          "note": "",
+          "observed": [
+            "no-new-privileges:true"
+          ],
+          "ok": true
+        },
+        {
+          "expected": true,
+          "name": "api: read-only root filesystem",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "api: NetworkMode not host",
+          "note": "",
+          "observed": "blueforge_app_net",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "api: PidMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "api: IpcMode not host",
+          "note": "",
+          "observed": "private",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "api: UTSMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "api: memory limit set",
+          "note": "",
+          "observed": 134217728,
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "api: pids limit set",
+          "note": "",
+          "observed": 64,
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "api: no sensitive host mounts",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": "running",
+          "name": "db: container running",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": "non-root",
+          "name": "db: runs as non-root user",
+          "note": "",
+          "observed": "70",
+          "ok": true
+        },
+        {
+          "expected": false,
+          "name": "db: not privileged",
+          "note": "",
+          "observed": false,
+          "ok": true
+        },
+        {
+          "expected": [
+            "ALL"
+          ],
+          "name": "db: drops all capabilities",
+          "note": "",
+          "observed": [
+            "ALL"
+          ],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "db: adds no capabilities",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": "no-new-privileges:true",
+          "name": "db: no-new-privileges",
+          "note": "",
+          "observed": [
+            "no-new-privileges:true"
+          ],
+          "ok": true
+        },
+        {
+          "expected": true,
+          "name": "db: read-only root filesystem",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "db: NetworkMode not host",
+          "note": "",
+          "observed": "blueforge_data_net",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "db: PidMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "db: IpcMode not host",
+          "note": "",
+          "observed": "private",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "db: UTSMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "db: memory limit set",
+          "note": "",
+          "observed": 268435456,
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "db: pids limit set",
+          "note": "",
+          "observed": 128,
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "db: no sensitive host mounts",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [
+        "CIS Docker Benchmark: container runtime - privileged containers, Linux capabilities, read-only root filesystem, no-new-privileges, memory and PIDs limits, sensitive host mounts"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:20:21.828Z",
+      "status": "PASS",
+      "summary": "42 observation(s) passed",
+      "title": "Containers run unprivileged with dropped capabilities and resource limits"
+    },
+    {
+      "control_id": "DRF-001",
+      "evidence": [
+        {
+          "path": "evidence/DRF-001/config-hashes.json",
+          "sha256": "57d39b3fcbc924a1e213e13484a3dece6f7ebb175aebb2637d04a75cc7ac1414"
+        }
+      ],
+      "exception": null,
+      "family": "drift",
+      "finished_at": "2026-12-02T15:20:22.422Z",
+      "observations": [
+        {
+          "expected": "7908980fe71ae4bdfa40f4b23639b42f73117351223bce1c79657bb6448bd30b",
+          "name": "edge: running config matches definition",
+          "note": "",
+          "observed": "7908980fe71ae4bdfa40f4b23639b42f73117351223bce1c79657bb6448bd30b",
+          "ok": true
+        },
+        {
+          "expected": "060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c",
+          "name": "api: running config matches definition",
+          "note": "",
+          "observed": "060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c",
+          "ok": true
+        },
+        {
+          "expected": "f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310",
+          "name": "db: running config matches definition",
+          "note": "",
+          "observed": "f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310",
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "medium",
+      "started_at": "2026-12-02T15:20:21.923Z",
+      "status": "PASS",
+      "summary": "3 observation(s) passed",
+      "title": "Running containers match the committed Compose definition"
+    },
+    {
+      "control_id": "SVC-001",
+      "evidence": [
+        {
+          "path": "evidence/SVC-001/http-transcript.json",
+          "sha256": "5ad734e4ac1e9f8d134a1e254f387367155f7c5b2d3bc7297ae4f80a4e1f2637"
+        }
+      ],
+      "exception": null,
+      "family": "service_configuration",
+      "finished_at": "2026-12-02T15:20:22.480Z",
+      "observations": [
+        {
+          "expected": [
+            200
+          ],
+          "name": "public health: status",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": "^[0-9a-f]{32}$",
+          "name": "public health: header X-Request-ID",
+          "note": "",
+          "observed": "76c04b565e4b3780763611f034e5d13b",
+          "ok": true
+        },
+        {
+          "expected": "max-age=\\d{7,}",
+          "name": "public health: header Strict-Transport-Security",
+          "note": "",
+          "observed": "max-age=31536000",
+          "ok": true
+        },
+        {
+          "expected": "^nosniff$",
+          "name": "public health: header X-Content-Type-Options",
+          "note": "",
+          "observed": "nosniff",
+          "ok": true
+        },
+        {
+          "expected": "no-store",
+          "name": "public health: header Cache-Control",
+          "note": "",
+          "observed": "no-store",
+          "ok": true
+        },
+        {
+          "expected": "^blueforge-edge$",
+          "name": "public health: header Server",
+          "note": "",
+          "observed": "blueforge-edge",
+          "ok": true
+        },
+        {
+          "expected": [
+            404
+          ],
+          "name": "readiness probe not public: status",
+          "note": "",
+          "observed": 404,
+          "ok": true
+        },
+        {
+          "expected": [
+            404
+          ],
+          "name": "unknown path: status",
+          "note": "",
+          "observed": 404,
+          "ok": true
+        },
+        {
+          "expected": [
+            403,
+            405
+          ],
+          "name": "TRACE rejected: status",
+          "note": "",
+          "observed": 405,
+          "ok": true
+        },
+        {
+          "expected": [
+            403,
+            405
+          ],
+          "name": "DELETE rejected: status",
+          "note": "",
+          "observed": 403,
+          "ok": true
+        },
+        {
+          "expected": [
+            200
+          ],
+          "name": "client request ID is not trusted: status",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": "^[0-9a-f]{32}$",
+          "name": "client request ID is not trusted: header X-Request-ID",
+          "note": "",
+          "observed": "480c1d5dfe3bc28d8fafa2af0ca31064",
+          "ok": true
+        }
+      ],
+      "references": [
+        "OWASP ASVS 5.0 V3 (web frontend security) / V13 (configuration)"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-02T15:20:22.422Z",
+      "status": "PASS",
+      "summary": "12 observation(s) passed",
+      "title": "Edge routes only the documented API surface and sets security headers"
+    },
+    {
+      "control_id": "SVC-002",
+      "evidence": [
+        {
+          "path": "evidence/SVC-002/http-transcript.json",
+          "sha256": "2392a89887de262436e742ba5c05c02e3cd4b687f70e8c0d8ab4633504b5e569"
+        }
+      ],
+      "exception": null,
+      "family": "service_configuration",
+      "finished_at": "2026-12-02T15:20:22.525Z",
+      "observations": [
+        {
+          "expected": [
+            401
+          ],
+          "name": "no token: status",
+          "note": "",
+          "observed": 401,
+          "ok": true
+        },
+        {
+          "expected": "^Bearer",
+          "name": "no token: header WWW-Authenticate",
+          "note": "",
+          "observed": "Bearer realm=\"blueforge\"",
+          "ok": true
+        },
+        {
+          "expected": [
+            200
+          ],
+          "name": "own account: status",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": [
+            404
+          ],
+          "name": "foreign account: status",
+          "note": "",
+          "observed": 404,
+          "ok": true
+        },
+        {
+          "expected": [
+            404
+          ],
+          "name": "nonexistent account: status",
+          "note": "",
+          "observed": 404,
+          "ok": true
+        },
+        {
+          "expected": [
+            404
+          ],
+          "name": "foreign transfer history: status",
+          "note": "",
+          "observed": 404,
+          "ok": true
+        }
+      ],
+      "references": [
+        "OWASP API Security Top 10 2023: API1 Broken Object Level Authorization, API2 Broken Authentication"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:20:22.480Z",
+      "status": "PASS",
+      "summary": "6 observation(s) passed",
+      "title": "API enforces authentication and object-level authorization"
+    },
+    {
+      "control_id": "TLS-001",
+      "evidence": [
+        {
+          "path": "evidence/TLS-001/nmap-ssl-enum-ciphers.xml",
+          "sha256": "11d3c82e9d33f5df62a8fcdfe6d277b45e056de693fde57c4aae1f64a2f774bb"
+        },
+        {
+          "path": "evidence/TLS-001/handshake.json",
+          "sha256": "4081c3a702061d671df14c34cfb0478f7f3d58356b8479a1586dbef1928464f7"
+        }
+      ],
+      "exception": null,
+      "family": "tls",
+      "finished_at": "2026-12-02T15:20:22.677Z",
+      "observations": [
+        {
+          "expected": [
+            "TLSv1.2",
+            "TLSv1.3"
+          ],
+          "name": "protocols offered are allowlisted",
+          "note": "",
+          "observed": [
+            "TLSv1.2",
+            "TLSv1.3"
+          ],
+          "ok": true
+        },
+        {
+          "expected": ">= A",
+          "name": "weakest cipher grade",
+          "note": "",
+          "observed": "A",
+          "ok": true
+        },
+        {
+          "expected": "blueforge.local",
+          "name": "certificate verifies for server name",
+          "note": "",
+          "observed": "TLSv1.3",
+          "ok": true
+        },
+        {
+          "expected": ">= 7 days",
+          "name": "certificate validity remaining",
+          "note": "",
+          "observed": "29 days",
+          "ok": true
+        }
+      ],
+      "references": [
+        "MoMo JD: network security, TLS",
+        "Mozilla Server Side TLS (intermediate)"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:20:22.525Z",
+      "status": "PASS",
+      "summary": "4 observation(s) passed",
+      "title": "Edge offers only TLS 1.2/1.3 with strong ciphers and a valid certificate"
+    },
+    {
+      "control_id": "WAF-001",
+      "evidence": [
+        {
+          "path": "evidence/WAF-001/corpus-results.json",
+          "sha256": "52ed4ec5a67ed46bd41b5f15882dd3a3552dbdca47b416dd181840b2e58a5119"
+        },
+        {
+          "path": "evidence/WAF-001/waf-audit-records.json",
+          "sha256": "cc10143372e395def5efa48e34bea1371a2768208b92a2b3e4700aa5a560c263"
+        }
+      ],
+      "exception": null,
+      "family": "waf",
+      "finished_at": "2026-12-02T15:20:22.988Z",
+      "observations": [
+        {
+          "expected": [
+            200
+          ],
+          "name": "legit read-own-account",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": [
+            200
+          ],
+          "name": "legit list-own-transfers",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": [
+            404
+          ],
+          "name": "legit foreign-account-denied-by-api",
+          "note": "",
+          "observed": 404,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-plain-vietnamese",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-rent-with-dash",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-order-hash",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-split-ratio",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-quoted-title",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-heart",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-semicolon-list",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-select-word",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-email",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-invoice-url",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-math",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": [
+            201
+          ],
+          "name": "legit memo-shell-ish",
+          "note": "",
+          "observed": 201,
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['942']",
+          "name": "attack sqli-union-query",
+          "note": "",
+          "observed": "403 rules=['942100', '942190', '942270', '942360', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['942']",
+          "name": "attack sqli-tautology-body",
+          "note": "",
+          "observed": "403 rules=['942100', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['941']",
+          "name": "attack xss-script-query",
+          "note": "",
+          "observed": "403 rules=['941100', '941110', '941160', '941390', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['941']",
+          "name": "attack xss-event-handler-body",
+          "note": "",
+          "observed": "403 rules=['941100', '941120', '941160', '941390', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['932']",
+          "name": "attack rce-in-memo",
+          "note": "",
+          "observed": "403 rules=['930120', '932160', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['942']",
+          "name": "attack sqli-union-in-memo",
+          "note": "",
+          "observed": "403 rules=['942100', '942190', '942270', '942360', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['930']",
+          "name": "attack lfi-traversal",
+          "note": "",
+          "observed": "403 rules=['930100', '930110', '930120', '932160', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['932']",
+          "name": "attack rce-command-injection",
+          "note": "",
+          "observed": "403 rules=['930120', '932160', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['944']",
+          "name": "attack java-log4shell-header",
+          "note": "",
+          "observed": "403 rules=['944150', '949110']",
+          "ok": true
+        },
+        {
+          "expected": "403 with rule ['913']",
+          "name": "attack scanner-user-agent",
+          "note": "",
+          "observed": "403 rules=['913100', '949110']",
+          "ok": true
+        }
+      ],
+      "references": [
+        "MoMo JD: WAF and Nginx reverse proxy operation and tuning",
+        "OWASP CRS 4 false positives and tuning"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:20:22.677Z",
+      "status": "PASS",
+      "summary": "15 legitimate, 10 attack requests; false positives: none; missed: none",
+      "title": "CRS blocks the attack corpus and passes the legitimate payments corpus"
+    },
+    {
+      "control_id": "IAM-101",
+      "evidence": [
+        {
+          "path": "evidence/IAM-101/psql-transcript.txt",
+          "sha256": "1055642870998c80c7b88cdc9d27c6d39159e1b6d0db26ae16df3f0fead37853"
+        }
+      ],
+      "exception": null,
+      "family": "iam",
+      "finished_at": "2026-12-02T15:20:23.723Z",
+      "observations": [
+        {
+          "expected": "f|f|f|f",
+          "name": "app role has no superuser/createrole/createdb/bypassrls",
+          "note": "",
+          "observed": "f|f|f|f",
+          "ok": true
+        },
+        {
+          "expected": "succeeds",
+          "name": "allowed: select accounts",
+          "note": "",
+          "observed": "succeeds",
+          "ok": true
+        },
+        {
+          "expected": "succeeds",
+          "name": "allowed: insert transfer row",
+          "note": "",
+          "observed": "succeeds",
+          "ok": true
+        },
+        {
+          "expected": "succeeds",
+          "name": "allowed: update balance column",
+          "note": "",
+          "observed": "succeeds",
+          "ok": true
+        },
+        {
+          "expected": "permission denied",
+          "name": "denied: update owner column",
+          "note": "",
+          "observed": "ERROR:  permission denied for table accounts",
+          "ok": true
+        },
+        {
+          "expected": "permission denied",
+          "name": "denied: delete transfers",
+          "note": "",
+          "observed": "ERROR:  permission denied for table transfers",
+          "ok": true
+        },
+        {
+          "expected": "permission denied",
+          "name": "denied: insert account",
+          "note": "",
+          "observed": "ERROR:  permission denied for table accounts",
+          "ok": true
+        },
+        {
+          "expected": "permission denied",
+          "name": "denied: create table",
+          "note": "",
+          "observed": "ERROR:  permission denied for schema public\nLINE 1: BEGIN; SET LOCAL ROLE bf_app; CREATE TABLE probe_t (x int); ...\n    ",
+          "ok": true
+        },
+        {
+          "expected": "permission denied",
+          "name": "denied: drop table",
+          "note": "",
+          "observed": "ERROR:  must be owner of table transfers",
+          "ok": true
+        },
+        {
+          "expected": "permission denied",
+          "name": "denied: truncate idempotency",
+          "note": "",
+          "observed": "ERROR:  permission denied for table idempotency_keys",
+          "ok": true
+        }
+      ],
+      "references": [
+        "MoMo JD: least privilege",
+        "CIS PostgreSQL Benchmark: access control (least privilege for application roles)"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:20:22.988Z",
+      "status": "PASS",
+      "summary": "10 observation(s) passed",
+      "title": "Database application role can do only what the workload needs"
+    },
+    {
+      "control_id": "LOG-001",
+      "evidence": [
+        {
+          "path": "evidence/LOG-001/correlation.json",
+          "sha256": "72766134dc1e1c61e00fa2e629a12738cb5bc519f28538245b82aa4c401a5cd3"
+        },
+        {
+          "path": "evidence/LOG-001/blocked-audit-record.json",
+          "sha256": "c1a3dcdf39e1370431aa819db4ae7d3b5df5b52f7265fdcc607698aa8f044991"
+        }
+      ],
+      "exception": null,
+      "family": "logging",
+      "finished_at": "2026-12-02T15:20:24.083Z",
+      "observations": [
+        {
+          "expected": "X-Request-ID",
+          "name": "allowed request returned an edge request ID",
+          "note": "",
+          "observed": "ffb1cd0a405c70927e7eb0dae1cea8a4",
+          "ok": true
+        },
+        {
+          "expected": "X-Request-ID",
+          "name": "blocked request returned an edge request ID",
+          "note": "",
+          "observed": "c13bbbf20863bbf7f306d092a91c1ba3",
+          "ok": true
+        },
+        {
+          "expected": 403,
+          "name": "blocked request was blocked",
+          "note": "",
+          "observed": 403,
+          "ok": true
+        },
+        {
+          "expected": true,
+          "name": "allowed: edge access log",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": true,
+          "name": "allowed: API log",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": false,
+          "name": "allowed: no WAF audit record",
+          "note": "",
+          "observed": false,
+          "ok": true
+        },
+        {
+          "expected": true,
+          "name": "blocked: edge access log",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": true,
+          "name": "blocked: WAF audit record",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": false,
+          "name": "blocked: never reached API",
+          "note": "",
+          "observed": false,
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "medium",
+      "started_at": "2026-12-02T15:20:23.724Z",
+      "status": "PASS",
+      "summary": "9 observation(s) passed",
+      "title": "One request ID correlates edge, WAF and API records"
+    },
+    {
+      "control_id": "LOG-002",
+      "evidence": [
+        {
+          "path": "evidence/LOG-002/log-hygiene.json",
+          "sha256": "d2f4354cce4c9289097d53c373c3aa33d25f5b1fa1583d9fe9cef762c48ba230"
+        }
+      ],
+      "exception": null,
+      "family": "secrets",
+      "finished_at": "2026-12-02T15:20:26.635Z",
+      "observations": [
+        {
+          "expected": [],
+          "name": "edge: no credentials in 65 log lines",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "api: no credentials in 50 log lines",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "db: no credentials in 12 log lines",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [
+        "OWASP Logging Cheat Sheet: data to exclude"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:20:24.083Z",
+      "status": "PASS",
+      "summary": "3 observation(s) passed",
+      "title": "Credentials never appear in any service log"
+    },
+    {
+      "control_id": "DET-001",
+      "evidence": [
+        {
+          "path": "evidence/DET-001/events.jsonl",
+          "sha256": "d48b057d34dbe3233bd5b73229bcdf56d035045ee8767131fdc81df260e7d7ad"
+        },
+        {
+          "path": "evidence/DET-001/alerts.json",
+          "sha256": "acf15d835de79168caa89c26177129f067a003fcb414f72c0d0c4b0a33425554"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-02T15:20:28.388Z",
+      "observations": [
+        {
+          "expected": 404,
+          "name": "attacker requests denied by the API",
+          "note": "",
+          "observed": [
+            404
+          ],
+          "ok": true
+        },
+        {
+          "expected": "alert",
+          "name": "DET-APP-001 fires for usr_mallory",
+          "note": "",
+          "observed": "1 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": true,
+          "name": "alert cites only the attacker's request IDs",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "DET-APP-001 silent for legitimate actor",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "medium",
+      "started_at": "2026-12-02T15:20:26.635Z",
+      "status": "PASS",
+      "summary": "4 observation(s) passed",
+      "title": "Authorization-denial burst detection fires for the enumerating actor only"
+    },
+    {
+      "control_id": "SEC-001",
+      "evidence": [
+        {
+          "path": "evidence/SEC-001/gitleaks.txt",
+          "sha256": "d57d547a0da2687d6a0bf22a14854279e8fa4aff38ff8ef385f23ce085933cb2"
+        },
+        {
+          "path": "evidence/SEC-001/gitleaks-findings.json",
+          "sha256": "bb7121b22ebe7efa8281895d17287795e8751ae4f0b9b9fa4184aa6320e09cdf"
+        }
+      ],
+      "exception": null,
+      "family": "secrets",
+      "finished_at": "2026-12-02T15:20:28.616Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "no secrets in git history (4 commits)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": 0,
+          "name": "no secrets in working tree",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [
+        "MoMo JD: secret scanning"
+      ],
+      "severity": "critical",
+      "started_at": "2026-12-02T15:20:28.388Z",
+      "status": "PASS",
+      "summary": "4 commits and working tree scanned; 0 finding(s)",
+      "title": "No secrets in Git history"
+    },
+    {
+      "control_id": "SEC-002",
+      "evidence": [
+        {
+          "path": "evidence/SEC-002/tracked-files.txt",
+          "sha256": "57d6226ee8a7083fa9b296b1e4d89824360ceb9ec33c1acaba6c374b52f062c8"
+        }
+      ],
+      "exception": null,
+      "family": "secrets",
+      "finished_at": "2026-12-02T15:20:28.638Z",
+      "observations": [
+        {
+          "expected": [],
+          "name": "no tracked file matches ^\\.secrets/",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches \\.tfstate(\\.|$)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches \\.(pem|key|p12|pfx)$",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches (^|/)\\.env(\\.|$)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches ^runs/",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "critical",
+      "started_at": "2026-12-02T15:20:28.616Z",
+      "status": "PASS",
+      "summary": "5 observation(s) passed",
+      "title": "Local secrets, Terraform state and keys are never tracked"
+    },
+    {
+      "control_id": "VUL-001",
+      "evidence": [
+        {
+          "path": "evidence/VUL-001/trivy-blueforge_edge_local.json",
+          "sha256": "4004755a9ef088b5f65e55b8c26ecfc712fb85a3dde7145ccade8a765ac06d3b"
+        },
+        {
+          "path": "evidence/VUL-001/trivy-blueforge_sample-api_local.json",
+          "sha256": "4004755a9ef088b5f65e55b8c26ecfc712fb85a3dde7145ccade8a765ac06d3b"
+        },
+        {
+          "path": "evidence/VUL-001/summary.json",
+          "sha256": "f9f181fd302521ba3df3159772c227daba35daaf4d150875f34c4dc817d0f840"
+        }
+      ],
+      "exception": null,
+      "family": "vulnerability",
+      "finished_at": "2026-12-02T15:20:30.347Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "blueforge/edge:local: no fixable ['CRITICAL', 'HIGH'] vulnerabilities",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": 0,
+          "name": "blueforge/sample-api:local: no fixable ['CRITICAL', 'HIGH'] vulnerabilities",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [
+        "MoMo JD: container scanning, severity triage and remediation tracking"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-02T15:20:28.638Z",
+      "status": "PASS",
+      "summary": "2 observation(s) passed",
+      "title": "Workload images have no fixable HIGH/CRITICAL vulnerabilities"
+    },
+    {
+      "control_id": "VUL-002",
+      "evidence": [
+        {
+          "path": "evidence/VUL-002/trivy-config.json",
+          "sha256": "8f6379965e7bf5b46dd426475634d6e7aeadd25ee11f56151fc231d2f2481d9f"
+        }
+      ],
+      "exception": null,
+      "family": "vulnerability",
+      "finished_at": "2026-12-02T15:20:32.179Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "no ['CRITICAL', 'HIGH'] misconfigurations",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [
+        "MoMo JD: IaC and CI/CD security gates"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-02T15:20:30.348Z",
+      "status": "PASS",
+      "summary": "1 observation(s) passed",
+      "title": "Dockerfiles and Terraform have no HIGH/CRITICAL misconfigurations"
+    }
+  ],
+  "run_id": "20261202T152012Z-verify-local-3a4f91"
+}

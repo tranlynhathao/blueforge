@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlueForge run 20261202T151850Z-verify-local-e925ec</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#57606a; --line:#d0d7de; --bg:#ffffff; --pass:#1a7f37; --fail:#cf222e;
+          --err:#9a6700; --nt:#6e7781; --na:#8c959f; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg);
+         margin: 0 auto; max-width: 1080px; padding: 32px 24px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); } code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+  .PASS { background: var(--pass); } .FAIL { background: var(--fail); } .ERROR { background: var(--err); }
+  .NOT_TESTED { background: var(--nt); } .NOT_APPLICABLE { background: var(--na); }
+  .meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 16px 0; }
+  .meta div:nth-child(odd) { color: var(--muted); }
+  .counts span { margin-right: 12px; }
+  details { margin: 4px 0 12px; } summary { cursor: pointer; color: var(--muted); }
+  .obs-fail { color: var(--fail); } .integrity-bad { border: 2px solid var(--fail); padding: 8px 12px; }
+  .integrity-ok { border: 1px solid var(--line); padding: 8px 12px; }
+</style>
+</head>
+<body>
+<h1>BlueForge verify run</h1>
+<div class="muted mono">20261202T151850Z-verify-local-e925ec</div>
+
+<div class="meta">
+  <div>Environment</div><div>local (local)</div>
+  <div>Started / finished (UTC)</div><div>2026-12-02T15:18:50.786Z / 2026-12-02T15:18:56.986Z</div>
+  <div>Source revision</div><div class="mono">4248f6111efa0853ac690f2834be5bde1acb4277</div>
+  <div>Control spec sha256</div><div class="mono">4bf843aabffe407c68b007d70658704309a355042615f991fee24408d20fa8e3</div>
+  <div>Runner</div><div>blueforge 0.1.0 on Darwin/arm64, Python 3.15.0</div>
+  <div>Tools</div><div class="mono">docker: 29.8.2<br>gitleaks: 8.30.1<br>nmap: Nmap version 7.991 ( https://nmap.org )<br>openssl: OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)<br>prowler: not installed<br>terraform: 1.17.1<br>trivy: Version: 0.76.2</div>
+</div>
+
+<div class="integrity-ok">
+  Evidence integrity verified: every referenced file exists and matches its recorded SHA-256.
+</div>
+
+<h2>Summary</h2>
+<div class="counts"><span><span class="badge ERROR">ERROR</span> 0</span><span><span class="badge FAIL">FAIL</span> 2</span><span><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span> 0</span><span><span class="badge NOT_TESTED">NOT_TESTED</span> 0</span><span><span class="badge PASS">PASS</span> 0</span></div>
+
+
+<h2>Controls</h2>
+<table>
+  <tr><th>Control</th><th>Status</th><th>Summary</th></tr>
+  <tr>
+    <td><strong class="mono">DRF-001</strong><br>Running containers match the committed Compose definition<br><span class="muted">drift · medium</span></td>
+    <td><span class="badge FAIL">FAIL</span></td>
+    <td>1 of 3 failed: edge: running config matches definition
+      <details><summary>3 observations</summary>
+        <table>          <tr class="obs-fail"><td>✗</td><td>edge: running config matches definition</td>
+          <td class="mono">expected 7908980fe71ae4bdfa40f4b23639b42f73117351223bce1c79657bb6448bd30b<br>observed 7ecb94167e87c0e355523c5322c42af009f1edd32eb51f95daaadd5202183dd6</td></tr>
+          <tr class=""><td>✓</td><td>api: running config matches definition</td>
+          <td class="mono">expected 060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c<br>observed 060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c</td></tr>
+          <tr class=""><td>✓</td><td>db: running config matches definition</td>
+          <td class="mono">expected f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310<br>observed f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/DRF-001/config-hashes.json">evidence/DRF-001/config-hashes.json</a> sha256:c781f012e6ad<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">WAF-001</strong><br>CRS blocks the attack corpus and passes the legitimate payments corpus<br><span class="muted">waf · high</span></td>
+    <td><span class="badge FAIL">FAIL</span></td>
+    <td>15 legitimate, 10 attack requests; false positives: [&#39;memo-quoted-title&#39;, &#39;memo-heart&#39;, &#39;memo-select-word&#39;, &#39;memo-invoice-url&#39;, &#39;memo-math&#39;]; missed: none
+      <details><summary>25 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>legit read-own-account</td>
+          <td class="mono">expected [200]<br>observed 200</td></tr>
+          <tr class=""><td>✓</td><td>legit list-own-transfers</td>
+          <td class="mono">expected [200]<br>observed 200</td></tr>
+          <tr class=""><td>✓</td><td>legit foreign-account-denied-by-api</td>
+          <td class="mono">expected [404]<br>observed 404</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-plain-vietnamese</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-rent-with-dash</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-order-hash</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-split-ratio</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>legit memo-quoted-title</td>
+          <td class="mono">expected [201]<br>observed 403 rules=[&#39;942520&#39;, &#39;949110&#39;]</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>legit memo-heart</td>
+          <td class="mono">expected [201]<br>observed 403 rules=[&#39;942131&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-semicolon-list</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>legit memo-select-word</td>
+          <td class="mono">expected [201]<br>observed 403 rules=[&#39;942260&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-email</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>legit memo-invoice-url</td>
+          <td class="mono">expected [201]<br>observed 403 rules=[&#39;931130&#39;, &#39;932200&#39;, &#39;949110&#39;]</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>legit memo-math</td>
+          <td class="mono">expected [201]<br>observed 403 rules=[&#39;942130&#39;, &#39;942390&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-shell-ish</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>attack sqli-union-query</td>
+          <td class="mono">expected 403 with rule [&#39;942&#39;]<br>observed 403 rules=[&#39;942100&#39;, &#39;942190&#39;, &#39;942200&#39;, &#39;942260&#39;, &#39;942270&#39;, &#39;942360&#39;, &#39;942361&#39;, &#39;942362&#39;, &#39;942480&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack sqli-tautology-body</td>
+          <td class="mono">expected 403 with rule [&#39;942&#39;]<br>observed 403 rules=[&#39;932240&#39;, &#39;942100&#39;, &#39;942130&#39;, &#39;942180&#39;, &#39;942300&#39;, &#39;942330&#39;, &#39;942370&#39;, &#39;942390&#39;, &#39;942520&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack xss-script-query</td>
+          <td class="mono">expected 403 with rule [&#39;941&#39;]<br>observed 403 rules=[&#39;941100&#39;, &#39;941110&#39;, &#39;941160&#39;, &#39;941320&#39;, &#39;941390&#39;, &#39;942131&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack xss-event-handler-body</td>
+          <td class="mono">expected 403 with rule [&#39;941&#39;]<br>observed 403 rules=[&#39;941100&#39;, &#39;941120&#39;, &#39;941150&#39;, &#39;941160&#39;, &#39;941320&#39;, &#39;941390&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack rce-in-memo</td>
+          <td class="mono">expected 403 with rule [&#39;932&#39;]<br>observed 403 rules=[&#39;930120&#39;, &#39;932160&#39;, &#39;932236&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack sqli-union-in-memo</td>
+          <td class="mono">expected 403 with rule [&#39;942&#39;]<br>observed 403 rules=[&#39;942100&#39;, &#39;942190&#39;, &#39;942200&#39;, &#39;942260&#39;, &#39;942270&#39;, &#39;942360&#39;, &#39;942361&#39;, &#39;942362&#39;, &#39;942480&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack lfi-traversal</td>
+          <td class="mono">expected 403 with rule [&#39;930&#39;]<br>observed 403 rules=[&#39;930100&#39;, &#39;930110&#39;, &#39;930120&#39;, &#39;932160&#39;, &#39;932236&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack rce-command-injection</td>
+          <td class="mono">expected 403 with rule [&#39;932&#39;]<br>observed 403 rules=[&#39;930120&#39;, &#39;932160&#39;, &#39;932236&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack java-log4shell-header</td>
+          <td class="mono">expected 403 with rule [&#39;944&#39;]<br>observed 403 rules=[&#39;944150&#39;, &#39;944151&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack scanner-user-agent</td>
+          <td class="mono">expected 403 with rule [&#39;913&#39;]<br>observed 403 rules=[&#39;913100&#39;, &#39;949110&#39;]</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/WAF-001/corpus-results.json">evidence/WAF-001/corpus-results.json</a> sha256:b9b517a84ce3<br><a href="evidence/WAF-001/waf-audit-records.json">evidence/WAF-001/waf-audit-records.json</a> sha256:326f2a8b274a<br></div>    </td>
+  </tr>
+</table>
+<p class="muted">Generated from recorded results only; no check was re-executed to produce this page. Synthetic data; local lab environment unless stated otherwise.</p>
+</body>
+</html>

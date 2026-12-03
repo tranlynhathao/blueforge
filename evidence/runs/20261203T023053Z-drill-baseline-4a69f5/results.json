@@ -1,0 +1,80 @@
+{
+  "counts": {
+    "PASS": 1
+  },
+  "results": [
+    {
+      "control_id": "DRILL-BASELINE",
+      "evidence": [
+        {
+          "path": "evidence/DRILL-BASELINE/apply-1.json",
+          "sha256": "862f1a9fc3a6adac4fcb76c99e5f276b676da734372e461d657872db8572f2b1"
+        },
+        {
+          "path": "evidence/DRILL-BASELINE/apply-2.json",
+          "sha256": "d5ac1dae104f6fc94aa1c1518fd86e14ba8181e1bfdb1f9d771aa58b909a306b"
+        },
+        {
+          "path": "evidence/DRILL-BASELINE/audit.json",
+          "sha256": "d2fdc72df1d8de9dd1568be20e563fdd5900fa096a7d59e62c79df2346521a55"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-03T02:35:12.229Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "run 1 bf-linux-lab: no failures",
+          "note": "",
+          "observed": {
+            "changed": 16,
+            "failures": 0,
+            "ignored": 0,
+            "ok": 30,
+            "rescued": 0,
+            "skipped": 15,
+            "unreachable": 0
+          },
+          "ok": true
+        },
+        {
+          "expected": 0,
+          "name": "run 2 bf-linux-lab: no failures",
+          "note": "",
+          "observed": {
+            "changed": 0,
+            "failures": 0,
+            "ignored": 0,
+            "ok": 30,
+            "rescued": 0,
+            "skipped": 10,
+            "unreachable": 0
+          },
+          "ok": true
+        },
+        {
+          "expected": 0,
+          "name": "run 2 bf-linux-lab: idempotent (changed == 0)",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "bf-linux-lab: audit has no failing item",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "high",
+      "started_at": "2026-12-03T02:30:55.163Z",
+      "status": "PASS",
+      "summary": "all drill assertions held",
+      "title": "Detection drill: baseline"
+    }
+  ],
+  "run_id": "20261203T023053Z-drill-baseline-4a69f5"
+}

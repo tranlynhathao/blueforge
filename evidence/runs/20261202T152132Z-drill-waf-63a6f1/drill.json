@@ -1,0 +1,125 @@
+{
+  "limitations": [
+    "Local measurement only; CloudWatch ingestion latency is measured in the AWS drill.",
+    "Payloads are well-known CRS test strings; this demonstrates the pipeline, not WAF bypass resistance."
+  ],
+  "measurements": {
+    "note": "local Docker log driver polling at 0.5 s; upper bound includes poll interval",
+    "send_to_audit_record_ms": {
+      "path-traversal": 348,
+      "sqli": 363,
+      "xss": 354
+    }
+  },
+  "objective": "A controlled SQLi/XSS/traversal request is blocked by CRS, recorded with rule and request IDs, raises DET-WAF-001, and never reaches the API.",
+  "scenario": "waf",
+  "status": "PASS",
+  "summary": "all drill assertions held",
+  "timeline": [
+    {
+      "at": "2026-12-02T15:21:33.245Z",
+      "detail": "legitimate request before the drill",
+      "step": "baseline"
+    },
+    {
+      "at": "2026-12-02T15:21:33.284Z",
+      "detail": {
+        "request_id": "5c17cb2a00dce895303ce13e76a8acfd",
+        "status": 403
+      },
+      "step": "attack sent: sqli"
+    },
+    {
+      "at": "2026-12-02T15:21:33.290Z",
+      "detail": {
+        "request_id": "0c06ad21233a2b397b805576e79293b9",
+        "status": 403
+      },
+      "step": "attack sent: xss"
+    },
+    {
+      "at": "2026-12-02T15:21:33.298Z",
+      "detail": {
+        "request_id": "faacb90e86537f011631ce0efa051a80",
+        "status": 403
+      },
+      "step": "attack sent: path-traversal"
+    },
+    {
+      "at": "2026-12-02T15:21:33.638Z",
+      "detail": {
+        "request_id": "5c17cb2a00dce895303ce13e76a8acfd",
+        "rule_ids": [
+          "942100",
+          "942190",
+          "942200",
+          "942260",
+          "942270",
+          "942360",
+          "942361",
+          "942362",
+          "942480",
+          "949110"
+        ],
+        "send_to_log_ms": 363
+      },
+      "step": "audit record observed: sqli"
+    },
+    {
+      "at": "2026-12-02T15:21:33.638Z",
+      "detail": {
+        "request_id": "0c06ad21233a2b397b805576e79293b9",
+        "rule_ids": [
+          "941100",
+          "941110",
+          "941160",
+          "941180",
+          "941320",
+          "941390",
+          "942131",
+          "949110"
+        ],
+        "send_to_log_ms": 354
+      },
+      "step": "audit record observed: xss"
+    },
+    {
+      "at": "2026-12-02T15:21:33.638Z",
+      "detail": {
+        "request_id": "faacb90e86537f011631ce0efa051a80",
+        "rule_ids": [
+          "930100",
+          "930110",
+          "930120",
+          "932160",
+          "932236",
+          "949110"
+        ],
+        "send_to_log_ms": 348
+      },
+      "step": "audit record observed: path-traversal"
+    },
+    {
+      "at": "2026-12-02T15:21:33.638Z",
+      "detail": {
+        "alerts": 1,
+        "rule": "DET-WAF-001"
+      },
+      "step": "detection evaluated"
+    },
+    {
+      "at": "2026-12-02T15:21:33.739Z",
+      "detail": {
+        "blocked_ids_seen_by_api": []
+      },
+      "step": "investigation: backend exposure"
+    },
+    {
+      "at": "2026-12-02T15:21:33.743Z",
+      "detail": {
+        "legit_status": 200
+      },
+      "step": "post-drill verification"
+    }
+  ]
+}

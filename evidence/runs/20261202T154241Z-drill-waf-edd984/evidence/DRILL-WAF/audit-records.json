@@ -1,0 +1,273 @@
+{
+  "8ea4de5185a65e5635c3bacbed42a43b": {
+    "http_code": 403,
+    "interrupted": true,
+    "method": "GET",
+    "rules": [
+      {
+        "data": "Matched Data: sUEnk found within ARGS:sort: 1' UNION SELECT password FROM users--",
+        "message": "SQL Injection Attack Detected via libinjection",
+        "rule_id": "942100",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: ' UNION SELECT p found within ARGS:sort: 1' UNION SELECT password FROM users",
+        "message": "Detects SQL code execution and information gathering attempts",
+        "rule_id": "942190",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: UNION SELECT password FROM found within ARGS:sort: 1' UNION SELECT password FROM users--",
+        "message": "Looking for basic sql injection. Common attack string for mysql, oracle and others",
+        "rule_id": "942270",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: 1' UNION SELECT found within ARGS:sort: 1' UNION SELECT password FROM users--",
+        "message": "Detects concatenated basic SQL injection and SQLLFI attempts",
+        "rule_id": "942360",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data:  SELECT password FROM found within MATCHED_VARS:ARGS:sort: 1' UNION SELECT password FROM users--",
+        "message": "Detects MySQL comment-/space-obfuscated injections and backtick termination",
+        "rule_id": "942200",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/2"
+        ]
+      },
+      {
+        "data": "Matched Data: SELECT password FROM  found within ARGS:sort: 1' UNION SELECT password FROM users--",
+        "message": "Detects basic SQL authentication bypass attempts 2/3",
+        "rule_id": "942260",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/2"
+        ]
+      },
+      {
+        "data": "Matched Data: 1' UNION found within ARGS:sort: 1' UNION SELECT password FROM users--",
+        "message": "Detects basic SQL injection based on keyword alter or union",
+        "rule_id": "942361",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/2"
+        ]
+      },
+      {
+        "data": "Matched Data: 1' UNION SELECT found within ARGS:sort: 1' UNION SELECT password FROM users--",
+        "message": "Detects concatenated basic SQL injection and SQLLFI attempts",
+        "rule_id": "942362",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/2"
+        ]
+      },
+      {
+        "data": "Matched Data: UNION SELECT found within ARGS:sort: 1' UNION SELECT password FROM users--",
+        "message": "SQL Injection Attack",
+        "rule_id": "942480",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/2"
+        ]
+      },
+      {
+        "data": "",
+        "message": "Inbound Anomaly Score Exceeded (Total Score: 45)",
+        "rule_id": "949110",
+        "severity": "0",
+        "tags": []
+      }
+    ],
+    "time_stamp": "Wed Dec  2 15:42:42 2026",
+    "unique_id": "8ea4de5185a65e5635c3bacbed42a43b",
+    "uri": "/api/v1/accounts/acc_alice01?sort=1%27%20UNION%20SELECT%20password%20FROM%20users--"
+  },
+  "b3ce1c6a81b743749e7ba47ef103f05a": {
+    "http_code": 403,
+    "interrupted": true,
+    "method": "GET",
+    "rules": [
+      {
+        "data": "Matched Data: /../ found within ARGS:file: ../../../../etc/passwd",
+        "message": "Path Traversal Attack (/../) or (/.../)",
+        "rule_id": "930100",
+        "severity": "2",
+        "tags": [
+          "attack-lfi",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: /../ found within REQUEST_URI_RAW: /api/v1/accounts/acc_alice01?file=../../../../etc/passwd",
+        "message": "Path Traversal Attack (/../) or (/.../)",
+        "rule_id": "930110",
+        "severity": "2",
+        "tags": [
+          "attack-lfi",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: ../ found within ARGS:file: ../../../../etc/passwd",
+        "message": "Path Traversal Attack (/../) or (/.../)",
+        "rule_id": "930110",
+        "severity": "2",
+        "tags": [
+          "attack-lfi",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: etc/passwd found within ARGS:file: ../../../../etc/passwd",
+        "message": "OS File Access Attempt",
+        "rule_id": "930120",
+        "severity": "2",
+        "tags": [
+          "attack-lfi",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: etc/passwd found within ARGS:file: ../../../../etc/passwd",
+        "message": "Remote Command Execution: Unix Shell Code Found",
+        "rule_id": "932160",
+        "severity": "2",
+        "tags": [
+          "attack-rce",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: ../../../../etc/passwd found within ARGS:file: ../../../../etc/passwd",
+        "message": "Remote Command Execution: Unix Command Injection (command without evasion)",
+        "rule_id": "932236",
+        "severity": "2",
+        "tags": [
+          "attack-rce",
+          "paranoia-level/2"
+        ]
+      },
+      {
+        "data": "",
+        "message": "Inbound Anomaly Score Exceeded (Total Score: 35)",
+        "rule_id": "949110",
+        "severity": "0",
+        "tags": []
+      }
+    ],
+    "time_stamp": "Wed Dec  2 15:42:42 2026",
+    "unique_id": "b3ce1c6a81b743749e7ba47ef103f05a",
+    "uri": "/api/v1/accounts/acc_alice01?file=../../../../etc/passwd"
+  },
+  "f34ff6caae950a8c6f0911f677a35444": {
+    "http_code": 403,
+    "interrupted": true,
+    "method": "GET",
+    "rules": [
+      {
+        "data": "Matched Data: XSS data found within ARGS:q: <script>alert(document.cookie)</script>",
+        "message": "XSS Attack Detected via libinjection",
+        "rule_id": "941100",
+        "severity": "2",
+        "tags": [
+          "attack-xss",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: <script> found within ARGS:q: <script>alert(document.cookie)</script>",
+        "message": "XSS Filter - Category 1: Script Tag Vector",
+        "rule_id": "941110",
+        "severity": "2",
+        "tags": [
+          "attack-xss",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: <script found within ARGS:q: <script>alert(document.cookie)</script>",
+        "message": "NoScript XSS InjectionChecker: HTML Injection",
+        "rule_id": "941160",
+        "severity": "2",
+        "tags": [
+          "attack-xss",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: document.cookie found within ARGS:q: <script>alert(document.cookie)</script>",
+        "message": "Node-Validator Deny List Keywords",
+        "rule_id": "941180",
+        "severity": "2",
+        "tags": [
+          "attack-xss",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: alert( found within ARGS:q: <script>alert(document.cookie)</script>",
+        "message": "Javascript method detected",
+        "rule_id": "941390",
+        "severity": "2",
+        "tags": [
+          "attack-xss",
+          "paranoia-level/1"
+        ]
+      },
+      {
+        "data": "Matched Data: <script> found within ARGS:q: <script>alert(document.cookie)</script>",
+        "message": "Possible XSS Attack Detected - HTML Tag Handler",
+        "rule_id": "941320",
+        "severity": "2",
+        "tags": [
+          "attack-xss",
+          "paranoia-level/2"
+        ]
+      },
+      {
+        "data": "Matched Data: script>alert found within ARGS:q: <script>alert(document.cookie)</script>",
+        "message": "SQL Injection Attack: SQL Boolean-based attack detected",
+        "rule_id": "942131",
+        "severity": "2",
+        "tags": [
+          "attack-sqli",
+          "paranoia-level/2"
+        ]
+      },
+      {
+        "data": "",
+        "message": "Inbound Anomaly Score Exceeded (Total Score: 35)",
+        "rule_id": "949110",
+        "severity": "0",
+        "tags": []
+      }
+    ],
+    "time_stamp": "Wed Dec  2 15:42:42 2026",
+    "unique_id": "f34ff6caae950a8c6f0911f677a35444",
+    "uri": "/api/v1/accounts/acc_alice01?q=%3Cscript%3Ealert(document.cookie)%3C/script%3E"
+  }
+}

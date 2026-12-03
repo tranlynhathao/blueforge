@@ -1,0 +1,9 @@
+{
+  "files": {
+    "evidence/DRILL-WAF/alerts.json": "5f7914248eaa4b2e80446de004e1e9031f4c8dddc901663b6471d7c795d96a10",
+    "evidence/DRILL-WAF/attack-requests.json": "8b7a28b1233eab7c055b3f947b3fa0a9d002ef991c815928ad86290feacad75d",
+    "evidence/DRILL-WAF/audit-records.json": "92834a91faa08d5574bbd88a6db3c61a06ac37e9a7f43fbb3d554776a54301d9",
+    "evidence/DRILL-WAF/edge-access.json": "bc883b48246bcbfad825e94e798edddb6052f36fccd822cf5499c6abd1203d52"
+  },
+  "run_id": "20261202T154241Z-drill-waf-edd984"
+}

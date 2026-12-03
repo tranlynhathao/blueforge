@@ -1,0 +1,131 @@
+{
+  "blueforge/edge:local": {
+    "blocking": [
+      {
+        "excepted": false,
+        "fixed": "1.37.0-r32",
+        "id": "CVE-2026-140044",
+        "installed": "1.37.0-r31",
+        "pkg": "busybox",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "blueforge/edge:local (alpine 3.24.4)"
+      },
+      {
+        "excepted": false,
+        "fixed": "1.37.0-r32",
+        "id": "CVE-2026-140044",
+        "installed": "1.37.0-r31",
+        "pkg": "busybox-binsh",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "blueforge/edge:local (alpine 3.24.4)"
+      },
+      {
+        "excepted": false,
+        "fixed": "3.5.10-r0",
+        "id": "CVE-2026-107494",
+        "installed": "3.5.9-r1",
+        "pkg": "libcrypto3",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "blueforge/edge:local (alpine 3.24.4)"
+      },
+      {
+        "excepted": false,
+        "fixed": "3.5.9-r2",
+        "id": "CVE-2026-124709",
+        "installed": "3.5.9-r1",
+        "pkg": "libcrypto3",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "blueforge/edge:local (alpine 3.24.4)"
+      },
+      {
+        "excepted": false,
+        "fixed": "3.5.10-r0",
+        "id": "CVE-2026-107494",
+        "installed": "3.5.9-r1",
+        "pkg": "libssl3",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "blueforge/edge:local (alpine 3.24.4)"
+      },
+      {
+        "excepted": false,
+        "fixed": "3.5.9-r2",
+        "id": "CVE-2026-124709",
+        "installed": "3.5.9-r1",
+        "pkg": "libssl3",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "blueforge/edge:local (alpine 3.24.4)"
+      },
+      {
+        "excepted": false,
+        "fixed": "3.5.10-r0",
+        "id": "CVE-2026-107494",
+        "installed": "3.5.9-r1",
+        "pkg": "openssl",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "blueforge/edge:local (alpine 3.24.4)"
+      },
+      {
+        "excepted": false,
+        "fixed": "3.5.9-r2",
+        "id": "CVE-2026-124709",
+        "installed": "3.5.9-r1",
+        "pkg": "openssl",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "blueforge/edge:local (alpine 3.24.4)"
+      },
+      {
+        "excepted": false,
+        "fixed": "1.37.0-r32",
+        "id": "CVE-2026-140044",
+        "installed": "1.37.0-r31",
+        "pkg": "ssl_client",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "blueforge/edge:local (alpine 3.24.4)"
+      }
+    ],
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 9,
+      "LOW": 6,
+      "MEDIUM": 9,
+      "UNKNOWN": 0
+    },
+    "image_id": "sha256:f3543552d7fba5f8e9df6474f0fe58ea62ab537a8f09ca5c45c3dc9c365c9ec6",
+    "os": {
+      "Family": "alpine",
+      "Name": "3.24.4"
+    },
+    "repo_digests": [
+      "blueforge/edge@sha256:f3543552d7fba5f8e9df6474f0fe58ea62ab537a8f09ca5c45c3dc9c365c9ec6"
+    ],
+    "unfixed_at_threshold": []
+  },
+  "blueforge/sample-api:local": {
+    "blocking": [],
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "UNKNOWN": 4
+    },
+    "image_id": "sha256:da1e1cb254054b986769be4b1604f9778792a4aa9ee2862cbf12b1bdefd27d12",
+    "os": {
+      "Family": "debian",
+      "Name": "12.15"
+    },
+    "repo_digests": [
+      "blueforge/sample-api@sha256:da1e1cb254054b986769be4b1604f9778792a4aa9ee2862cbf12b1bdefd27d12"
+    ],
+    "unfixed_at_threshold": []
+  }
+}

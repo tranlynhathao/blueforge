@@ -1,0 +1,36 @@
+{
+  "issuer": [
+    [
+      [
+        "commonName",
+        "blueforge.local"
+      ]
+    ]
+  ],
+  "negotiated": "TLSv1.3",
+  "not_after": "2027-01-01T15:41:45+00:00",
+  "parsed_enum": {
+    "least_strength": "A",
+    "protocols": {
+      "TLSv1.2": [
+        "A",
+        "A",
+        "A"
+      ],
+      "TLSv1.3": [
+        "A",
+        "A",
+        "A"
+      ]
+    }
+  },
+  "server_name": "blueforge.local",
+  "subject": [
+    [
+      [
+        "commonName",
+        "blueforge.local"
+      ]
+    ]
+  ]
+}

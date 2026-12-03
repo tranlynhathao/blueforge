@@ -1,0 +1,18 @@
+[
+  {
+    "id": "DS-0026",
+    "path": "edge",
+    "severity": "LOW",
+    "skipped_reason": null,
+    "target": "Dockerfile",
+    "title": "No HEALTHCHECK defined"
+  },
+  {
+    "id": "DS-0026",
+    "path": "workloads/sample-api",
+    "severity": "LOW",
+    "skipped_reason": null,
+    "target": "Dockerfile",
+    "title": "No HEALTHCHECK defined"
+  }
+]

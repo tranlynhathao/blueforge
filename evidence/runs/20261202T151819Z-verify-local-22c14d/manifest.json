@@ -1,0 +1,28 @@
+{
+  "files": {
+    "evidence/CTR-001/docker-inspect.json": "b8c9a85fa983cd2198fdbf4f5dfe8a0a71999eb420fabb51e8a21124ffe5819d",
+    "evidence/DET-001/alerts.json": "6999420ad773df16fcc0188c1b928439b32c084a81c0924ca14de5661b3ede60",
+    "evidence/DET-001/events.jsonl": "6e82a9c9d66d917009c118c4a765e3f1a7e2b8ff0b10735fdac004210b232a00",
+    "evidence/DRF-001/config-hashes.json": "57d39b3fcbc924a1e213e13484a3dece6f7ebb175aebb2637d04a75cc7ac1414",
+    "evidence/IAM-101/psql-transcript.txt": "1055642870998c80c7b88cdc9d27c6d39159e1b6d0db26ae16df3f0fead37853",
+    "evidence/LOG-001/blocked-audit-record.json": "52b12ca349e5c7943990a894a161720b31ca97a8f1ebb664c0650980fb06f5f9",
+    "evidence/LOG-001/correlation.json": "fed570bca2aa7fb2d5c87a41294a52ddd7c48607b745ee777b4f02328a48bf8c",
+    "evidence/LOG-002/log-hygiene.json": "d2f4354cce4c9289097d53c373c3aa33d25f5b1fa1583d9fe9cef762c48ba230",
+    "evidence/NET-001/published-ports.json": "9836a68ce043a0a6a7874e95a75390c8a7d380424c5c81553ffa853da40099d4",
+    "evidence/NET-002/probes.txt": "f385410cd57e466f5c4fe30adaceda06b0af476f75871cd2577c856b52d0f543",
+    "evidence/SEC-001/gitleaks-findings.json": "bb7121b22ebe7efa8281895d17287795e8751ae4f0b9b9fa4184aa6320e09cdf",
+    "evidence/SEC-001/gitleaks.txt": "3aeab1fbf0f1d588321067c5ecff7f3d7659f219af77a1958200147bcb90c066",
+    "evidence/SEC-002/tracked-files.txt": "57d6226ee8a7083fa9b296b1e4d89824360ceb9ec33c1acaba6c374b52f062c8",
+    "evidence/SVC-001/http-transcript.json": "3a10a2c30587d8a8b9bb2c7fcd5276b67f8f2ac1e972f17f0ad42be1dda78189",
+    "evidence/SVC-002/http-transcript.json": "2e3e6d0b9a80c3b567a3cf754d372429e799cf34a1477e4bd8d810cf2de0431f",
+    "evidence/TLS-001/handshake.json": "4081c3a702061d671df14c34cfb0478f7f3d58356b8479a1586dbef1928464f7",
+    "evidence/TLS-001/nmap-ssl-enum-ciphers.xml": "89b7f414115d959a78001c249c843f0c8f2520daa1a7bd48e21fc988b2516690",
+    "evidence/VUL-001/summary.json": "73358e6bf7bd1f8c8b17b42aeb34801ff42203aab9ce4f91ebc94c4c8166c3b3",
+    "evidence/VUL-001/trivy-blueforge_edge_local.json": "370103b89449fe06691bf45c88ed916270b046afdd42948a80168227d69c08d5",
+    "evidence/VUL-001/trivy-blueforge_sample-api_local.json": "569f4bc38970861e7a1acbee3988b15a0176c5244099fa9423c594347a05b990",
+    "evidence/VUL-002/trivy-config.json": "8f6379965e7bf5b46dd426475634d6e7aeadd25ee11f56151fc231d2f2481d9f",
+    "evidence/WAF-001/corpus-results.json": "f5dd56a93bbd6fccb86cf2af17f2cc71176fd2bc8f3697045c824d2d981be4e6",
+    "evidence/WAF-001/waf-audit-records.json": "aa0838943a4d43c966c975e41a98c499cbe4a48492cefc9cefd85994cd6cf036"
+  },
+  "run_id": "20261202T151819Z-verify-local-22c14d"
+}

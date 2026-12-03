@@ -177,3 +177,15 @@ def test_publish_refuses_dirty_and_secret_bearing_runs(tmp_path, fake):
     assert dest.is_dir() and index["runs"][0]["label"] == "clean run"
     with pytest.raises(PublishError, match="already published"):
         publish(c, tmp_path / "runs", s2.run_id, "again")
+
+
+def test_check_evidence_detects_index_and_directory_mismatch(tmp_path, fake):
+    from blueforge.publish import publish, verify_published
+
+    s = _recorded_run(tmp_path, fake, dirty=False)
+    publish(ctx(tmp_path), tmp_path / "runs", s.run_id, "clean run")
+    assert verify_published(tmp_path) == []
+    import shutil
+
+    shutil.rmtree(tmp_path / "evidence" / "runs" / s.run_id)  # e.g. never committed
+    assert any("run directory is missing" in p for p in verify_published(tmp_path))

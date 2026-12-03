@@ -1,0 +1,8 @@
+{
+  "files": {
+    "evidence/DRILL-AUTHZ/alerts.json": "e751d4b6e54635ee1003a24d782e5faa06e72a47c045154398ade49b37017136",
+    "evidence/DRILL-AUTHZ/api-events.jsonl": "288ca61098b22d1cc67640f8fa7f7fc0834c4bf4b22acea736aa7a7b57ecab99",
+    "evidence/DRILL-AUTHZ/containment.json": "064bb3f0f4accaa11a329a40169ba22e17b1394affffbfa0f5069119d4b5081c"
+  },
+  "run_id": "20261202T152133Z-drill-authz-ee6025"
+}

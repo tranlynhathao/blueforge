@@ -69,9 +69,20 @@ def _update_index(evidence_dir: Path, run: dict[str, Any], results: dict[str, An
 
 
 def verify_published(repo_root: Path) -> list[str]:
-    """Integrity of every committed evidence run (used by CI and the site build)."""
+    """Integrity of every committed evidence run (used by CI and the site build).
+
+    Also checks that evidence/index.json and the run directories agree in both
+    directions. In a fresh checkout this catches run directories that were
+    never committed (for example because an ignore rule matched them)."""
     problems = []
     runs = repo_root / "evidence" / "runs"
+    index_path = repo_root / "evidence" / "index.json"
+    indexed = set()
+    if index_path.is_file():
+        indexed = {r["run_id"] for r in json.loads(index_path.read_text()).get("runs", [])}
+    present = {d.name for d in runs.iterdir() if d.is_dir()} if runs.is_dir() else set()
+    problems += [f"{r}: listed in index.json but the run directory is missing" for r in sorted(indexed - present)]
+    problems += [f"{r}: run directory is not listed in index.json" for r in sorted(present - indexed)]
     if not runs.is_dir():
         return problems
     for d in sorted(runs.iterdir()):

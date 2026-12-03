@@ -1,0 +1,17 @@
+[
+  {
+    "client_ip": "192.168.147.1",
+    "count": 1,
+    "fired_at_event": "2026-12-02T15:42:42+00:00",
+    "first_event": "2026-12-02T15:42:42+00:00",
+    "reasons": [
+      "None"
+    ],
+    "request_ids": [
+      "8ea4de5185a65e5635c3bacbed42a43b"
+    ],
+    "rule_id": "DET-WAF-001",
+    "severity": "low",
+    "title": "WAF blocked a request (anomaly score reached the blocking threshold)"
+  }
+]

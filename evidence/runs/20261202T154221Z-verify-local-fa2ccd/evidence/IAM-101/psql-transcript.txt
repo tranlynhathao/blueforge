@@ -1,0 +1,79 @@
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c SELECT rolsuper, rolcreaterole, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname = 'bf_app'
+# exit 0
+--- stdout ---
+f|f|f|f
+
+--- stderr ---
+
+
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c BEGIN; SET LOCAL ROLE bf_app; SELECT count(*) FROM accounts; ROLLBACK;
+# exit 0
+--- stdout ---
+3
+
+--- stderr ---
+
+
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c BEGIN; SET LOCAL ROLE bf_app; INSERT INTO transfers (id, from_account, to_account, amount_minor) VALUES ('trf_probe', 'acc_alice01', 'acc_bob01', 1); ROLLBACK;
+# exit 0
+--- stdout ---
+
+--- stderr ---
+
+
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c BEGIN; SET LOCAL ROLE bf_app; UPDATE accounts SET balance_minor = balance_minor WHERE id = 'acc_alice01'; ROLLBACK;
+# exit 0
+--- stdout ---
+
+--- stderr ---
+
+
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c BEGIN; SET LOCAL ROLE bf_app; UPDATE accounts SET owner_id = 'usr_mallory' WHERE id = 'acc_alice01'; ROLLBACK;
+# exit 1
+--- stdout ---
+
+--- stderr ---
+ERROR:  permission denied for table accounts
+
+
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c BEGIN; SET LOCAL ROLE bf_app; DELETE FROM transfers WHERE false; ROLLBACK;
+# exit 1
+--- stdout ---
+
+--- stderr ---
+ERROR:  permission denied for table transfers
+
+
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c BEGIN; SET LOCAL ROLE bf_app; INSERT INTO accounts (id, owner_id, display_name, balance_minor) VALUES ('acc_probe', 'usr_probe', 'x', 1); ROLLBACK;
+# exit 1
+--- stdout ---
+
+--- stderr ---
+ERROR:  permission denied for table accounts
+
+
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c BEGIN; SET LOCAL ROLE bf_app; CREATE TABLE probe_t (x int); ROLLBACK;
+# exit 1
+--- stdout ---
+
+--- stderr ---
+ERROR:  permission denied for schema public
+LINE 1: BEGIN; SET LOCAL ROLE bf_app; CREATE TABLE probe_t (x int); ...
+                                                   ^
+
+
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c BEGIN; SET LOCAL ROLE bf_app; DROP TABLE transfers; ROLLBACK;
+# exit 1
+--- stdout ---
+
+--- stderr ---
+ERROR:  must be owner of table transfers
+
+
+$ docker exec da71a13b8101378cd9bea541bf29d1b025fbcb29e35c9d089771d2ec2cd964f5 psql -X -q -A -t -v ON_ERROR_STOP=1 -U bf_admin -d blueforge -c BEGIN; SET LOCAL ROLE bf_app; TRUNCATE idempotency_keys; ROLLBACK;
+# exit 1
+--- stdout ---
+
+--- stderr ---
+ERROR:  permission denied for table idempotency_keys
+

@@ -1,0 +1,33 @@
+{
+  "allowed": {
+    "elapsed_ms": 28.7,
+    "found_in": {
+      "api": true,
+      "edge_access": true,
+      "waf_audit": false
+    },
+    "method": "GET",
+    "path": "/api/v1/accounts/acc_alice01",
+    "request_id": "c3cf3687b4d60495643e59bd3e269153",
+    "sent_at_epoch": 1796224875.553,
+    "status": 200
+  },
+  "blocked": {
+    "elapsed_ms": 4.4,
+    "found_in": {
+      "api": false,
+      "edge_access": true,
+      "waf_audit": true
+    },
+    "method": "GET",
+    "path": "/api/v1/accounts/acc_alice01?q=1%27%20OR%20%271%27=%271",
+    "request_id": "c36328b0963bc04897e277548e20456e",
+    "sent_at_epoch": 1796224875.581,
+    "status": 403
+  },
+  "measurement_note": "local Docker json-file log driver; not representative of CloudWatch ingestion",
+  "time_to_edge_log_ms": {
+    "allowed": 256,
+    "blocked": 228
+  }
+}

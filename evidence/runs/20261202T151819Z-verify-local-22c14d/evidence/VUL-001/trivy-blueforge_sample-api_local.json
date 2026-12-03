@@ -1,0 +1,51 @@
+{
+  "counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "LOW": 0,
+    "MEDIUM": 0,
+    "UNKNOWN": 4
+  },
+  "vulnerabilities": [
+    {
+      "excepted": false,
+      "fixed": "20250419~deb12u2",
+      "id": "DLA-4845-1",
+      "installed": "20250419~deb12u1",
+      "pkg": "ca-certificates",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "blueforge/sample-api:local (debian 12.15)"
+    },
+    {
+      "excepted": false,
+      "fixed": "2026c-0+deb12u1",
+      "id": "DLA-4792-1",
+      "installed": "2026b-0+deb12u1",
+      "pkg": "tzdata",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "blueforge/sample-api:local (debian 12.15)"
+    },
+    {
+      "excepted": false,
+      "fixed": "2026e-0+deb12u1",
+      "id": "DLA-4854-1",
+      "installed": "2026b-0+deb12u1",
+      "pkg": "tzdata",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "blueforge/sample-api:local (debian 12.15)"
+    },
+    {
+      "excepted": false,
+      "fixed": "2026f-0+deb12u1",
+      "id": "DLA-4867-1",
+      "installed": "2026b-0+deb12u1",
+      "pkg": "tzdata",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "blueforge/sample-api:local (debian 12.15)"
+    }
+  ]
+}

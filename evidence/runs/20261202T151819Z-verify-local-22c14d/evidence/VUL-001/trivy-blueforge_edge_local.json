@@ -1,0 +1,251 @@
+{
+  "counts": {
+    "CRITICAL": 0,
+    "HIGH": 9,
+    "LOW": 6,
+    "MEDIUM": 9,
+    "UNKNOWN": 0
+  },
+  "vulnerabilities": [
+    {
+      "excepted": false,
+      "fixed": "1.37.0-r32",
+      "id": "CVE-2026-140044",
+      "installed": "1.37.0-r31",
+      "pkg": "busybox",
+      "severity": "HIGH",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.37.0-r32",
+      "id": "CVE-2026-140044",
+      "installed": "1.37.0-r31",
+      "pkg": "busybox-binsh",
+      "severity": "HIGH",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-107494",
+      "installed": "3.5.9-r1",
+      "pkg": "libcrypto3",
+      "severity": "HIGH",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installed": "3.5.9-r1",
+      "pkg": "libcrypto3",
+      "severity": "HIGH",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-120666",
+      "installed": "3.5.9-r1",
+      "pkg": "libcrypto3",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-121482",
+      "installed": "3.5.9-r1",
+      "pkg": "libcrypto3",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-84786",
+      "installed": "3.5.9-r1",
+      "pkg": "libcrypto3",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.9-r2",
+      "id": "CVE-2026-107493",
+      "installed": "3.5.9-r1",
+      "pkg": "libcrypto3",
+      "severity": "LOW",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-84785",
+      "installed": "3.5.9-r1",
+      "pkg": "libcrypto3",
+      "severity": "LOW",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-107494",
+      "installed": "3.5.9-r1",
+      "pkg": "libssl3",
+      "severity": "HIGH",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installed": "3.5.9-r1",
+      "pkg": "libssl3",
+      "severity": "HIGH",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-120666",
+      "installed": "3.5.9-r1",
+      "pkg": "libssl3",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-121482",
+      "installed": "3.5.9-r1",
+      "pkg": "libssl3",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-84786",
+      "installed": "3.5.9-r1",
+      "pkg": "libssl3",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.9-r2",
+      "id": "CVE-2026-107493",
+      "installed": "3.5.9-r1",
+      "pkg": "libssl3",
+      "severity": "LOW",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-84785",
+      "installed": "3.5.9-r1",
+      "pkg": "libssl3",
+      "severity": "LOW",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-107494",
+      "installed": "3.5.9-r1",
+      "pkg": "openssl",
+      "severity": "HIGH",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.9-r2",
+      "id": "CVE-2026-124709",
+      "installed": "3.5.9-r1",
+      "pkg": "openssl",
+      "severity": "HIGH",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-120666",
+      "installed": "3.5.9-r1",
+      "pkg": "openssl",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-121482",
+      "installed": "3.5.9-r1",
+      "pkg": "openssl",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-84786",
+      "installed": "3.5.9-r1",
+      "pkg": "openssl",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.9-r2",
+      "id": "CVE-2026-107493",
+      "installed": "3.5.9-r1",
+      "pkg": "openssl",
+      "severity": "LOW",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "3.5.10-r0",
+      "id": "CVE-2026-84785",
+      "installed": "3.5.9-r1",
+      "pkg": "openssl",
+      "severity": "LOW",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.37.0-r32",
+      "id": "CVE-2026-140044",
+      "installed": "1.37.0-r31",
+      "pkg": "ssl_client",
+      "severity": "HIGH",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    }
+  ]
+}

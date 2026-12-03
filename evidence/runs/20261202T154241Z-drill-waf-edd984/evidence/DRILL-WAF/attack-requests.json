@@ -1,0 +1,29 @@
+[
+  {
+    "elapsed_ms": 4.8,
+    "method": "GET",
+    "name": "sqli",
+    "path": "/api/v1/accounts/acc_alice01?sort=1%27%20UNION%20SELECT%20password%20FROM%20users--",
+    "request_id": "8ea4de5185a65e5635c3bacbed42a43b",
+    "sent_at_epoch": 1796226162.05,
+    "status": 403
+  },
+  {
+    "elapsed_ms": 4.5,
+    "method": "GET",
+    "name": "xss",
+    "path": "/api/v1/accounts/acc_alice01?q=%3Cscript%3Ealert(document.cookie)%3C/script%3E",
+    "request_id": "f34ff6caae950a8c6f0911f677a35444",
+    "sent_at_epoch": 1796226162.054,
+    "status": 403
+  },
+  {
+    "elapsed_ms": 4.6,
+    "method": "GET",
+    "name": "path-traversal",
+    "path": "/api/v1/accounts/acc_alice01?file=../../../../etc/passwd",
+    "request_id": "b3ce1c6a81b743749e7ba47ef103f05a",
+    "sent_at_epoch": 1796226162.059,
+    "status": 403
+  }
+]

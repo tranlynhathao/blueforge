@@ -1,0 +1,14 @@
+{
+  "api": {
+    "expected": "060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c",
+    "running": "060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c"
+  },
+  "db": {
+    "expected": "f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310",
+    "running": "f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310"
+  },
+  "edge": {
+    "expected": "7908980fe71ae4bdfa40f4b23639b42f73117351223bce1c79657bb6448bd30b",
+    "running": "7ecb94167e87c0e355523c5322c42af009f1edd32eb51f95daaadd5202183dd6"
+  }
+}

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlueForge run 20261202T152132Z-drill-waf-63a6f1</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#57606a; --line:#d0d7de; --bg:#ffffff; --pass:#1a7f37; --fail:#cf222e;
+          --err:#9a6700; --nt:#6e7781; --na:#8c959f; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg);
+         margin: 0 auto; max-width: 1080px; padding: 32px 24px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); } code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+  .PASS { background: var(--pass); } .FAIL { background: var(--fail); } .ERROR { background: var(--err); }
+  .NOT_TESTED { background: var(--nt); } .NOT_APPLICABLE { background: var(--na); }
+  .meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 16px 0; }
+  .meta div:nth-child(odd) { color: var(--muted); }
+  .counts span { margin-right: 12px; }
+  details { margin: 4px 0 12px; } summary { cursor: pointer; color: var(--muted); }
+  .obs-fail { color: var(--fail); } .integrity-bad { border: 2px solid var(--fail); padding: 8px 12px; }
+  .integrity-ok { border: 1px solid var(--line); padding: 8px 12px; }
+</style>
+</head>
+<body>
+<h1>BlueForge drill run</h1>
+<div class="muted mono">20261202T152132Z-drill-waf-63a6f1</div>
+
+<div class="meta">
+  <div>Environment</div><div>local (local)</div>
+  <div>Started / finished (UTC)</div><div>2026-12-02T15:21:32.279Z / 2026-12-02T15:21:33.746Z</div>
+  <div>Source revision</div><div class="mono">646496b98cc18e9aba1a518a4a6e16ecd3da26b6</div>
+  <div>Control spec sha256</div><div class="mono">4bf843aabffe407c68b007d70658704309a355042615f991fee24408d20fa8e3</div>
+  <div>Runner</div><div>blueforge 0.1.0 on Darwin/arm64, Python 3.15.0</div>
+  <div>Tools</div><div class="mono">docker: 29.8.2<br>gitleaks: 8.30.1<br>nmap: Nmap version 7.991 ( https://nmap.org )<br>openssl: OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)<br>prowler: not installed<br>terraform: 1.17.1<br>trivy: Version: 0.76.2</div>
+</div>
+
+<div class="integrity-ok">
+  Evidence integrity verified: every referenced file exists and matches its recorded SHA-256.
+</div>
+
+<h2>Summary</h2>
+<div class="counts"><span><span class="badge PASS">PASS</span> 1</span></div>
+
+<h2>Drill: waf</h2>
+<p>A controlled SQLi/XSS/traversal request is blocked by CRS, recorded with rule and request IDs, raises DET-WAF-001, and never reaches the API.</p>
+<table>
+  <tr><th>Time (UTC)</th><th>Step</th><th>Detail</th></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.245Z</td><td>baseline</td><td>legitimate request before the drill</td></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.284Z</td><td>attack sent: sqli</td><td>{&#34;request_id&#34;: &#34;5c17cb2a00dce895303ce13e76a8acfd&#34;, &#34;status&#34;: 403}</td></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.290Z</td><td>attack sent: xss</td><td>{&#34;request_id&#34;: &#34;0c06ad21233a2b397b805576e79293b9&#34;, &#34;status&#34;: 403}</td></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.298Z</td><td>attack sent: path-traversal</td><td>{&#34;request_id&#34;: &#34;faacb90e86537f011631ce0efa051a80&#34;, &#34;status&#34;: 403}</td></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.638Z</td><td>audit record observed: sqli</td><td>{&#34;request_id&#34;: &#34;5c17cb2a00dce895303ce13e76a8acfd&#34;, &#34;rule_ids&#34;: [&#34;942100&#34;, &#34;942190&#34;, &#34;942200&#34;, &#34;942260&#34;, &#34;942270&#34;, &#34;942360&#34;, &#34;942361&#34;, &#34;942362&#34;, &#34;942480&#34;, &#34;949110&#34;], &#34;send_to_log_ms&#34;: 363}</td></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.638Z</td><td>audit record observed: xss</td><td>{&#34;request_id&#34;: &#34;0c06ad21233a2b397b805576e79293b9&#34;, &#34;rule_ids&#34;: [&#34;941100&#34;, &#34;941110&#34;, &#34;941160&#34;, &#34;941180&#34;, &#34;941320&#34;, &#34;941390&#34;, &#34;942131&#34;, &#34;949110&#34;], &#34;send_to_log_ms&#34;: 354}</td></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.638Z</td><td>audit record observed: path-traversal</td><td>{&#34;request_id&#34;: &#34;faacb90e86537f011631ce0efa051a80&#34;, &#34;rule_ids&#34;: [&#34;930100&#34;, &#34;930110&#34;, &#34;930120&#34;, &#34;932160&#34;, &#34;932236&#34;, &#34;949110&#34;], &#34;send_to_log_ms&#34;: 348}</td></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.638Z</td><td>detection evaluated</td><td>{&#34;alerts&#34;: 1, &#34;rule&#34;: &#34;DET-WAF-001&#34;}</td></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.739Z</td><td>investigation: backend exposure</td><td>{&#34;blocked_ids_seen_by_api&#34;: []}</td></tr>
+  <tr><td class="mono">2026-12-02T15:21:33.743Z</td><td>post-drill verification</td><td>{&#34;legit_status&#34;: 200}</td></tr>
+</table>
+<h3>Outcome: <span class="badge PASS">PASS</span></h3>
+<p>all drill assertions held</p>
+<p class="mono">{&#34;note&#34;: &#34;local Docker log driver polling at 0.5 s; upper bound includes poll interval&#34;, &#34;send_to_audit_record_ms&#34;: {&#34;path-traversal&#34;: 348, &#34;sqli&#34;: 363, &#34;xss&#34;: 354}}</p><h3>Limitations</h3><ul><li>Local measurement only; CloudWatch ingestion latency is measured in the AWS drill.</li><li>Payloads are well-known CRS test strings; this demonstrates the pipeline, not WAF bypass resistance.</li></ul>
+<h2>Controls</h2>
+<table>
+  <tr><th>Control</th><th>Status</th><th>Summary</th></tr>
+  <tr>
+    <td><strong class="mono">DRILL-WAF</strong><br>Detection drill: waf<br><span class="muted">detection · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>all drill assertions held
+      <details><summary>10 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>baseline legitimate request succeeds</td>
+          <td class="mono">expected 200<br>observed 200</td></tr>
+          <tr class=""><td>✓</td><td>sqli: blocked at edge</td>
+          <td class="mono">expected 403<br>observed 403</td></tr>
+          <tr class=""><td>✓</td><td>sqli: audit record with rule IDs</td>
+          <td class="mono">expected rule IDs<br>observed [&#34;942100&#34;, &#34;942190&#34;, &#34;942200&#34;, &#34;942260&#34;, &#34;942270&#34;, &#34;942360&#34;, &#34;942361&#34;, &#34;942362&#34;, &#34;942480&#34;, &#34;949110&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>xss: blocked at edge</td>
+          <td class="mono">expected 403<br>observed 403</td></tr>
+          <tr class=""><td>✓</td><td>xss: audit record with rule IDs</td>
+          <td class="mono">expected rule IDs<br>observed [&#34;941100&#34;, &#34;941110&#34;, &#34;941160&#34;, &#34;941180&#34;, &#34;941320&#34;, &#34;941390&#34;, &#34;942131&#34;, &#34;949110&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>path-traversal: blocked at edge</td>
+          <td class="mono">expected 403<br>observed 403</td></tr>
+          <tr class=""><td>✓</td><td>path-traversal: audit record with rule IDs</td>
+          <td class="mono">expected rule IDs<br>observed [&#34;930100&#34;, &#34;930110&#34;, &#34;930120&#34;, &#34;932160&#34;, &#34;932236&#34;, &#34;949110&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>DET-WAF-001 raised an alert</td>
+          <td class="mono">expected &gt;= 1 alert<br>observed 1</td></tr>
+          <tr class=""><td>✓</td><td>blocked requests never reached the API</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>legitimate traffic unaffected after drill</td>
+          <td class="mono">expected 200<br>observed 200</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/DRILL-WAF/attack-requests.json">evidence/DRILL-WAF/attack-requests.json</a> sha256:3ea35129533f<br><a href="evidence/DRILL-WAF/audit-records.json">evidence/DRILL-WAF/audit-records.json</a> sha256:285b821bbcfa<br><a href="evidence/DRILL-WAF/edge-access.json">evidence/DRILL-WAF/edge-access.json</a> sha256:8d8fa77fb8dd<br><a href="evidence/DRILL-WAF/alerts.json">evidence/DRILL-WAF/alerts.json</a> sha256:01338990be0c<br></div>    </td>
+  </tr>
+</table>
+<p class="muted">Generated from recorded results only; no check was re-executed to produce this page. Synthetic data; local lab environment unless stated otherwise.</p>
+</body>
+</html>

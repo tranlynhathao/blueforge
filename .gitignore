@@ -1,6 +1,6 @@
 # Local secrets and generated evidence
 .secrets/
-runs/
+/runs/
 *.tfstate
 *.tfstate.*
 .terraform/
