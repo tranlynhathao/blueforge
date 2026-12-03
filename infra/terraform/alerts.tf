@@ -175,5 +175,9 @@ resource "aws_s3_bucket_lifecycle_configuration" "transfer" {
     expiration {
       days = 1
     }
+    # Safety net: if the bucket was ever versioned, old versions still expire.
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
   }
 }
