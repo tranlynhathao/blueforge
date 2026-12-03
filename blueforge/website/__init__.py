@@ -68,6 +68,8 @@ DOCS = [
     Doc("runbooks", "Runbooks", [], "Operations"),  # sources filled from runbooks/
     Doc("cloud", "Cloud assessment and deployment plan", ["docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md"], "Cloud"),
     Doc("owner-actions", "Owner actions and approvals", ["docs/OWNER_ACTIONS.md"], "Cloud"),
+    Doc("acceptance", "Final acceptance", ["docs/FINAL_ACCEPTANCE.md"], "Results"),
+    Doc("demo", "Demo script", ["docs/DEMO.md"], "Process"),
 ]
 
 
