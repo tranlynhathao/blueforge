@@ -31,7 +31,6 @@
         - { path: "{{ bf_root }}", mode: "0750" }
         - { path: "{{ bf_root }}/.secrets", mode: "0700" }
         - { path: "{{ bf_root }}/workloads/sample-api/db", mode: "0755" }
-        - { path: /var/tmp/blueforge, mode: "0700" }
       loop_control:
         label: "{{ item.path }}"
 
@@ -60,7 +59,38 @@
       loop: [api_tokens, db_admin_password, db_app_password, tls.crt, tls.key]
       no_log: true
 
+    # Idempotent: images are copied and loaded only when the installed image
+    # ID differs from the build record.
+    - name: Installed image IDs
+      ansible.builtin.command: "docker image inspect --format {{ '{{.Id}}' }} {{ bf_manifest.images[item].ref }}"
+      loop: [edge, sample-api]
+      register: bf_installed
+      changed_when: false
+      failed_when: false
+
+    - name: No image needs loading yet
+      ansible.builtin.set_fact:
+        bf_load: []
+
+    - name: Images whose installed ID differs from the build record
+      ansible.builtin.set_fact:
+        bf_load: "{{ bf_load + [item.item] }}"
+      loop: "{{ bf_installed.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.rc != 0 or (item.stdout | trim) != bf_manifest.images[item.item].id
+
+    - name: Staging directory for image tarballs
+      ansible.builtin.file:
+        path: /var/tmp/blueforge
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+      when: bf_load | length > 0
+
     - name: Image tarballs
+      when: item in bf_load
       ansible.builtin.copy:
         src: "{{ bf_artifacts }}/{{ item }}.tar.gz"
         dest: "/var/tmp/blueforge/{{ item }}.tar.gz"
@@ -70,6 +100,7 @@
       loop: [edge, sample-api]
 
     - name: Tarball digests match the build record
+      when: item in bf_load
       ansible.builtin.stat:
         path: "/var/tmp/blueforge/{{ item }}.tar.gz"
         checksum_algorithm: sha256
@@ -80,6 +111,7 @@
     - name: Load images
       ansible.builtin.command: "docker load -i /var/tmp/blueforge/{{ item }}.tar.gz"
       loop: [edge, sample-api]
+      when: item in bf_load
       changed_when: true
 
     - name: Loaded image IDs match the build record
@@ -96,9 +128,12 @@
       environment:
         BF_RELEASE: "{{ bf_release }}"
         BF_AWS_REGION: "{{ ansible_aws_ssm_region | default('ap-southeast-1') }}"
-      changed_when: true
+      register: bf_up
+      # compose reports "Created", "Recreated" or "Started" only when it changed something
+      changed_when: bf_up.stderr is search('(Created|Recreated|Started)')
 
     - name: Remove tarballs
       ansible.builtin.file:
         path: /var/tmp/blueforge
         state: absent
+      when: bf_load | length > 0

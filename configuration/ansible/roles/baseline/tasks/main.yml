@@ -5,8 +5,14 @@
       - (bf_host_kind == 'container') == (ansible_virtualization_type in ['docker', 'container', 'podman'])
       - ansible_distribution == 'Amazon' and ansible_distribution_major_version == '2023'
       - ansible_architecture == 'x86_64'
+      # An "ec2" label alone is not enough before sshd is masked and the
+      # firewall defaults to drop: the host must be reached through SSM and
+      # report itself as an EC2 instance.
+      - bf_host_kind == 'container' or ansible_connection in ['amazon.aws.aws_ssm', 'community.aws.aws_ssm', 'aws_ssm']
+      - bf_host_kind == 'container' or ansible_system_vendor == 'Amazon EC2'
     fail_msg: >-
-      Inventory says {{ bf_host_kind }}, facts say {{ ansible_virtualization_type }} /
+      Inventory says {{ bf_host_kind }} via {{ ansible_connection }}, facts say
+      {{ ansible_system_vendor | default('?') }} / {{ ansible_virtualization_type }} /
       {{ ansible_distribution }} {{ ansible_distribution_major_version }} / {{ ansible_architecture }}.
       The baseline targets Amazon Linux 2023 x86-64 only.
     quiet: true
