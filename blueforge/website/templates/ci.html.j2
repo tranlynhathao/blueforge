@@ -3,7 +3,7 @@
 <h1>Continuous integration</h1>
 {% if ci_runs %}
 <h2>Recorded runs</h2>
-<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Workflow</th><th scope="col">Commit</th><th scope="col">Conclusion</th></tr></thead><tbody>
+<div class="table-wrap" tabindex="0"><table class="data"><thead><tr><th scope="col">Workflow</th><th scope="col">Commit</th><th scope="col">Conclusion</th></tr></thead><tbody>
 {% for r in ci_runs %}<tr><td><a href="{{ r.url }}">{{ r.workflow }}</a></td><td><code>{{ r.commit | short }}</code></td><td>{{ (r.conclusion == "success") and ("PASS" | status) or ("FAIL" | status) }} {{ r.conclusion }}</td></tr>{% endfor %}
 </tbody></table></div>
 {% else %}

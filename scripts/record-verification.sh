@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Record the output of the repository-level checks that are not evidence runs
 # (unit and integration tests, Go tests, Terraform, workflow and Ansible lint,
-# Trivy on Terraform), so docs/FINAL_ACCEPTANCE.md can cite real output.
+# Trivy on Terraform, the site build and its axe accessibility check), so
+# docs/FINAL_ACCEPTANCE.md can cite real output.
 #
 # usage: scripts/record-verification.sh            (needs a clean working tree)
 # writes docs/verification/<commit>/<check>.txt and SUMMARY.txt
@@ -44,5 +45,11 @@ record zizmor zizmor --persona auditor .github/workflows/
 record ansible-lint bash -c 'cd configuration/ansible && uvx -p 3.13 ansible-lint baseline.yml audit.yml deploy.yml'
 record check-evidence uv run blueforge check-evidence
 record controls-validate uv run blueforge validate
+record site-build uv run blueforge site
+# axe-core and playwright-core are not project dependencies; point
+# AXE_NODE_PATH at a node_modules directory that has both.
+if [ -n "${AXE_NODE_PATH:-}" ]; then
+  record axe-site env NODE_PATH="$AXE_NODE_PATH" node scripts/axe-check.mjs site/dist
+fi
 
 cat "$out/SUMMARY.txt"

@@ -59,6 +59,17 @@ def test_no_external_resources(built):
         assert not re.search(r'(src|href)="(https?:)?//(?!github\.com)', text), f
 
 
+def test_scrollable_blocks_are_keyboard_reachable(built):
+    # axe rule scrollable-region-focusable: code blocks and table wrappers can
+    # scroll sideways (phone widths), so each must be focusable.
+    seen = 0
+    for f in built.rglob("*.html"):
+        for tag in re.findall(r"<pre[^>]*>|<div class=\"table-wrap\"[^>]*>", f.read_text()):
+            seen += 1
+            assert 'tabindex="0"' in tag, (f, tag)
+    assert seen > 0
+
+
 def test_the_committed_tree_builds_cleanly(clone, tmp_path):
     assert (build_site(clone, tmp_path / "out") / "index.html").is_file()
 

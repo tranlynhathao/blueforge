@@ -235,7 +235,11 @@ class Builder:
                 ),
                 html,
             )
-        html = re.sub(r"<table>", '<div class="table-wrap"><table>', html).replace("</table>", "</table></div>")
+        # Tables and code blocks can scroll sideways; keyboard users must be able
+        # to reach them (axe rule scrollable-region-focusable).
+        html = html.replace("<table>", '<div class="table-wrap" tabindex="0"><table>')
+        html = html.replace("</table>", "</table></div>")
+        html = html.replace("<pre>", '<pre tabindex="0">')
         # Safe: markdown-it runs with html=False, so raw HTML in a document is
         # escaped; the substitutions above insert only IDs matched by fixed
         # patterns, paths that exist in the repository and the configured URL.

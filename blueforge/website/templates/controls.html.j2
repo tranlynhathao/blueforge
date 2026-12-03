@@ -6,7 +6,7 @@
   {% for st in ["PASS", "FAIL", "ERROR", "NOT_TESTED"] %}<div><dt>{{ st | status }}</dt><dd>{% if st == "PASS" %}observed and met{% elif st == "FAIL" %}observed and not met{% elif st == "ERROR" %}check could not complete{% else %}in scope, no run yet or prerequisite missing{% endif %}</dd></div>{% endfor %}
   <div><dt><span class="oos">·</span></dt><dd>not in scope for this environment</dd></div>
 </dl>
-<div class="table-wrap">
+<div class="table-wrap" tabindex="0">
 <table class="data matrix">
 <thead><tr><th scope="col">Control</th><th scope="col">Severity</th>{% for env, label in envs %}<th scope="col" class="env">{{ label }}</th>{% endfor %}</tr></thead>
 <tbody>
