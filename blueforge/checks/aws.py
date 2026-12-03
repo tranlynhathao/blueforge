@@ -337,7 +337,12 @@ class AwsIamSimulation(Check):
             store.write(
                 control.id,
                 "simulation.json",
-                {"role": control.params["role"], "method": "iam:SimulatePrincipalPolicy", "results": rows},
+                {
+                    "role": control.params["role"],
+                    "method": "iam:SimulatePrincipalPolicy",
+                    "evidence_method": "simulated: IAM policy evaluation; the actions were not called",
+                    "results": rows,
+                },
             )
         )
         return out
@@ -394,7 +399,17 @@ class AwsDryRunDenial(Check):
                 code = e.response["Error"]["Code"]
             out.observe(f"{name} denied for {role}", code == "UnauthorizedOperation", "UnauthorizedOperation", code)
             rows.append({"call": name, "dry_run": True, "response": code})
-        out.evidence.append(store.write(control.id, "dry-run.json", {"caller_role": role, "results": rows}))
+        out.evidence.append(
+            store.write(
+                control.id,
+                "dry-run.json",
+                {
+                    "caller_role": role,
+                    "evidence_method": "executed: EC2 calls with DryRun=true; AWS authorized or denied, no change",
+                    "results": rows,
+                },
+            )
+        )
         return out
 
 
