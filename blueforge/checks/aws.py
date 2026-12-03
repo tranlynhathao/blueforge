@@ -631,12 +631,22 @@ class AwsDetectionSync(Check):
                     {"threshold": d["threshold"], "period": d["window_seconds"]},
                     a and {"threshold": a["Threshold"], "period": a["Period"]},
                 )
+                # OK and INSUFFICIENT_DATA actions notify too (on recovery):
+                # they may only be empty or the lab topic
+                other = a and [x for k in ("OKActions", "InsufficientDataActions") for x in a.get(k) or []]
                 out.observe(
                     f"{rid}: alarm actions enabled and notify only the lab alert topic",
-                    bool(a) and a.get("ActionsEnabled") is True and a["AlarmActions"] == [lab_topic],
-                    f"ActionsEnabled, actions [...:{prefix}-alerts]",
+                    bool(a)
+                    and a.get("ActionsEnabled") is True
+                    and a["AlarmActions"] == [lab_topic]
+                    and all(x == lab_topic for x in other),
+                    f"ActionsEnabled, actions [...:{prefix}-alerts], OK/insufficient-data actions none or the same",
                     a
-                    and {"enabled": a.get("ActionsEnabled"), "actions": [x.split(":")[-1] for x in a["AlarmActions"]]},
+                    and {
+                        "enabled": a.get("ActionsEnabled"),
+                        "actions": [x.split(":")[-1] for x in a["AlarmActions"]],
+                        "ok_and_insufficient_data": [x.split(":")[-1] for x in other],
+                    },
                 )
                 deployed["filters"][rid] = f and {"pattern": f["filterPattern"], "group": f["logGroupName"]}
                 deployed["alarms"][rid] = a and {
@@ -671,6 +681,9 @@ class AwsDetectionSync(Check):
                     2,
                     len(arns),
                 )
+                # a dead-letter queue receives the full event when delivery fails
+                dlq = [t["DeadLetterConfig"]["Arn"] for t in targets if (t.get("DeadLetterConfig") or {}).get("Arn")]
+                out.observe(f"{rid}: no dead-letter destination on the targets", not dlq, 0, len(dlq))
                 deployed["eventbridge"][rid] = {
                     "state": r.get("State"),
                     "targets": [t["Arn"].split(":")[2] for t in targets],

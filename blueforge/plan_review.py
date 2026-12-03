@@ -53,6 +53,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import re
+from pathlib import Path
 from typing import Any
 
 APPROVED_TYPES = {
@@ -86,7 +87,8 @@ DANGEROUS_ACTION = re.compile(
 ANY_RESOURCE_ACTION = re.compile(
     r"^[a-z0-9-]+:(Describe|List)[A-Za-z]+$|^cloudtrail:(GetTrailStatus|GetEventSelectors)$|^sns:GetTopicAttributes$"
 )
-# Service principals that resource and trust policies may name; the regional
+LAB_NAME = "blueforge"  # local.name in infra/terraform
+# Service principals that resource policies may name; the regional
 # CloudWatch Logs principal logs.<region>.amazonaws.com is added per review.
 SERVICE_PRINCIPALS = {
     "ec2.amazonaws.com", "cloudtrail.amazonaws.com", "events.amazonaws.com", "cloudwatch.amazonaws.com",
@@ -97,7 +99,7 @@ SERVICE_PRINCIPALS = {
 POLICY_ARGUMENTS = {
     "aws_iam_role_policy": "policy", "aws_iam_policy": "policy", "aws_kms_key": "policy",
     "aws_sns_topic_policy": "policy", "aws_sns_topic": "policy", "aws_sqs_queue_policy": "policy",
-    "aws_sqs_queue": "policy", "aws_s3_bucket_policy": "policy",
+    "aws_sqs_queue": "policy", "aws_s3_bucket_policy": "policy", "aws_s3_bucket": "policy",
     "aws_cloudwatch_log_resource_policy": "policy_document",
 }  # fmt: skip
 SENSITIVE_RULE_FIELDS = (
@@ -128,13 +130,38 @@ def _refs(expr: Any) -> list[str]:
     return out
 
 
+def _is_ref(ref: str, address: str) -> bool:
+    """ref names exactly the resource at address (or one of its attributes),
+    not another resource whose name merely starts the same way."""
+    return ref == address or ref.startswith(address + ".")
+
+
+def _resource_problem(resource: str, actions: list[Any], ctx: dict[str, Any]) -> str | None:
+    """Identity-policy resources stay inside the lab: "*" only for metadata
+    reads; any other ARN names this account or a lab bucket, and a wildcard
+    may only follow a lab name and a separator (blueforge-*, /blueforge/x:*)."""
+    if resource == "*":
+        bad = [a for a in actions if not ANY_RESOURCE_ACTION.match(str(a))]
+        return f"{', '.join(map(str, bad))} on every resource" if bad else None
+    account, partition = ctx.get("account_id"), ctx.get("partition", "aws")
+    in_lab = f":{account}:" in resource or resource.startswith(f"arn:{partition}:s3:::{LAB_NAME}-")
+    first = min((i for i in (resource.find("*"), resource.find("?")) if i >= 0), default=-1)
+    if not in_lab:
+        return f"resource {resource} outside the lab"
+    if first >= 0:
+        head = resource[:first]
+        if LAB_NAME not in head or head[-1:] not in ("-", "/", ":"):
+            return f"wildcard resource {resource} not limited to the lab"
+    return None
+
+
 def _as_list(value: Any) -> list[Any] | None:
     if isinstance(value, str):
         return [value]
     return value if isinstance(value, list) else None
 
 
-def _statement_problems(where: str, statements: list[dict[str, Any]]) -> list[str]:
+def _statement_problems(where: str, statements: list[dict[str, Any]], ctx: dict[str, Any]) -> list[str]:
     """Identity-policy statements, normalized to effect/actions/resources
     (None when not known at plan time) and not_keys (NotAction etc.)."""
     bad = []
@@ -148,9 +175,10 @@ def _statement_problems(where: str, statements: list[dict[str, Any]]) -> list[st
             bad.append(f"{where}: actions not known at plan time")
             continue
         bad += [f"{where}: allows {a}" for a in actions if DANGEROUS_ACTION.search(str(a))]
-        resources = st.get("resources")
-        if isinstance(resources, list) and "*" in resources:
-            bad += [f"{where}: {a} on every resource" for a in actions if not ANY_RESOURCE_ACTION.match(str(a))]
+        for r in st.get("resources") or []:
+            problem = _resource_problem(str(r), actions, ctx)
+            if problem:
+                bad.append(f"{where}: {problem}")
     return bad
 
 
@@ -263,18 +291,45 @@ def expected_oidc_conditions(github: dict[str, str]) -> dict[str, str]:
     }
 
 
-def _principal_problems(where: str, st: dict[str, Any], ctx: dict[str, Any]) -> list[str]:
-    """One Allow statement of a rendered resource or trust policy."""
+SOURCE_KEYS = {"aws:sourceaccount", "aws:sourcearn", "aws:sourceowner"}
+
+
+def _source_problems(where: str, cond: dict[str, Any], ctx: dict[str, Any]) -> list[str]:
+    """Confused-deputy conditions on a service grant must name this account:
+    an approved service acting for another account is not approved."""
+    bad = []
+    for op, block in cond.items():
+        if not isinstance(block, dict):
+            continue
+        for key, vals in block.items():
+            if key.lower() not in SOURCE_KEYS:
+                continue
+            for v in _as_list(vals) or []:
+                v = str(v)
+                acct = v.split(":")[4] if v.startswith("arn:") and v.count(":") >= 5 else v
+                if acct != ctx["account_id"] or "*" in v or "?" in v:
+                    bad.append(f"{where}: {op} {key} {v} is not this account")
+    return bad
+
+
+def _principal_problems(where: str, st: dict[str, Any], ctx: dict[str, Any], *, trust: bool = False) -> list[str]:
+    """One Allow statement of a rendered resource policy, or of a role trust
+    policy (trust=True: only EC2 or the GitHub OIDC provider)."""
     principal = st.get("principal")
     if principal == "*" or not isinstance(principal, dict):
         return [f"{where}: Allow for principal {principal!r}"]
     bad = []
-    services = SERVICE_PRINCIPALS | {f"logs.{ctx['region']}.amazonaws.com"}
+    services = {"ec2.amazonaws.com"} if trust else SERVICE_PRINCIPALS | {f"logs.{ctx['region']}.amazonaws.com"}
+    if trust and "Service" in principal and st.get("actions") != ["sts:AssumeRole"]:
+        bad.append(f"{where}: service trust for {st.get('actions')}")
     oidc_arn = f"arn:{ctx['partition']}:iam::{ctx['account_id']}:oidc-provider/{OIDC_HOST}"
     for kind, ids in principal.items():
         ids = _as_list(ids) or []
         if kind == "Service":
             bad += [f"{where}: service principal {i}" for i in ids if i not in services]
+            bad += _source_problems(where, st.get("condition") or {}, ctx)
+        elif kind == "AWS" and trust:
+            bad.append(f"{where}: role trust for AWS principal {ids}")
         elif kind == "AWS":
             root = f"arn:{ctx['partition']}:iam::{ctx['account_id']}:root"
             bad += [f"{where}: AWS principal {i}" for i in ids if i != root]
@@ -314,15 +369,15 @@ def _config_principal_problems(doc: dict[str, Any]) -> list[str]:
     return bad
 
 
-def _rendered_problems(where: str, doc: dict[str, Any], ctx: dict[str, Any]) -> list[str]:
+def _rendered_problems(where: str, doc: dict[str, Any], ctx: dict[str, Any], *, trust: bool = False) -> list[str]:
     bad = []
     for st in _json_statements(doc):
-        if st["principal"] is None:
-            bad += _statement_problems(where, [st])
+        if st["principal"] is None and not trust:
+            bad += _statement_problems(where, [st], ctx)
         elif str(st["effect"]).lower() != "deny":
             if st["not_keys"]:
                 bad.append(f"{where}: {', '.join(st['not_keys'])} in an Allow statement")
-            bad += _principal_problems(where, st, ctx)
+            bad += _principal_problems(where, st, ctx, trust=trust)
     return bad
 
 
@@ -350,8 +405,19 @@ def _config_problems(plan: dict[str, Any], ctx: dict[str, Any]) -> dict[str, lis
     if root.get("module_calls"):
         found["provider"].append(f"module calls: {sorted(root['module_calls'])}")
     found["provider"] += [f"{r['address']}: provisioner" for r in resources if r.get("provisioners")]
+    trust_docs = {
+        ".".join(x.split(".")[:3])
+        for r in resources
+        if r.get("type") == "aws_iam_role"
+        for x in _refs((r.get("expressions") or {}).get("assume_role_policy"))
+        if x.startswith("data.aws_iam_policy_document.")
+    }
+    ctx["trust_docs"] = trust_docs
 
     for r in resources:
+        if r.get("type") in ("aws_security_group", "aws_default_security_group"):
+            ex = r.get("expressions") or {}
+            found["rules"] += [f"{r['address']}: inline {k} rules configured" for k in ("ingress", "egress") if k in ex]
         if r.get("mode") == "data" and r.get("type") not in DATA_TYPES:
             found["data"].append(f"{r['address']} ({r.get('type')})")
         if r.get("mode") == "data" and r.get("type") == "aws_ssm_parameter":
@@ -360,7 +426,7 @@ def _config_problems(plan: dict[str, Any], ctx: dict[str, Any]) -> dict[str, lis
                 found["data"].append(f"{r['address']}: only constant public /aws/service/ parameters")
         if r.get("mode") == "managed" and r.get("type") in POLICY_ARGUMENTS:
             expr = (r.get("expressions") or {}).get(POLICY_ARGUMENTS[r["type"]])
-            optional = r["type"] in ("aws_kms_key", "aws_sns_topic", "aws_sqs_queue")
+            optional = r["type"] in ("aws_kms_key", "aws_sns_topic", "aws_sqs_queue", "aws_s3_bucket")
             if expr is not None or not optional:
                 refs = _refs(expr)
                 if not refs or not all(x.startswith("data.aws_iam_policy_document.") for x in refs):
@@ -372,7 +438,7 @@ def _config_problems(plan: dict[str, Any], ctx: dict[str, Any]) -> dict[str, lis
                     found["iam"].append(f"{r['address']}: {key} (write the statements in the document)")
             rendered = ctx["rendered"].get(r["address"])
             if rendered is not None:
-                found["iam"] += _rendered_problems(r["address"], rendered, ctx)
+                found["iam"] += _rendered_problems(r["address"], rendered, ctx, trust=r["address"] in trust_docs)
                 continue
             found["iam"] += _config_principal_problems(r)
             plain = [
@@ -380,7 +446,7 @@ def _config_problems(plan: dict[str, Any], ctx: dict[str, Any]) -> dict[str, lis
                 for st, raw in zip(_config_statements(r), ex.get("statement") or [], strict=True)
                 if not raw.get("principals")
             ]
-            found["iam"] += _statement_problems(r["address"], plain)
+            found["iam"] += _statement_problems(r["address"], plain, ctx)
         if r.get("mode") == "managed" and r.get("type") == "aws_iam_role":
             ex = r.get("expressions") or {}
             for key in ("inline_policy", "managed_policy_arns"):
@@ -396,25 +462,25 @@ def _config_problems(plan: dict[str, Any], ctx: dict[str, Any]) -> dict[str, lis
                     found["iam"] += _trust_problems(d)
         if r.get("mode") == "managed" and r.get("type") == "aws_iam_instance_profile":
             refs = _refs((r.get("expressions") or {}).get("role"))
-            if not refs or not all(x.startswith("aws_iam_role.runtime") for x in refs):
+            if not refs or not all(_is_ref(x, "aws_iam_role.runtime") for x in refs):
                 found["iam"].append(f"{r['address']}: instance profile role {refs or 'not from configuration'}")
         if r.get("mode") == "managed" and r.get("type") in (
             "aws_vpc_security_group_ingress_rule",
             "aws_vpc_security_group_egress_rule",
         ):
             refs = _refs((r.get("expressions") or {}).get("security_group_id"))
-            if not refs or not all(x.startswith("aws_security_group.edge") for x in refs):
+            if not refs or not all(_is_ref(x, "aws_security_group.edge") for x in refs):
                 found["rules"].append(f"{r['address']}: rule on {refs or 'a group not from configuration'}")
         if r.get("type") == "aws_instance":
             ex = r.get("expressions") or {}
             prof = _refs(ex.get("iam_instance_profile"))
-            if not prof or not all(x.startswith("aws_iam_instance_profile.runtime") for x in prof):
+            if not prof or not all(_is_ref(x, "aws_iam_instance_profile.runtime") for x in prof):
                 found["attach"].append(f"{r['address']}: instance profile {prof or 'not from configuration'}")
             for key in ("security_groups", "network_interface"):
                 if key in ex:
                     found["attach"].append(f"{r['address']}: {key} configured")
             sg_refs = {x for x in _refs((r.get("expressions") or {}).get("vpc_security_group_ids")) if "." in x}
-            other = {x for x in sg_refs if not x.startswith("aws_security_group.edge")}
+            other = {x for x in sg_refs if not _is_ref(x, "aws_security_group.edge")}
             if other or not sg_refs:
                 found["attach"].append(f"{r['address']}: groups {sorted(sg_refs) or 'not from configuration'}")
     return found
@@ -497,11 +563,9 @@ def review(
         if c["type"] in ("aws_vpc_security_group_ingress_rule", "aws_vpc_security_group_egress_rule"):
             unknown = c["change"].get("after_unknown") or {}
             bad += [f"{c['address']}: {k} unknown until apply" for k in SENSITIVE_RULE_FIELDS if unknown.get(k)]
-        if c["type"] in ("aws_security_group", "aws_default_security_group"):
-            unknown = c["change"].get("after_unknown") or {}
-            bad += [
-                f"{c['address']}: inline {k} rules unknown until apply" for k in ("ingress", "egress") if unknown.get(k)
-            ]
+        # Inline ingress/egress are optional and computed: unknown on create
+        # even when not configured. Configured inline rules fail in the
+        # configuration check; known ones are checked here.
         if c["type"] == "aws_security_group" and after.get("egress"):
             bad.append(f"{c['address']}: inline egress rules")
         if c["type"] == "aws_security_group" and after.get("ingress"):
@@ -613,7 +677,7 @@ def review(
             iam += _rendered_problems(c["address"], doc, ctx)
         if c["type"] == "aws_iam_role" and isinstance(after.get("assume_role_policy"), str):
             try:
-                iam += _rendered_problems(c["address"], json.loads(after["assume_role_policy"]), ctx)
+                iam += _rendered_problems(c["address"], json.loads(after["assume_role_policy"]), ctx, trust=True)
             except ValueError:
                 iam.append(f"{c['address']}: trust policy is not JSON")
         if c["type"] == "aws_iam_role":
@@ -637,3 +701,78 @@ def review(
             attach.append(f"{c['address']}: EC2-Classic style security_groups")
     rule("the instance uses only the edge security group and the runtime instance profile", attach)
     return results, counts
+
+
+POLICY_LINE = re.compile(r"^\s*(policy|assume_role_policy|policy_document)\s*=\s*(.*?)\s*$")
+DOC_REF = re.compile(r"^data\.aws_iam_policy_document\.[A-Za-z0-9_-]+\.json$")
+
+
+def source_problems(tf_dir: Path) -> list[str]:
+    """What the plan JSON cannot show: Terraform omits dynamic blocks from the
+    configuration representation, and a function wrapped around a document
+    reference (replace(), jsonencode()) looks like the bare reference. In the
+    reviewed source every policy argument is exactly
+    data.aws_iam_policy_document.<name>.json and no block is dynamic. Valid
+    only for a plan made from this checkout (docs/OWNER_ACTIONS.md step 6)."""
+    bad = []
+    files = sorted(tf_dir.glob("*.tf"))
+    if not files:
+        return [f"no Terraform files in {tf_dir}"]
+    for f in files:
+        for n, line in enumerate(f.read_text().splitlines(), 1):
+            code = line.split("#", 1)[0]
+            if re.search(r"\bdynamic\s+\"", code):
+                bad.append(f"{f.name}:{n}: dynamic block")
+            m = POLICY_LINE.match(code)
+            if m and not DOC_REF.match(m.group(2)):
+                bad.append(f"{f.name}:{n}: {m.group(1)} is not a plain policy document reference")
+    return bad
+
+
+def review_state(
+    state: dict[str, Any], *, account_id: str, region: str, github: dict[str, str] | None
+) -> list[tuple[str, bool, str]]:
+    """After apply (terraform show -json of the state): every policy as AWS
+    received it, rendered, including those that were only known at apply
+    time. A failure here means the lab is destroyed, not repaired in place."""
+    root = (state.get("values") or {}).get("root_module") or {}
+    resources = root.get("resources") or []
+    partition = next(
+        (str((r.get("values") or {}).get("partition")) for r in resources if r.get("type") == "aws_partition"), "aws"
+    )
+    ctx = {"account_id": account_id, "region": region, "partition": partition, "github": github}
+    bad, checked = [], 0
+    if root.get("child_modules"):
+        bad.append("state has child modules")
+    for r in resources:
+        if r.get("mode") != "managed":
+            continue
+        values = r.get("values") or {}
+        docs = []
+        arg = POLICY_ARGUMENTS.get(r.get("type", ""))
+        if arg and values.get(arg):
+            docs.append((values[arg], False))
+        if r.get("type") == "aws_iam_role":
+            docs.append((values.get("assume_role_policy"), True))
+            if any(p.get("policy") for p in values.get("inline_policy") or [] if isinstance(p, dict)):
+                bad.append(f"{r['address']}: inline policy on the role")
+        for text, trust in docs:
+            try:
+                doc = json.loads(text) if isinstance(text, str) else None
+            except ValueError:
+                doc = None
+            if not isinstance(doc, dict):
+                bad.append(f"{r['address']}: policy is not JSON")
+                continue
+            checked += 1
+            bad += _rendered_problems(r["address"], doc, ctx, trust=trust)
+    if not checked:
+        bad.append("no policy found in the state")
+    return [
+        (
+            f"applied policies ({checked}): no wildcard, IAM-write, PassRole, STS or execution actions;"
+            " only approved principals",
+            not bad,
+            "; ".join(bad[:10]) if bad else "ok",
+        )
+    ]

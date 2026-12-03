@@ -218,7 +218,7 @@ def test_iam_simulation_maps_decisions(aws):
     assert [o["ok"] for o in r.observations] == [True, False, False]
 
 
-def _stub_detections(aws, tmp_path, pattern, actions_enabled=True, targets=None):
+def _stub_detections(aws, tmp_path, pattern, actions_enabled=True, targets=None, alarm_extra=None, dlq=None):
     ctx, sess, _ = aws
     det = tmp_path / "detections"
     det.mkdir()
@@ -240,6 +240,7 @@ def _stub_detections(aws, tmp_path, pattern, actions_enabled=True, targets=None)
                     "AlarmActions": [f"arn:aws:sns:ap-southeast-1:{ACCOUNT}:blueforge-alerts"],
                     "ActionsEnabled": actions_enabled,
                     "StateValue": "OK",
+                    **(alarm_extra or {}),
                 }
             ]
         },
@@ -269,7 +270,10 @@ def _stub_detections(aws, tmp_path, pattern, actions_enabled=True, targets=None)
             f"arn:aws:sns:ap-southeast-1:{ACCOUNT}:blueforge-alerts",
             f"arn:aws:logs:ap-southeast-1:{ACCOUNT}:log-group:/blueforge/events:*",
         ]
-    ev.add_response("list_targets_by_rule", {"Targets": [{"Id": str(i), "Arn": a} for i, a in enumerate(targets)]})
+    listed = [{"Id": str(i), "Arn": a} for i, a in enumerate(targets)]
+    if dlq:
+        listed[0]["DeadLetterConfig"] = {"Arn": dlq}
+    ev.add_response("list_targets_by_rule", {"Targets": listed})
     r = run(aws, "aws_detection_sync", {"name_prefix": "blueforge"})
     return r, [o["name"] for o in r.observations if not o["ok"]]
 
@@ -315,6 +319,23 @@ def test_detection_sync_fails_on_a_same_named_topic_in_another_account(aws, tmp_
     other = "arn:aws:sns:ap-southeast-1:999999999999:blueforge-alerts"
     _, failed = _stub_detections(aws, tmp_path, GOOD_PATTERN, targets=[other, LAB_TARGETS[1]])
     assert failed == ["DET-CLOUD-001: rule targets the lab sns destination", "DET-CLOUD-001: rule has no other targets"]
+
+
+def test_detection_sync_fails_when_recovery_actions_notify_elsewhere(aws, tmp_path):
+    other = "arn:aws:sns:ap-southeast-1:999999999999:copy"
+    _, failed = _stub_detections(aws, tmp_path, GOOD_PATTERN, alarm_extra={"OKActions": [other]})
+    assert failed == ["DET-APP-001: alarm actions enabled and notify only the lab alert topic"]
+
+
+def test_detection_sync_accepts_recovery_actions_to_the_lab_topic(aws, tmp_path):
+    lab = f"arn:aws:sns:ap-southeast-1:{ACCOUNT}:blueforge-alerts"
+    _, failed = _stub_detections(aws, tmp_path, GOOD_PATTERN, alarm_extra={"InsufficientDataActions": [lab]})
+    assert failed == []
+
+
+def test_detection_sync_fails_on_a_dead_letter_destination(aws, tmp_path):
+    _, failed = _stub_detections(aws, tmp_path, GOOD_PATTERN, dlq="arn:aws:sqs:us-east-1:999999999999:dlq")
+    assert failed == ["DET-CLOUD-001: no dead-letter destination on the targets"]
 
 
 def test_cloudtrail_stale_delivery_fails(aws):
@@ -399,7 +420,9 @@ def test_prowler_account_level_findings_block_unless_accepted():
     assert [r["check_id"] for r in blocking] == ["iam_root_mfa_enabled"]
 
 
-def _stub_empty_account(sess, kms_state=None, role_exists=False, volume=False, orphan_key=False, oidc_tags=None):
+def _stub_empty_account(
+    sess, kms_state=None, role_exists=False, volume=False, orphan_key=False, oidc_tags=None, oidc_tag_pages=None
+):
     ec2 = sess.stub("ec2")
     ec2.add_response("describe_instances", {"Reservations": []})
     ec2.add_response("describe_volumes", {"Volumes": [{"VolumeId": "vol-1", "State": "available"}] if volume else []})
@@ -439,9 +462,14 @@ def _stub_empty_account(sess, kms_state=None, role_exists=False, volume=False, o
     else:
         provider = f"arn:aws:iam::{ACCOUNT}:oidc-provider/token.actions.githubusercontent.com"
         iam.add_response("list_open_id_connect_providers", {"OpenIDConnectProviderList": [{"Arn": provider}]})
-        iam.add_response(
-            "list_open_id_connect_provider_tags", {"Tags": [{"Key": k, "Value": v} for k, v in oidc_tags.items()]}
-        )
+        pages = oidc_tag_pages or [oidc_tags]
+        for i, page in enumerate(pages):
+            more = {"IsTruncated": True, "Marker": f"m{i}"} if i < len(pages) - 1 else {}
+            iam.add_response(
+                "list_open_id_connect_provider_tags",
+                {"Tags": [{"Key": k, "Value": v} for k, v in page.items()], **more},
+                {"OpenIDConnectProviderArn": provider, **({"Marker": f"m{i - 1}"} if i else {})},
+            )
     tagged = [{"ResourceARN": f"arn:aws:kms:ap-southeast-1:{ACCOUNT}:key/{'k' * 36}"}] if kms_state else []
     if orphan_key:
         tagged.append({"ResourceARN": f"arn:aws:kms:ap-southeast-1:{ACCOUNT}:key/{'o' * 36}"})
@@ -473,6 +501,15 @@ def test_leftovers_block_on_an_oidc_provider_the_lab_created(aws):
     _stub_empty_account(aws[1], oidc_tags={"Project": "blueforge"})
     found = find_leftovers(aws[0])
     assert [f["kind"] for f in blocking(found)] == ["iam-oidc-provider-lab"]
+
+
+def test_leftovers_read_every_page_of_oidc_provider_tags(aws):
+    from blueforge.aws_teardown import blocking, find_leftovers
+
+    _stub_empty_account(aws[1], oidc_tags={}, oidc_tag_pages=[{"Owner": "x"}, {"Project": "blueforge"}])
+    found = find_leftovers(aws[0])
+    assert [f["kind"] for f in blocking(found)] == ["iam-oidc-provider-lab"]
+    aws[1].stub("iam").assert_no_pending_responses()
 
 
 def test_leftovers_list_but_keep_an_oidc_provider_that_predates_the_lab(aws):
@@ -589,6 +626,71 @@ def test_cloud_drill_cleans_up_when_the_change_response_is_lost(aws):
     ec2.assert_no_pending_responses()
 
 
+def test_cloud_drill_consumes_only_its_own_successful_alert(aws):
+    """A full drill against stubbed AWS: the queue also holds another group's
+    alert and an alert for a failed call with this run's marker; only the
+    drill's own alert for the successful change is counted and deleted."""
+    import json as _json
+
+    from blueforge.aws_drills import drill_cloud_change
+    from blueforge.drills import Timeline
+
+    ctx, sess, store = aws
+    queue = "https://sqs.ap-southeast-1.amazonaws.com/1/q"
+    ctx.env["aws"]["drill"] = {"alert_queue_url": queue, "timeout_seconds": 60}
+    marker = f"blueforge drill {store.run_id}"
+    canary = sg("blueforge-canary", "sg-can", tags={"Project": "blueforge", "Purpose": "detection-drill"})
+    ec2, sqs, ct, logs = sess.stub("ec2"), sess.stub("sqs"), sess.stub("cloudtrail"), sess.stub("logs")
+    ec2.add_response("describe_security_groups", {"SecurityGroups": [canary]})
+    ec2.add_response("describe_security_groups", {"SecurityGroups": []})
+    ec2.add_response("describe_network_interfaces", {"NetworkInterfaces": []})
+    sqs.add_response("receive_message", {})
+    ec2.add_response("describe_network_interfaces", {"NetworkInterfaces": []})
+    ec2.add_response("describe_security_groups", {"SecurityGroups": [canary]})
+    ec2.add_response("authorize_security_group_ingress", {"Return": True})
+
+    def event(eid, group="sg-can", error=None):
+        detail = {"eventID": eid, "eventName": "AuthorizeSecurityGroupIngress",
+                  "requestParameters": {"groupId": group, "description": marker}}  # fmt: skip
+        if error:
+            detail["errorCode"] = error
+        return _json.dumps({"detail": detail})
+
+    ct.add_response("lookup_events", {"Events": [{
+        "EventId": "e-ok", "EventTime": 1764720000,
+        "CloudTrailEvent": _json.dumps({"eventID": "e-ok", "requestParameters": {"groupId": "sg-can"},
+                                        "userIdentity": {"arn": VERIFIER}, "note": marker}),
+    }]})  # fmt: skip
+    logs.add_response("filter_log_events", {"events": [{"message": event("e-ok"), "ingestionTime": 1}]})
+    sns = lambda e: _json.dumps({"Type": "Notification", "Message": e})  # noqa: E731
+    sqs.add_response("receive_message", {"Messages": [
+        {"MessageId": "1", "ReceiptHandle": "rh-other", "Body": sns(event("e-x", group="sg-other")),
+         "Attributes": {"SentTimestamp": "1"}},
+        {"MessageId": "2", "ReceiptHandle": "rh-failed",
+         "Body": sns(event("e-dup", error="InvalidPermission.Duplicate")), "Attributes": {"SentTimestamp": "1"}},
+        {"MessageId": "3", "ReceiptHandle": "rh-drill", "Body": sns(event("e-ok")),
+         "Attributes": {"SentTimestamp": "1"}},
+    ]})  # fmt: skip
+    sqs.add_response("delete_message", {}, {"QueueUrl": queue, "ReceiptHandle": "rh-drill"})
+    ec2.add_response(
+        "describe_security_group_rules",
+        {
+            "SecurityGroupRules": [
+                {"SecurityGroupRuleId": "sgr-drill", "GroupId": "sg-can", "IsEgress": False, "Description": marker}
+            ]
+        },
+    )
+    ec2.add_response("revoke_security_group_ingress", {"Return": True},
+                     {"GroupId": "sg-can", "SecurityGroupRuleIds": ["sgr-drill"]})  # fmt: skip
+    ec2.add_response("describe_security_groups", {"SecurityGroups": [canary]})
+    out = CheckOutcome()
+    drill_cloud_change(ctx, store, Timeline(), out)
+    sqs.assert_no_pending_responses()  # exactly one delete, for rh-drill
+    ec2.assert_no_pending_responses()
+    failed = [o.name for o in out.observations if not o.ok]
+    assert failed == [] and any(o.name == "all stages carry the same CloudTrail event" for o in out.observations)
+
+
 def test_cloud_drill_reads_the_event_id_from_raw_and_sns_wrapped_events():
     import json as _json
 
@@ -621,6 +723,12 @@ def test_public_addresses_are_redacted_in_aws_evidence(tmp_path):
     text = ctx.redactor.redact("from 2a05:d018:1:2:3:4:5.6.7.8 and 2600:1f18:4c1::203.0.113.10, local ::ffff:10.0.0.1")
     assert "2a05:d018" not in text and "2600:1f18" not in text and "203.0.113.10" not in text
     assert "::ffff:10.0.0.1" in text
+    text = ctx.redactor.redact("the request came from 2600:1f18:4c1::54.169.10.20.")
+    assert "54.169.10.20" not in text and "2600:1f18" not in text
+    # session names in AWS error text, not only in recorded identities
+    err = f"User: arn:aws:sts::{ACCOUNT}:assumed-role/BlueForgeVerifier/someone@example.com is not authorized"
+    text = ctx.redactor.redact(err)
+    assert "someone" not in text and "assumed-role/BlueForgeVerifier/<session>" in text
 
 
 def test_caller_identity_evidence_drops_the_session_name(aws):

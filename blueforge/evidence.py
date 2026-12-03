@@ -173,7 +173,13 @@ def verify_run(runs_dir: Path, run_id: str) -> list[str]:
         if not drill_path.is_file():
             problems.append("drill run without drill.json")
         else:
-            drill = json.loads(drill_path.read_text())
+            try:
+                drill = json.loads(drill_path.read_text())
+            except ValueError:
+                drill = None
+            if not isinstance(drill, dict):
+                problems.append("drill.json is not a JSON object")
+                drill = {}
             first = (results.get("results") or [{}])[0]
             scenario = str(run.get("scenario") or "")
             if drill.get("status") != first.get("status"):

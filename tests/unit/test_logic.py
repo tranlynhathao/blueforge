@@ -32,14 +32,26 @@ FIX = REPO / "tests" / "fixtures"
         ('{"SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"}', "aws_secret_access_key"),
         ('{"SessionToken": "' + "IQoJb3JpZ2luX2VjE" + "A" * 120 + '"}', "aws_session_token"),
         ("aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "aws_secret_access_key"),
+        # JSON encoded inside a log message string, and single-quoted (Python repr)
+        ('{"msg": "{\\"SecretAccessKey\\": \\"wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\\"}"}',
+         "aws_secret_access_key"),
+        ("{'SecretAccessKey': 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'}", "aws_secret_access_key"),
+        ("{'SessionToken': '" + "IQoJb3JpZ2luX2VjE" + "A" * 120 + "'}", "aws_session_token"),
     ],
-)
+)  # fmt: skip
 def test_redactor_patterns(text, label):
     r = Redactor()
     assert label in r.contains_secret(text)
     out = r.redact(text)
     assert f"[REDACTED:{label}]" in out or "[REDACTED:" in out
     assert not r.contains_secret(out)
+
+
+def test_redactor_leaves_a_checksum_field_alone():
+    # a 44-character base64 digest in a field whose name ends like the key name
+    text = '{"hash_of_secret_access_key": "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="}'
+    r = Redactor()
+    assert r.contains_secret(text) == [] and r.redact(text) == text
 
 
 def test_redactor_known_values_take_priority():

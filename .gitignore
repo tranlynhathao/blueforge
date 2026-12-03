@@ -40,6 +40,8 @@ environments/aws.yaml
 tfplan
 tfplan.json
 *.tfplan.json
+# terraform show -json of the state, for plan-review --state
+*.state.json
 
 # Personal preparation notes (CV, interview); never pushed
 owner-notes/

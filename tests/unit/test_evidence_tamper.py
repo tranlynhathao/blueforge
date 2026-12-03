@@ -85,3 +85,10 @@ def test_drill_filed_under_another_scenario_is_detected(copy):
     edit_json(copy / "evidence/runs" / DRILL / "drill.json", lambda d: d.update(scenario="waf"))
     edit_json(copy / "evidence/index.json", move)
     assert any("drill scenario disagrees" in p for p in verify_published(copy))
+
+
+@pytest.mark.parametrize("content", ['{"status": "PA', "[1, 2]"])
+def test_malformed_drill_record_is_reported_not_fatal(copy, content):
+    (copy / "evidence/runs" / DRILL / "drill.json").write_text(content)
+    problems = verify_published(copy)
+    assert any("drill.json is not a JSON object" in p for p in problems)

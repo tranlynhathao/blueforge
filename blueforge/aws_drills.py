@@ -55,6 +55,18 @@ def _event_id(text: str) -> str | None:
         return None
 
 
+def _error_code(text: str) -> str | None:
+    """errorCode of the CloudTrail call inside an EventBridge event, raw or
+    wrapped in an SNS envelope; unparseable text counts as an error."""
+    try:
+        body = json.loads(text)
+        if isinstance(body, dict) and isinstance(body.get("Message"), str):
+            body = json.loads(body["Message"])
+        return (body.get("detail") or {}).get("errorCode")
+    except (ValueError, AttributeError):
+        return "unparseable"
+
+
 def _in_cidrs(ip: str | None, cidrs: list[str]) -> bool | None:
     try:
         return any(ipaddress.ip_address(ip) in ipaddress.ip_network(c, strict=False) for c in cidrs)
@@ -167,6 +179,7 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
                     body = json.loads(e["message"])
                     if (
                         body.get("detail", {}).get("eventName") == "AuthorizeSecurityGroupIngress"
+                        and not body.get("detail", {}).get("errorCode")
                         and marker in e["message"]
                     ):
                         seen["eventbridge"] = {
@@ -185,7 +198,14 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
                     QueueUrl=queue_url, MaxNumberOfMessages=10, WaitTimeSeconds=5, AttributeNames=["SentTimestamp"]
                 ).get("Messages", []):
                     text = m["Body"]
-                    if gid in text and "AuthorizeSecurityGroupIngress" in text and marker in text:
+                    # a failed call with this marker (a retried request) is
+                    # not the change: neither counted nor consumed
+                    if (
+                        gid in text
+                        and "AuthorizeSecurityGroupIngress" in text
+                        and marker in text
+                        and not _error_code(text)
+                    ):
                         seen["notification"] = {
                             "event_id": _event_id(text),
                             "sns_sent_at": int(m["Attributes"]["SentTimestamp"]) / 1000,

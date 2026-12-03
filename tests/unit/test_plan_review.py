@@ -5,14 +5,17 @@ import json
 
 import pytest
 
-from blueforge.plan_review import review
+from blueforge.plan_review import review, review_state, source_problems
 
 ACCOUNT, REGION, CIDR = "111122223333", "ap-southeast-1", "203.0.113.10/32"
 TAGS = {"Project": "blueforge"}
 
 
-def rc(address, typ, after, actions=("create",)):
-    return {"address": address, "mode": "managed", "type": typ, "change": {"actions": list(actions), "after": after}}
+def rc(address, typ, after, actions=("create",), unknown=None):
+    change = {"actions": list(actions), "after": after}
+    if unknown:
+        change["after_unknown"] = unknown
+    return {"address": address, "mode": "managed", "type": typ, "change": change}
 
 
 def doc(address, actions, principals=False):
@@ -124,6 +127,10 @@ GOOD = {
             {"address": "aws_kms_key.lab", "mode": "managed", "type": "aws_kms_key",
              "expressions": {"policy": {"references": ["data.aws_iam_policy_document.kms.json",
                                                        "data.aws_iam_policy_document.kms"]}}},
+            {"address": "aws_security_group.edge", "mode": "managed", "type": "aws_security_group",
+             "expressions": {"name": {"constant_value": "blueforge-edge"}}},
+            {"address": "aws_security_group.canary", "mode": "managed", "type": "aws_security_group",
+             "expressions": {"name": {"constant_value": "blueforge-canary"}}},
         ]},
     },
     "resource_changes": [
@@ -137,6 +144,12 @@ GOOD = {
            {"ip_protocol": "tcp", "from_port": 443, "to_port": 443, "cidr_ipv4": "0.0.0.0/0", "tags_all": TAGS}),
         rc("aws_iam_role_policy_attachment.runtime_ssm", "aws_iam_role_policy_attachment",
            {"policy_arn": "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"}),
+        # ingress/egress are optional and computed in the provider schema:
+        # unknown on create although no inline rule is configured
+        rc("aws_security_group.edge", "aws_security_group", {"tags_all": TAGS, "region": REGION},
+           unknown={"ingress": True, "egress": True}),
+        rc("aws_security_group.canary", "aws_security_group", {"tags_all": TAGS, "region": REGION},
+           unknown={"ingress": True, "egress": True}),
     ],
 }  # fmt: skip
 
@@ -540,12 +553,11 @@ def test_ingress_rule_on_another_group_fails():
     assert failed(p) == [INGRESS_RULE]
 
 
-def test_inline_group_rules_unknown_until_apply_fail():
+def test_configured_inline_group_rules_fail():
+    # unknown inline rules pass only while none are configured (GOOD); a
+    # configured inline rule fails whether or not its value is known
     def change(p):
-        p["resource_changes"].append(
-            rc("aws_security_group.edge", "aws_security_group", {"tags_all": TAGS, "region": REGION})
-        )
-        p["resource_changes"][-1]["change"]["after_unknown"] = {"ingress": True}
+        _config(p, "aws_security_group.canary")["expressions"]["ingress"] = [{"from_port": {"references": ["var.x"]}}]
 
     assert failed(mutate(change)) == [INGRESS_RULE]
 
@@ -579,3 +591,144 @@ def test_stale_rendering_of_a_document_read_at_apply_is_not_trusted():
         ]
 
     assert failed(mutate(change)) == [IAM_RULE]
+
+
+# --- review 4: exact references, resource scope, trust, source conditions ----
+
+
+@pytest.mark.parametrize(
+    "address,key,ref,rule",
+    [
+        ("aws_instance.workload", "iam_instance_profile", "aws_iam_instance_profile.runtime_admin", ATTACH_RULE),
+        ("aws_iam_instance_profile.runtime", "role", "aws_iam_role.runtime2", IAM_RULE),
+        ("aws_vpc_security_group_ingress_rule.https", "security_group_id", "aws_security_group.edge_open",
+         INGRESS_RULE),
+        ("aws_instance.workload", "vpc_security_group_ids", "aws_security_group.edge2", ATTACH_RULE),
+    ],
+)  # fmt: skip
+def test_a_resource_whose_name_only_starts_like_the_approved_one_fails(address, key, ref, rule):
+    p = mutate(lambda p: _config(p, address)["expressions"].update({key: {"references": [f"{ref}.id", ref]}}))
+    assert failed(p) == [rule]
+
+
+def test_bucket_inline_policy_not_from_a_policy_document_fails():
+    def change(p):
+        p["configuration"]["root_module"]["resources"].append(
+            {"address": "aws_s3_bucket.trail", "mode": "managed", "type": "aws_s3_bucket",
+             "expressions": {"policy": {"constant_value": '{"Statement": []}'}}}
+        )  # fmt: skip
+
+    assert failed(mutate(change)) == [IAM_RULE]
+
+
+def test_bucket_inline_policy_with_a_foreign_principal_fails():
+    foreign = {"Statement": [{"Effect": "Allow", "Action": "s3:GetObject", "Resource": "*",
+                              "Principal": {"AWS": "arn:aws:iam::999999999999:root"}}]}  # fmt: skip
+    p = mutate(lambda p: p["resource_changes"].append(
+        rc("aws_s3_bucket.trail", "aws_s3_bucket", {"policy": json.dumps(foreign), "tags_all": TAGS})))  # fmt: skip
+    assert failed(p) == [IAM_RULE]
+
+
+@pytest.mark.parametrize(
+    "principal",
+    [{"Service": "cloudtrail.amazonaws.com"}, {"AWS": ROOT}, {"Service": "lambda.amazonaws.com"}],
+)
+def test_role_trust_allows_only_ec2_or_the_github_identity(principal):
+    # cloudtrail and the account root are fine in a key policy, not in a trust
+    def change(p):
+        _, d = _prior_doc(p, "data.aws_iam_policy_document.verifier_assume")
+        d["Statement"].append({"Effect": "Allow", "Action": "sts:AssumeRole", "Principal": principal})
+        _set_prior_doc(p, "data.aws_iam_policy_document.verifier_assume", d)
+
+    assert failed(mutate(change)) == [IAM_RULE]
+
+
+@pytest.mark.parametrize(
+    "resource,ok",
+    [
+        ("arn:aws:s3:::*", False),  # every bucket
+        ("arn:aws:s3:::blueforge*", False),  # also matches blueforgeX-other
+        ("arn:aws:s3:::someone-else/*", False),
+        ("arn:aws:logs:*:*:log-group:/blueforge/app:*", False),
+        ("arn:aws:kms:ap-southeast-1:999999999999:key/x", False),  # another account
+        ("arn:aws:s3:::blueforge-*", True),  # the verifier's real grant
+        ("arn:aws:s3:::blueforge-ansible-x/*", True),
+        (f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/blueforge/app:*", True),
+    ],
+)
+def test_identity_policy_resources_stay_in_the_lab(resource, ok):
+    def change(p):
+        st = _config(p, "data.aws_iam_policy_document.verifier")["expressions"]["statement"][0]
+        st["actions"]["constant_value"] = ["s3:GetObject"]
+        st["resources"] = {"constant_value": [resource]}
+
+    assert failed(mutate(change)) == ([] if ok else [IAM_RULE])
+
+
+@pytest.mark.parametrize(
+    "condition,ok",
+    [
+        ({"StringEquals": {"aws:SourceAccount": "999999999999"}}, False),
+        ({"ArnLike": {"aws:SourceArn": "arn:aws:cloudwatch:ap-southeast-1:999999999999:alarm:*"}}, False),
+        ({"ArnLike": {"aws:SourceArn": "arn:aws:cloudwatch:*:*:alarm:*"}}, False),
+        ({"StringEquals": {"aws:SourceAccount": ACCOUNT}}, True),
+        ({"ArnLike": {"aws:SourceArn": f"arn:aws:cloudwatch:{REGION}:{ACCOUNT}:alarm:blueforge-x"}}, True),
+    ],
+)
+def test_service_grants_act_only_for_this_account(condition, ok):
+    def change(p):
+        _, d = _prior_doc(p, "data.aws_iam_policy_document.kms")
+        grant = {"Effect": "Allow", "Action": "kms:GenerateDataKey*", "Resource": "*"}
+        d["Statement"].append(grant | {"Principal": {"Service": "cloudwatch.amazonaws.com"}, "Condition": condition})
+        _set_prior_doc(p, "data.aws_iam_policy_document.kms", d)
+
+    assert failed(mutate(change)) == ([] if ok else [IAM_RULE])
+
+
+def test_terraform_source_check(tmp_path):
+    from pathlib import Path
+
+    real = Path(__file__).parents[2] / "infra/terraform"
+    assert source_problems(real) == []
+    (tmp_path / "a.tf").write_text(
+        'resource "aws_sns_topic_policy" "x" {\n'
+        '  policy = replace(data.aws_iam_policy_document.alerts.json, "a", "b")\n'
+        "}\n"
+        'data "aws_iam_policy_document" "y" {\n'
+        '  dynamic "statement" {\n'
+        "    for_each = var.extra\n"
+        "  }\n"
+        "}\n"
+        'resource "aws_iam_role" "r" {\n'
+        "  assume_role_policy = data.aws_iam_policy_document.y.json # comment\n"
+        "}\n"
+    )
+    assert [x.split(": ", 1)[0] for x in source_problems(tmp_path)] == ["a.tf:2", "a.tf:5"]
+
+
+def _state(*resources):
+    return {"values": {"root_module": {"resources": list(resources)}}}
+
+
+def _res(address, typ, values):
+    return {"address": address, "mode": "managed", "type": typ, "values": values}
+
+
+def test_applied_policies_are_checked_as_aws_received_them():
+    good = _state(
+        _res("aws_kms_key.lab", "aws_kms_key", {"policy": json.dumps(KMS_RENDERED)}),
+        _res("aws_iam_role.verifier", "aws_iam_role", {"assume_role_policy": json.dumps(TRUST_RENDERED)}),
+    )
+    run = lambda s: review_state(s, account_id=ACCOUNT, region=REGION, github=GITHUB)  # noqa: E731
+    assert [ok for _, ok, _ in run(good)] == [True]
+
+    foreign = copy.deepcopy(good)
+    bucket = {"Statement": [{"Effect": "Allow", "Action": "s3:GetObject", "Resource": "*",
+                             "Principal": {"AWS": "arn:aws:iam::999999999999:root"}}]}  # fmt: skip
+    foreign["values"]["root_module"]["resources"].append(
+        _res("aws_s3_bucket_policy.trail", "aws_s3_bucket_policy", {"policy": json.dumps(bucket)})
+    )
+    ((_, ok, detail),) = run(foreign)
+    assert not ok and "999999999999" in detail
+
+    assert [ok for _, ok, _ in run(_state())] == [False]  # nothing to check is not a pass

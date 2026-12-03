@@ -93,7 +93,15 @@ def find_leftovers(ctx) -> list[dict[str, Any]]:
         pass
     for prov in iam.list_open_id_connect_providers().get("OpenIDConnectProviderList", []):
         if prov["Arn"].endswith("/token.actions.githubusercontent.com"):
-            tags = iam.list_open_id_connect_provider_tags(OpenIDConnectProviderArn=prov["Arn"]).get("Tags", [])
+            tags, marker = [], None
+            while True:  # tags are paged: the Project tag may be on a later page
+                page = iam.list_open_id_connect_provider_tags(
+                    OpenIDConnectProviderArn=prov["Arn"], **({"Marker": marker} if marker else {})
+                )
+                tags += page.get("Tags", [])
+                marker = page.get("Marker") if page.get("IsTruncated") else None
+                if not marker:
+                    break
             if {t["Key"]: t["Value"] for t in tags}.get("Project") == PREFIX:
                 # created by this lab (default_tags): destroy should have removed it
                 add("iam-oidc-provider-lab", "token.actions.githubusercontent.com", False, "carries Project=blueforge")

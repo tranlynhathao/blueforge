@@ -9,6 +9,7 @@
     blueforge publish --run-id <id> --label .. promote a clean, verified run to evidence/
     blueforge check-evidence                   re-verify every committed evidence run
     blueforge plan-review --plan F -e aws      check `terraform show -json` output against the approved inventory
+    blueforge plan-review --state F -e aws     after apply: check every policy as applied
     blueforge aws-leftovers -e aws             after terraform destroy: list BlueForge resources still present
     blueforge site [--out DIR]                 build the static evidence website (fails on invalid evidence)
 
@@ -139,22 +140,33 @@ def cmd_site(args) -> int:
 
 
 def cmd_plan_review(args) -> int:
-    from .plan_review import review
+    from .plan_review import review, review_state, source_problems
 
     ctx = load_environment(args.environment, REPO_ROOT)
     cfg = ctx.env.get("aws") or {}
-    plan = json.loads(args.plan.read_text())
-    results, counts = review(
-        plan,
-        account_id=str(cfg.get("account_id")),
-        region=cfg.get("region", "ap-southeast-1"),
-        cidrs=list(cfg.get("allowed_https_cidrs") or []),
-        allow_update=args.allow_update,
-        github=json.loads((REPO_ROOT / "infra/terraform/github-oidc.json").read_text()),
-    )
+    github = json.loads((REPO_ROOT / "infra/terraform/github-oidc.json").read_text())
+    account_id, region = str(cfg.get("account_id")), cfg.get("region", "ap-southeast-1")
+    counts = None
+    if args.state:
+        results = review_state(json.loads(args.state.read_text()), account_id=account_id, region=region, github=github)
+    else:
+        results, counts = review(
+            json.loads(args.plan.read_text()),
+            account_id=account_id,
+            region=region,
+            cidrs=list(cfg.get("allowed_https_cidrs") or []),
+            allow_update=args.allow_update,
+            github=github,
+        )
+        src = source_problems(REPO_ROOT / "infra/terraform")
+        results.append(
+            ("Terraform source: policies are plain document references, no dynamic blocks", not src,
+             "; ".join(src[:10]) or "ok")
+        )  # fmt: skip
     for name, ok, detail in results:
         print(ctx.redactor.redact(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}"))
-    print(f"planned actions: {counts}")
+    if counts is not None:
+        print(f"planned actions: {counts}")
     return ExitCode.OK if all(ok for _, ok, _ in results) else ExitCode.CONTROL_FAILED
 
 
@@ -209,7 +221,9 @@ def build_parser() -> argparse.ArgumentParser:
         fn=cmd_check_evidence
     )
     pr = sub.add_parser("plan-review", help="review terraform show -json output against the approved deployment")
-    pr.add_argument("--plan", type=Path, required=True)
+    what = pr.add_mutually_exclusive_group(required=True)
+    what.add_argument("--plan", type=Path, help="terraform show -json PLANFILE, before apply")
+    what.add_argument("--state", type=Path, help="terraform show -json, right after apply")
     pr.add_argument("--environment", "-e", default="aws")
     pr.add_argument("--allow-update", action="store_true", help="permit in-place updates (not deletes)")
     pr.set_defaults(fn=cmd_plan_review)
