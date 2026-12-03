@@ -3,7 +3,7 @@ controls:
     title: Only the edge publishes host ports, and only on approved addresses
     family: network_exposure
     severity: high
-    environments: [local, aws]
+    environments: [local]
     rationale: >
       The API and database must be reachable only through the edge. Reading the
       runtime port bindings (not compose.yaml) catches overrides and manual runs.

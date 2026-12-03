@@ -1,0 +1,187 @@
+# Controls that need the deployed AWS lab. Each check records how its verdict
+# was reached: observed (live Describe/Get), executed (an attempted action or a
+# real request) or simulated (IAM policy simulation).
+controls:
+  - id: IAM-201
+    title: The runner uses temporary credentials in the lab account, never root
+    family: iam
+    severity: high
+    environments: [aws]
+    rationale: Long-lived keys and root credentials are the most common cause of cloud account compromise.
+    references: ["CIS AWS Foundations: avoid the root user; use temporary credentials"]
+    check:
+      type: aws_identity
+      params: {}
+
+  - id: IAM-202
+    title: Runtime and verifier roles allow what they need and deny representative escalations (policy simulation)
+    family: iam
+    severity: high
+    environments: [aws]
+    rationale: >
+      Least privilege is a property of the policies AWS actually evaluates. Simulation
+      checks the deployed policies without attempting anything; IAM-203 adds real
+      attempted calls.
+    references: ["docs/ARCHITECTURE.md", "infra/terraform/iam.tf"]
+    check:
+      type: aws_iam_simulation
+      params:
+        role: blueforge-runtime
+        allow:
+          - {action: "logs:PutLogEvents", resource: "arn:aws:logs:{region}:{account}:log-group:/blueforge/api:log-stream:x"}
+          - {action: "ssm:UpdateInstanceInformation"}
+          - {action: "ssmmessages:OpenControlChannel"}
+        deny:
+          - {action: "logs:PutLogEvents", resource: "arn:aws:logs:{region}:{account}:log-group:/other/app:log-stream:x"}
+          - {action: "logs:DeleteLogGroup", resource: "arn:aws:logs:{region}:{account}:log-group:/blueforge/api"}
+          - {action: "ec2:AuthorizeSecurityGroupIngress"}
+          - {action: "iam:CreateUser"}
+          - {action: "iam:PassRole"}
+          - {action: "cloudtrail:StopLogging"}
+          - {action: "kms:ScheduleKeyDeletion"}
+          - {action: "s3:GetObject", resource: "arn:aws:s3:::some-other-bucket/x"}
+
+  - id: IAM-204
+    title: The CI verifier role is read-only (policy simulation)
+    family: iam
+    severity: high
+    environments: [aws]
+    rationale: The GitHub OIDC role verifies the lab; it must not be able to change it.
+    references: ["infra/terraform/iam.tf"]
+    check:
+      type: aws_iam_simulation
+      params:
+        role: blueforge-verifier
+        allow:
+          - {action: "ec2:DescribeSecurityGroups"}
+          - {action: "cloudtrail:GetTrailStatus"}
+          - {action: "ssm:DescribeInstanceInformation"}
+        deny:
+          - {action: "ec2:AuthorizeSecurityGroupIngress"}
+          - {action: "ec2:TerminateInstances"}
+          - {action: "iam:AttachRolePolicy"}
+          - {action: "iam:CreateAccessKey"}
+          - {action: "cloudtrail:StopLogging"}
+          - {action: "logs:DeleteLogGroup", resource: "arn:aws:logs:{region}:{account}:log-group:/blueforge/api"}
+          - {action: "ssm:SendCommand"}
+          - {action: "kms:Decrypt", resource: "arn:aws:kms:{region}:{account}:key/00000000-0000-0000-0000-000000000000"}
+
+  - id: IAM-203
+    title: Attempted state-changing calls by the CI verifier role are denied (EC2 DryRun)
+    family: iam
+    severity: high
+    environments: [aws]
+    rationale: >
+      Executed evidence that complements simulation. DryRun calls are evaluated by EC2 but
+      never change anything, so the check is safe even if the role were over-privileged.
+      Runs only as the verifier role (GitHub Actions OIDC); elsewhere NOT_TESTED.
+    references: ["EC2 API DryRun parameter"]
+    check:
+      type: aws_dry_run_denial
+      params:
+        as_role: blueforge-verifier
+        canary_group: blueforge-canary
+        actions: [authorize_canary_ingress, run_instances, create_security_group]
+
+  - id: NET-101
+    title: Security groups expose only HTTPS to approved ranges; canary and default groups are empty
+    family: network_exposure
+    severity: critical
+    environments: [aws]
+    rationale: The security group is the Internet boundary of the lab.
+    references: ["CIS AWS Foundations: no security group allows ingress from 0.0.0.0/0 to admin ports"]
+    check:
+      type: aws_security_groups
+      params: {edge_group: blueforge-edge, canary_group: blueforge-canary, https_port: 443}
+
+  - id: NET-111
+    title: On the EC2 host only the edge publishes a port, 443 on all interfaces (the security group limits who reaches it)
+    family: network_exposure
+    severity: high
+    environments: [aws]
+    rationale: Same intent as NET-001 with the AWS port mapping; inspected on the host through SSM Run Command.
+    references: ["compose.aws.yaml"]
+    check:
+      type: docker_published_ports
+      params:
+        allowed: {edge: [443]}
+        bind_addresses: ["0.0.0.0", "::"]
+
+  - id: NET-103
+    title: From an approved client, only TCP 443 answers on the instance's public address
+    family: network_exposure
+    severity: critical
+    environments: [aws]
+    rationale: Configuration is intent; a scan of the public address is the effect.
+    references: ["docs/ARCHITECTURE.md TB1"]
+    check:
+      type: external_port_scan
+      params:
+        ports: [22, 80, 443, 3389, 5432, 8080, 8443, 9090]
+        expect_open: [443]
+
+  - id: HST-101
+    title: Workload instance is x86-64, IMDSv2-only, keyless, encrypted, edge group only
+    family: host_hardening
+    severity: high
+    environments: [aws]
+    rationale: Instance-level settings that the host baseline cannot set from inside.
+    references: ["CIS AWS Foundations: EC2 IMDSv2; EBS encryption"]
+    check:
+      type: aws_instance_config
+      params: {name_tag: blueforge-workload, edge_group: blueforge-edge}
+
+  - id: SSM-001
+    title: The instance is managed by Systems Manager (no SSH needed)
+    family: iam
+    severity: medium
+    environments: [aws]
+    rationale: Administration without inbound ports, with sessions logged in CloudTrail.
+    references: ["AWS Systems Manager Session Manager"]
+    check:
+      type: aws_ssm_managed
+      params: {name_tag: blueforge-workload}
+
+  - id: LOG-101
+    title: CloudTrail is logging, validated, encrypted and delivering
+    family: logging
+    severity: high
+    environments: [aws]
+    rationale: DET-CLOUD-001 and every investigation depend on the trail.
+    references: ["CIS AWS Foundations: CloudTrail log file validation; encryption with KMS"]
+    check:
+      type: aws_cloudtrail
+      params: {trail: blueforge, max_delivery_age_minutes: 60}
+
+  - id: LOG-102
+    title: A request through the edge reaches CloudWatch Logs with its request ID
+    family: logging
+    severity: medium
+    environments: [aws]
+    rationale: Off-host log delivery is what makes logs usable after a host compromise.
+    references: ["docs/WORKLOAD_CONTRACT.md request ID"]
+    check:
+      type: aws_log_delivery
+      params: {path: /api/v1/accounts/acc_alice01, actor: alice, groups: [/blueforge/edge, /blueforge/api], timeout_seconds: 180}
+
+  - id: DET-101
+    title: Deployed CloudWatch and EventBridge detections match detections/
+    family: detection
+    severity: medium
+    environments: [aws]
+    rationale: A rule changed in the console but not in code is undetected drift in detection.
+    references: ["detections/"]
+    check:
+      type: aws_detection_sync
+      params: {name_prefix: blueforge}
+
+  - id: DRF-101
+    title: The deployed lab matches Terraform (no drift)
+    family: drift
+    severity: medium
+    environments: [aws]
+    rationale: Manual changes bypass review; drill C must leave no drift behind.
+    references: ["infra/terraform"]
+    check:
+      type: terraform_drift
+      params: {}

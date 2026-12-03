@@ -1,0 +1,326 @@
+"""AWS check logic against stubbed AWS responses (botocore Stubber).
+
+These tests prove how the checks decide; they are not cloud evidence. A cloud
+PASS exists only in a run recorded against the real lab account."""
+
+import datetime as dt
+import json
+from pathlib import Path
+
+import boto3
+import pytest
+from botocore.stub import ANY, Stubber
+
+from blueforge.context import RunContext
+from blueforge.evidence import EvidenceStore, new_run_id
+from blueforge.model import CheckOutcome, Status
+from blueforge.redact import Redactor
+from blueforge.runner import execute_control
+from blueforge.spec import Control
+
+ACCOUNT = "111122223333"
+VERIFIER = f"arn:aws:sts::{ACCOUNT}:assumed-role/blueforge-verifier/gha"
+
+
+class FakeSession:
+    def __init__(self):
+        self.clients = {}
+        self.stubs = {}
+
+    def client(self, name):
+        if name not in self.clients:
+            c = boto3.client(name, region_name="ap-southeast-1", aws_access_key_id="x", aws_secret_access_key="x")
+            st = Stubber(c)
+            st.activate()
+            self.clients[name], self.stubs[name] = c, st
+        return self.clients[name]
+
+    def stub(self, name):
+        self.client(name)
+        return self.stubs[name]
+
+
+@pytest.fixture
+def aws(tmp_path: Path):
+    env = {
+        "kind": "aws",
+        "aws": {"account_id": ACCOUNT, "region": "ap-southeast-1", "allowed_https_cidrs": ["203.0.113.10/32"]},
+    }
+    ctx = RunContext(env_name="aws", env=env, repo_root=tmp_path, redactor=Redactor())
+    sess = FakeSession()
+    ctx._aws_session = sess
+    ctx._aws_identity = {"Account": ACCOUNT, "Arn": VERIFIER, "UserId": "x"}
+    store = EvidenceStore(tmp_path / "runs", new_run_id("test"), Redactor())
+    store.create()
+    return ctx, sess, store
+
+
+def run(aws, check_type, params, cid="AWS-999"):
+    ctx, _, store = aws
+    return execute_control(ctx, Control(cid, "t", "iam", "high", ("aws",), "r", check_type, params), store)
+
+
+def sg(name, gid, ingress=(), egress=(), tags=None, vpc="vpc-1"):
+    return {
+        "GroupName": name,
+        "GroupId": gid,
+        "VpcId": vpc,
+        "Description": "d",
+        "OwnerId": ACCOUNT,
+        "IpPermissions": list(ingress),
+        "IpPermissionsEgress": list(egress),
+        "Tags": [{"Key": k, "Value": v} for k, v in (tags or {"Project": "blueforge"}).items()],
+    }
+
+
+def https(cidr):
+    return {"IpProtocol": "tcp", "FromPort": 443, "ToPort": 443, "IpRanges": [{"CidrIp": cidr}]}
+
+
+def stub_groups(sess, edge_ingress, canary_ingress=(), canary_enis=(), default_rules=()):
+    ec2 = sess.stub("ec2")
+    ec2.add_response(
+        "describe_security_groups",
+        {
+            "SecurityGroups": [
+                sg("blueforge-edge", "sg-edge", edge_ingress),
+                sg("blueforge-canary", "sg-can", canary_ingress),
+            ]
+        },
+    )
+    ec2.add_response("describe_security_groups", {"SecurityGroups": [sg("default", "sg-def", default_rules, tags={})]})
+    ec2.add_response(
+        "describe_network_interfaces", {"NetworkInterfaces": [{"NetworkInterfaceId": e} for e in canary_enis]}
+    )
+
+
+PARAMS = {"edge_group": "blueforge-edge", "canary_group": "blueforge-canary", "https_port": 443}
+
+
+def test_security_groups_pass_with_https_from_approved_cidr_only(aws):
+    stub_groups(aws[1], [https("203.0.113.10/32")])
+    assert run(aws, "aws_security_groups", PARAMS).status == Status.PASS
+
+
+@pytest.mark.parametrize(
+    "edge, canary, enis",
+    [
+        ([https("0.0.0.0/0")], [], []),  # Internet-wide HTTPS
+        (
+            [
+                https("203.0.113.10/32"),
+                {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22, "IpRanges": [{"CidrIp": "203.0.113.10/32"}]},
+            ],
+            [],
+            [],
+        ),
+        ([https("203.0.113.10/32")], [https("192.0.2.0/32")], []),  # canary left with a rule
+        ([https("203.0.113.10/32")], [], ["eni-1"]),  # canary attached
+    ],
+)
+def test_security_groups_fail_on_exposure(aws, edge, canary, enis):
+    stub_groups(aws[1], edge, canary, enis)
+    assert run(aws, "aws_security_groups", PARAMS).status == Status.FAIL
+
+
+def test_dry_run_denial(aws):
+    from botocore.exceptions import ClientError  # noqa: F401
+
+    ctx, sess, _ = aws
+    ec2 = sess.stub("ec2")
+    ec2.add_response("describe_security_groups", {"SecurityGroups": [sg("blueforge-canary", "sg-can")]})
+    ec2.add_response("describe_security_groups", {"SecurityGroups": []})
+    ec2.add_client_error(
+        "authorize_security_group_ingress", service_error_code="UnauthorizedOperation", http_status_code=403
+    )
+    ec2.add_client_error("run_instances", service_error_code="DryRunOperation", http_status_code=412)
+    r = run(
+        aws,
+        "aws_dry_run_denial",
+        {
+            "as_role": "blueforge-verifier",
+            "canary_group": "blueforge-canary",
+            "actions": ["authorize_canary_ingress", "run_instances"],
+        },
+    )
+    assert r.status == Status.FAIL  # run_instances would have been allowed
+    assert [o["ok"] for o in r.observations] == [True, False]
+
+
+def test_dry_run_denial_not_tested_for_other_roles(aws):
+    ctx = aws[0]
+    ctx._aws_identity = {"Account": ACCOUNT, "Arn": f"arn:aws:sts::{ACCOUNT}:assumed-role/Admin/me"}
+    r = run(
+        aws,
+        "aws_dry_run_denial",
+        {"as_role": "blueforge-verifier", "canary_group": "blueforge-canary", "actions": ["run_instances"]},
+    )
+    assert r.status == Status.NOT_TESTED
+
+
+def test_identity_fails_for_root_and_iam_users(aws):
+    ctx = aws[0]
+    ctx._aws_identity = {"Account": ACCOUNT, "Arn": f"arn:aws:iam::{ACCOUNT}:root"}
+    assert run(aws, "aws_identity", {}).status == Status.FAIL
+    ctx._aws_identity = {"Account": ACCOUNT, "Arn": f"arn:aws:iam::{ACCOUNT}:user/deployer"}
+    assert run(aws, "aws_identity", {}).status == Status.FAIL
+    ctx._aws_identity = {"Account": ACCOUNT, "Arn": VERIFIER}
+    assert run(aws, "aws_identity", {"expect_role": "blueforge-verifier"}).status == Status.PASS
+
+
+def test_session_refuses_a_different_account(tmp_path, monkeypatch):
+    from blueforge.checks import aws as awsmod
+
+    class S:
+        def __init__(self, **kw):
+            pass
+
+        def client(self, name):
+            c = boto3.client("sts", region_name="ap-southeast-1", aws_access_key_id="x", aws_secret_access_key="x")
+            st = Stubber(c)
+            st.add_response(
+                "get_caller_identity",
+                {"Account": "999999999999", "Arn": "arn:aws:sts::999999999999:assumed-role/x/y", "UserId": "u"},
+            )
+            st.activate()
+            return c
+
+    monkeypatch.setattr(boto3, "Session", S)
+    ctx = RunContext(
+        env_name="aws", env={"kind": "aws", "aws": {"account_id": ACCOUNT}}, repo_root=tmp_path, redactor=Redactor()
+    )
+    with pytest.raises(RuntimeError, match="different AWS account"):
+        awsmod.session(ctx)
+
+
+def test_iam_simulation_maps_decisions(aws):
+    iam = aws[1].stub("iam")
+    for decision in ("allowed", "implicitDeny", "allowed"):
+        iam.add_response(
+            "simulate_principal_policy",
+            {"EvaluationResults": [{"EvalActionName": "x:a", "EvalDecision": decision}]},
+            {
+                "PolicySourceArn": f"arn:aws:iam::{ACCOUNT}:role/blueforge-runtime",
+                "ActionNames": ANY,
+                "ResourceArns": ANY,
+            },
+        )
+    r = run(
+        aws,
+        "aws_iam_simulation",
+        {
+            "role": "blueforge-runtime",
+            "allow": [{"action": "logs:PutLogEvents"}, {"action": "ssm:UpdateInstanceInformation"}],
+            "deny": [{"action": "iam:CreateUser"}],
+        },
+    )
+    assert r.status == Status.FAIL  # second allow was denied, and the deny was allowed
+    assert [o["ok"] for o in r.observations] == [True, False, False]
+
+
+def test_detection_sync_detects_a_changed_pattern(aws, tmp_path):
+    ctx, sess, _ = aws
+    det = tmp_path / "detections"
+    det.mkdir()
+    det.joinpath("a.yaml").write_text(
+        "id: DET-APP-001\nkind: threshold\nthreshold: 5\nwindow_seconds: 60\ncloudwatch:\n"
+        "  filter_pattern: '{ $.event_type = \"authz.denied\" }'\n  metric_name: AuthzDenied\n"
+    )
+    det.joinpath("b.yaml").write_text(
+        "id: DET-CLOUD-001\nkind: eventbridge\neventbridge_pattern:\n  source: [aws.ec2]\n"
+    )
+    sess.stub("cloudwatch").add_response(
+        "describe_alarms",
+        {
+            "MetricAlarms": [
+                {
+                    "AlarmName": "blueforge-DET-APP-001",
+                    "Threshold": 5.0,
+                    "Period": 60,
+                    "AlarmActions": ["arn:aws:sns:x"],
+                    "StateValue": "OK",
+                }
+            ]
+        },
+    )
+    sess.stub("logs").add_response(
+        "describe_metric_filters",
+        {
+            "metricFilters": [
+                {
+                    "filterName": "blueforge-authz_denied",
+                    "filterPattern": '{ $.event_type = "authz.*" }',
+                    "logGroupName": "/blueforge/api",
+                    "metricTransformations": [
+                        {"metricName": "AuthzDenied", "metricNamespace": "BlueForge", "metricValue": "1"}
+                    ],
+                }
+            ]
+        },
+    )
+    ev = sess.stub("events")
+    ev.add_response(
+        "describe_rule",
+        {"Name": "blueforge-det-cloud-001", "EventPattern": json.dumps({"source": ["aws.ec2"]}), "State": "ENABLED"},
+    )
+    ev.add_response("list_targets_by_rule", {"Targets": [{"Id": "1", "Arn": "arn:aws:sns:ap-southeast-1:1:t"}]})
+    r = run(aws, "aws_detection_sync", {"name_prefix": "blueforge"})
+    failed = [o["name"] for o in r.observations if not o["ok"]]
+    assert r.status == Status.FAIL and failed == ["DET-APP-001: metric filter pattern matches source"]
+
+
+def test_cloudtrail_stale_delivery_fails(aws):
+    ct = aws[1].stub("cloudtrail")
+    ct.add_response(
+        "describe_trails",
+        {
+            "trailList": [
+                {
+                    "Name": "blueforge",
+                    "TrailARN": "arn:aws:cloudtrail:x:1:trail/blueforge",
+                    "LogFileValidationEnabled": True,
+                    "KmsKeyId": "k",
+                }
+            ]
+        },
+    )
+    ct.add_response(
+        "get_trail_status", {"IsLogging": True, "LatestDeliveryTime": dt.datetime.now(dt.UTC) - dt.timedelta(hours=5)}
+    )
+    r = run(aws, "aws_cloudtrail", {"trail": "blueforge", "max_delivery_age_minutes": 60})
+    assert r.status == Status.FAIL
+
+
+def test_cloud_drill_refuses_an_attached_canary(aws):
+    from blueforge.aws_drills import drill_cloud_change
+    from blueforge.drills import Timeline
+
+    ctx, sess, store = aws
+    ctx.env["aws"]["drill"] = {"alert_queue_url": "https://sqs.ap-southeast-1.amazonaws.com/1/q"}
+    ec2 = sess.stub("ec2")
+    ec2.add_response(
+        "describe_security_groups",
+        {
+            "SecurityGroups": [
+                sg("blueforge-canary", "sg-can", tags={"Project": "blueforge", "Purpose": "detection-drill"})
+            ]
+        },
+    )
+    ec2.add_response("describe_security_groups", {"SecurityGroups": []})
+    ec2.add_response("describe_network_interfaces", {"NetworkInterfaces": [{"NetworkInterfaceId": "eni-workload"}]})
+    with pytest.raises(RuntimeError, match="refusing"):
+        drill_cloud_change(ctx, store, Timeline(), CheckOutcome())
+    ec2.assert_no_pending_responses()  # no authorize call was queued or made
+
+
+def test_account_and_cidr_are_redacted(tmp_path):
+    from blueforge.context import load_environment
+
+    envdir = tmp_path / "environments"
+    envdir.mkdir()
+    envdir.joinpath("aws.yaml").write_text(
+        f"kind: aws\naws:\n  account_id: '{ACCOUNT}'\n  allowed_https_cidrs: ['203.0.113.10/32']\n"
+    )
+    ctx = load_environment("aws", tmp_path)
+    text = ctx.redactor.redact(f"arn:aws:iam::{ACCOUNT}:role/x from 203.0.113.10/32 and 203.0.113.10")
+    assert ACCOUNT not in text and "203.0.113.10" not in text

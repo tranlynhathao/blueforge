@@ -1,0 +1,38 @@
+# AWS override, used on the EC2 host together with compose.yaml:
+#   docker compose -f compose.yaml -f compose.aws.yaml up -d --wait
+# Images are not built on the host: deploy.yml loads the x86-64 images built
+# and recorded by scripts/build-release-images.sh and checks their IDs.
+# The edge publishes 443 on all interfaces; the security group restricts who
+# can reach it (NET-101, NET-103).
+x-awslogs: &awslogs
+  driver: awslogs
+  options: &awslogs-options
+    awslogs-region: ${BF_AWS_REGION:-ap-southeast-1}
+    mode: non-blocking
+    max-buffer-size: 4m
+
+services:
+  edge:
+    build: !reset null
+    image: blueforge/edge:${BF_RELEASE:?set BF_RELEASE}
+    pull_policy: never
+    ports: !override
+      - "443:8443"
+    environment:
+      BF_PUBLIC_HTTPS_SUFFIX: ""
+    logging:
+      <<: *awslogs
+      options: { <<: *awslogs-options, awslogs-group: /blueforge/edge, awslogs-stream: edge }
+
+  api:
+    build: !reset null
+    image: blueforge/sample-api:${BF_RELEASE:?set BF_RELEASE}
+    pull_policy: never
+    logging:
+      <<: *awslogs
+      options: { <<: *awslogs-options, awslogs-group: /blueforge/api, awslogs-stream: api }
+
+  db:
+    logging:
+      <<: *awslogs
+      options: { <<: *awslogs-options, awslogs-group: /blueforge/db, awslogs-stream: db }

@@ -117,6 +117,8 @@ data "aws_iam_policy_document" "verifier" {
       "ec2:DescribeNetworkInterfaces",
       "ec2:DescribeVpcs",
       "ec2:DescribeSubnets",
+      "ec2:DescribeVolumes",
+      "ssm:DescribeInstanceInformation",
       "cloudtrail:DescribeTrails",
       "cloudtrail:GetTrailStatus",
       "cloudtrail:GetEventSelectors",
@@ -146,7 +148,7 @@ data "aws_iam_policy_document" "verifier" {
   statement {
     sid       = "ReadLabLogs"
     actions   = ["logs:FilterLogEvents", "logs:StartQuery", "logs:GetQueryResults"]
-    resources = [for g in aws_cloudwatch_log_group.app : "${g.arn}:*"]
+    resources = concat([for g in aws_cloudwatch_log_group.app : "${g.arn}:*"], ["${aws_cloudwatch_log_group.events.arn}:*"])
   }
 
   statement {

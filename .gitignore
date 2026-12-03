@@ -31,3 +31,9 @@ configuration/ansible/inventories/aws.yml
 
 # ansible-lint cache
 .ansible/
+
+# Real AWS environment values
+environments/aws.yaml
+
+# Release image tarballs
+.artifacts/

@@ -60,6 +60,10 @@ class RunContext:
         """Run a fixed argv (never a shell string). Check implementations build
         argv from validated parameters only. env adds fixed variables to the
         inherited environment; cwd is relative to the repository root."""
+        if argv and argv[0] == "docker" and (self.env.get("docker") or {}).get("via") == "ssm":
+            res = self._run_docker_via_ssm(argv, timeout)
+            self.command_log.append(res)
+            return res
         if check_tool and shutil.which(argv[0]) is None:
             from .model import CheckPrerequisiteMissing
 
@@ -70,6 +74,58 @@ class RunContext:
         res = CommandResult(argv, proc.returncode, proc.stdout, proc.stderr)
         self.command_log.append(res)
         return res
+
+    def _run_docker_via_ssm(self, argv: list[str], timeout: float) -> CommandResult:
+        """Run a fixed docker argv on the EC2 workload host through SSM Run
+        Command (AWS-RunShellScript). The argv is quoted with shlex.join, so no
+        part of it is interpreted by the remote shell. Output goes through the
+        lab's transfer bucket because Run Command truncates inline output."""
+        import shlex
+        import time as _time
+
+        from .checks.aws import client
+        from .model import CheckPrerequisiteMissing
+
+        cfg = self.env["docker"]
+        instance, bucket = cfg.get("instance_id"), cfg.get("output_bucket")
+        if not instance or not bucket:
+            raise CheckPrerequisiteMissing(
+                "docker.instance_id and docker.output_bucket are required for docker via ssm"
+            )
+        ssm, s3 = client(self, "ssm"), client(self, "s3")
+        try:
+            cmd = ssm.send_command(
+                InstanceIds=[instance],
+                DocumentName="AWS-RunShellScript",
+                Parameters={"commands": [shlex.join(argv)], "workingDirectory": [cfg.get("workdir", "/opt/blueforge")]},
+                OutputS3BucketName=bucket,
+                OutputS3KeyPrefix="ssm-output",
+                TimeoutSeconds=max(30, int(timeout)),
+            )["Command"]
+        except Exception as e:  # noqa: BLE001
+            if "AccessDenied" in str(e):
+                raise CheckPrerequisiteMissing(
+                    "this identity may not use SSM Run Command (expected for the CI verifier)"
+                ) from e
+            raise
+        deadline = _time.time() + timeout + 30
+        while True:
+            _time.sleep(2)
+            try:
+                inv = ssm.get_command_invocation(CommandId=cmd["CommandId"], InstanceId=instance)
+            except ssm.exceptions.InvocationDoesNotExist:
+                continue
+            if inv["Status"] not in {"Pending", "InProgress", "Delayed"} or _time.time() > deadline:
+                break
+
+        def fetch(stream: str) -> str:
+            key = f"ssm-output/{cmd['CommandId']}/{instance}/awsrunShellScript/0.awsrunShellScript/{stream}"
+            try:
+                return s3.get_object(Bucket=bucket, Key=key)["Body"].read().decode("utf-8", errors="replace")
+            except s3.exceptions.NoSuchKey:
+                return ""
+
+        return CommandResult(argv, int(inv.get("ResponseCode", -1)), fetch("stdout"), fetch("stderr"))
 
     def token(self, actor: str) -> str:
         key = f"token_{actor}"
@@ -96,6 +152,13 @@ def load_environment(name: str, repo_root: Path = REPO_ROOT) -> RunContext:
     redactor = Redactor()
     redactor.add_path(str(repo_root.resolve()), "<repo>")
     redactor.add_path(str(Path.home()), "~")
+    aws = env.get("aws") or {}
+    if aws.get("account_id"):
+        # Account details stay out of evidence that may be published.
+        redactor.add_path(str(aws["account_id"]), "<account-id>")
+    for cidr in aws.get("allowed_https_cidrs", []) or []:
+        redactor.add_path(str(cidr), "<approved-cidr>")
+        redactor.add_path(str(cidr).split("/")[0], "<operator-ip>")
     secrets: dict[str, str] = {}
     sdir = env.get("secrets_dir")
     if sdir:

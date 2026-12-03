@@ -37,3 +37,11 @@ output "alerts_topic_arn" {
 output "ansible_transfer_bucket" {
   value = aws_s3_bucket.transfer.id
 }
+
+output "drill_alert_queue_url" {
+  value = aws_sqs_queue.drill_alerts.url
+}
+
+output "events_log_group" {
+  value = aws_cloudwatch_log_group.events.name
+}
