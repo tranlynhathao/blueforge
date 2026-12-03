@@ -259,6 +259,56 @@
       },
       "status": null,
       "label": "Regression on 91b4e14 after narrowing host egress (EXC-002) and adding the site, plan review and teardown tools: 16 of 16 local controls pass"
+    },
+    {
+      "run_id": "20261203T041619Z-verify-linux-lab-ab65dc",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "linux-lab",
+      "environment_kind": "linux-lab",
+      "started_at": "2026-12-03T04:16:19.680Z",
+      "commit": "0abd4fc13101b459ee27537bbd3d8285f3fd55a0",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 2,
+        "NOT_APPLICABLE": 31,
+        "NOT_TESTED": 0,
+        "PASS": 0
+      },
+      "status": null,
+      "label": "Regression after review fixes: unhardened AL2023 container fails 10 of 17 baseline items"
+    },
+    {
+      "run_id": "20261203T041750Z-drill-baseline-197006",
+      "kind": "drill",
+      "scenario": "baseline",
+      "environment": "linux-lab",
+      "environment_kind": "linux-lab",
+      "started_at": "2026-12-03T04:17:50.056Z",
+      "commit": "0abd4fc13101b459ee27537bbd3d8285f3fd55a0",
+      "counts": {
+        "PASS": 1
+      },
+      "status": "PASS",
+      "label": "Regression after review fixes: baseline applied twice (16 changed, then 0), exit codes and host coverage asserted"
+    },
+    {
+      "run_id": "20261203T042106Z-verify-linux-lab-67ba46",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "linux-lab",
+      "environment_kind": "linux-lab",
+      "started_at": "2026-12-03T04:21:06.339Z",
+      "commit": "0abd4fc13101b459ee27537bbd3d8285f3fd55a0",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 0,
+        "NOT_APPLICABLE": 31,
+        "NOT_TESTED": 0,
+        "PASS": 2
+      },
+      "status": null,
+      "label": "Regression after review fixes: hardened container passes 17 of 17 baseline items"
     }
   ]
 }

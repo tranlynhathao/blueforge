@@ -1,0 +1,38 @@
+{
+  "changed_first_run": {
+    "bf-linux-lab": 16
+  },
+  "changed_second_run": {
+    "bf-linux-lab": 0
+  },
+  "scenario": "baseline",
+  "status": "PASS",
+  "summary": "all drill assertions held",
+  "timeline": [
+    {
+      "at": "2026-12-03T04:17:50.998Z",
+      "detail": "ansible-playbook baseline.yml (run 1)",
+      "step": "apply-1-start"
+    },
+    {
+      "at": "2026-12-03T04:19:51.525Z",
+      "detail": "{\"bf-linux-lab\": {\"changed\": 16, \"failures\": 0, \"ignored\": 0, \"ok\": 30, \"rescued\": 0, \"skipped\": 15, \"unreachable\": 0}}",
+      "step": "apply-1-end"
+    },
+    {
+      "at": "2026-12-03T04:19:51.528Z",
+      "detail": "ansible-playbook baseline.yml (run 2)",
+      "step": "apply-2-start"
+    },
+    {
+      "at": "2026-12-03T04:21:03.413Z",
+      "detail": "{\"bf-linux-lab\": {\"changed\": 0, \"failures\": 0, \"ignored\": 0, \"ok\": 30, \"rescued\": 0, \"skipped\": 10, \"unreachable\": 0}}",
+      "step": "apply-2-end"
+    },
+    {
+      "at": "2026-12-03T04:21:06.004Z",
+      "detail": "1 host(s) audited",
+      "step": "audit"
+    }
+  ]
+}

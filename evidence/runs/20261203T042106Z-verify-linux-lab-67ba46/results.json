@@ -1,0 +1,748 @@
+{
+  "counts": {
+    "ERROR": 0,
+    "FAIL": 0,
+    "NOT_APPLICABLE": 31,
+    "NOT_TESTED": 0,
+    "PASS": 2
+  },
+  "results": [
+    {
+      "control_id": "NET-001",
+      "evidence": [],
+      "exception": null,
+      "family": "network_exposure",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "CIS Docker Benchmark: container runtime - bind incoming traffic to a specific host interface"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "Only the edge publishes host ports, and only on approved addresses"
+    },
+    {
+      "control_id": "NET-002",
+      "evidence": [],
+      "exception": null,
+      "family": "network_exposure",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "MoMo JD: network segmentation and firewall rules"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local', 'aws'], not linux-lab",
+      "title": "Compose networks enforce edge -> api -> db segmentation and block egress"
+    },
+    {
+      "control_id": "CTR-001",
+      "evidence": [],
+      "exception": "EXC-001",
+      "family": "container_privileges",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "CIS Docker Benchmark: container runtime - privileged containers, Linux capabilities, read-only root filesystem, no-new-privileges, memory and PIDs limits, sensitive host mounts"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local', 'aws'], not linux-lab",
+      "title": "Containers run unprivileged with dropped capabilities and resource limits"
+    },
+    {
+      "control_id": "DRF-001",
+      "evidence": [],
+      "exception": null,
+      "family": "drift",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "Running containers match the committed Compose definition"
+    },
+    {
+      "control_id": "SVC-001",
+      "evidence": [],
+      "exception": null,
+      "family": "service_configuration",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "OWASP ASVS 5.0 V3 (web frontend security) / V13 (configuration)"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local', 'aws'], not linux-lab",
+      "title": "Edge routes only the documented API surface and sets security headers"
+    },
+    {
+      "control_id": "SVC-002",
+      "evidence": [],
+      "exception": null,
+      "family": "service_configuration",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "OWASP API Security Top 10 2023: API1 Broken Object Level Authorization, API2 Broken Authentication"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local', 'aws'], not linux-lab",
+      "title": "API enforces authentication and object-level authorization"
+    },
+    {
+      "control_id": "TLS-001",
+      "evidence": [],
+      "exception": null,
+      "family": "tls",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "MoMo JD: network security, TLS",
+        "Mozilla Server Side TLS (intermediate)"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local', 'aws'], not linux-lab",
+      "title": "Edge offers only TLS 1.2/1.3 with strong ciphers and a valid certificate"
+    },
+    {
+      "control_id": "WAF-001",
+      "evidence": [],
+      "exception": null,
+      "family": "waf",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "MoMo JD: WAF and Nginx reverse proxy operation and tuning",
+        "OWASP CRS 4 false positives and tuning"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local', 'aws'], not linux-lab",
+      "title": "CRS blocks the attack corpus and passes the legitimate payments corpus"
+    },
+    {
+      "control_id": "IAM-101",
+      "evidence": [],
+      "exception": null,
+      "family": "iam",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "MoMo JD: least privilege",
+        "CIS PostgreSQL Benchmark: access control (least privilege for application roles)"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "Database application role can do only what the workload needs"
+    },
+    {
+      "control_id": "LOG-001",
+      "evidence": [],
+      "exception": null,
+      "family": "logging",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "One request ID correlates edge, WAF and API records"
+    },
+    {
+      "control_id": "LOG-002",
+      "evidence": [],
+      "exception": null,
+      "family": "secrets",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "OWASP Logging Cheat Sheet: data to exclude"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "Credentials never appear in any service log"
+    },
+    {
+      "control_id": "DET-001",
+      "evidence": [],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "Authorization-denial burst detection fires for the enumerating actor only"
+    },
+    {
+      "control_id": "SEC-001",
+      "evidence": [],
+      "exception": null,
+      "family": "secrets",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "MoMo JD: secret scanning"
+      ],
+      "severity": "critical",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "No secrets in Git history"
+    },
+    {
+      "control_id": "SEC-002",
+      "evidence": [],
+      "exception": null,
+      "family": "secrets",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [],
+      "severity": "critical",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "Local secrets, Terraform state and keys are never tracked"
+    },
+    {
+      "control_id": "VUL-001",
+      "evidence": [],
+      "exception": null,
+      "family": "vulnerability",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "MoMo JD: container scanning, severity triage and remediation tracking"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "Workload images have no fixable HIGH/CRITICAL vulnerabilities"
+    },
+    {
+      "control_id": "VUL-002",
+      "evidence": [],
+      "exception": null,
+      "family": "vulnerability",
+      "finished_at": "2026-12-03T04:21:07.310Z",
+      "observations": [],
+      "references": [
+        "MoMo JD: IaC and CI/CD security gates"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:21:07.310Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['local'], not linux-lab",
+      "title": "Dockerfiles and Terraform have no HIGH/CRITICAL misconfigurations"
+    },
+    {
+      "control_id": "LNX-001",
+      "evidence": [
+        {
+          "path": "evidence/LNX-001/check-mode.json",
+          "sha256": "4604dc9b16f2309834996dd5f97733448938a23606338b43ce98feb432e51767"
+        }
+      ],
+      "exception": null,
+      "family": "host_hardening",
+      "finished_at": "2026-12-03T04:22:31.721Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "bf-linux-lab: no failed or unreachable tasks",
+          "note": "",
+          "observed": {
+            "changed": 0,
+            "failures": 0,
+            "ignored": 0,
+            "ok": 30,
+            "rescued": 0,
+            "skipped": 10,
+            "unreachable": 0
+          },
+          "ok": true
+        },
+        {
+          "expected": 0,
+          "name": "bf-linux-lab: check mode reports no changes",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        }
+      ],
+      "references": [
+        "configuration/ansible/roles/baseline",
+        "docs/LINUX_BASELINE.md"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:21:07.311Z",
+      "status": "PASS",
+      "summary": "2 observation(s) passed",
+      "title": "Linux host matches the Ansible baseline (check mode reports no changes)"
+    },
+    {
+      "control_id": "LNX-002",
+      "evidence": [
+        {
+          "path": "evidence/LNX-002/host-audit.json",
+          "sha256": "d2fdc72df1d8de9dd1568be20e563fdd5900fa096a7d59e62c79df2346521a55"
+        },
+        {
+          "path": "evidence/LNX-002/not-applicable.json",
+          "sha256": "b1c76c85c8605c9c74a78b30613a2680808f53de353cadab5f5e355f779a4683"
+        }
+      ],
+      "exception": null,
+      "family": "host_hardening",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [
+        {
+          "expected": "container",
+          "name": "bf-linux-lab: audited as container",
+          "note": "",
+          "observed": "container",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-PERM-01: passwd and group files are 0644 root:root",
+          "note": "",
+          "observed": "0644 root:root",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-PERM-02: shadow files grant no access to anyone but root",
+          "note": "",
+          "observed": "0000 root:root",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-ACC-01: root is the only UID 0 account",
+          "note": "",
+          "observed": [
+            "root"
+          ],
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-ACC-02: no account has an empty password field",
+          "note": "",
+          "observed": "none",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-ACC-03: default umask 027 for login shells and login.defs",
+          "note": "",
+          "observed": {
+            "login.defs UMASK": "027",
+            "profile.d": true
+          },
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-ACC-04: password ageing defaults for future password accounts",
+          "note": "",
+          "observed": {
+            "PASS_MAX_DAYS": "365",
+            "PASS_MIN_DAYS": "1",
+            "PASS_WARN_AGE": "7"
+          },
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-ACC-05: core dumps are restricted",
+          "note": "",
+          "observed": "hard core 0",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-ADM-01: sudo uses a pty and logs to its own file",
+          "note": "",
+          "observed": {
+            "logfile": true,
+            "mode": "0o440",
+            "use_pty": true
+          },
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-PKG-01: legacy network clients and servers are not installed",
+          "note": "",
+          "observed": "none installed",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-PKG-02: no security updates pending",
+          "note": "",
+          "observed": "none",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-KRN-01: kernel parameter file declares the hardened values",
+          "note": "",
+          "observed": "12 parameters declared",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-KRN-03: rarely used filesystems and protocols cannot be loaded",
+          "note": "",
+          "observed": "disabled",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-LOG-01: journald is persistent with bounded size and retention",
+          "note": "",
+          "observed": {
+            "MaxRetentionSec": "14day",
+            "Storage": "persistent",
+            "SystemMaxUse": "500M"
+          },
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-LOG-02: audit rules cover identity, privilege, time and Docker changes",
+          "note": "",
+          "observed": [
+            "docker",
+            "identity",
+            "logins",
+            "privilege",
+            "setuid",
+            "sshd",
+            "sysctl",
+            "time"
+          ],
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-CTR-01: Docker daemon defaults: no-new-privileges, icc off, live-restore, log rotation",
+          "note": "",
+          "observed": {
+            "icc": false,
+            "live-restore": true,
+            "log-driver": "local",
+            "log-opts": {
+              "max-file": "3",
+              "max-size": "10m"
+            },
+            "no-new-privileges": true,
+            "userland-proxy": false
+          },
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-CTR-02: no user is a member of the docker group",
+          "note": "",
+          "observed": "no members",
+          "ok": true
+        },
+        {
+          "expected": "PASS",
+          "name": "bf-linux-lab LNX-FW-01: host firewall ruleset declares a default-drop input chain",
+          "note": "",
+          "observed": {
+            "loaded_at_boot": true,
+            "policy_drop": true
+          },
+          "ok": true
+        },
+        {
+          "expected": 15,
+          "name": "bf-linux-lab: at least 15 items verified",
+          "note": "",
+          "observed": 17,
+          "ok": true
+        }
+      ],
+      "references": [
+        "docs/LINUX_BASELINE.md (CIS Amazon Linux 2023 Benchmark mapping by recommendation title)"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:31.721Z",
+      "status": "PASS",
+      "summary": "17 item(s) verified (0 failed), 9 not applicable on container",
+      "title": "Linux baseline audit passes for every item the host kind can verify"
+    },
+    {
+      "control_id": "LNX-102",
+      "evidence": [],
+      "exception": null,
+      "family": "host_hardening",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "docs/LINUX_BASELINE.md"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "Linux baseline audit passes on the EC2 host, including runtime and IMDSv2 items"
+    },
+    {
+      "control_id": "IAM-201",
+      "evidence": [],
+      "exception": null,
+      "family": "iam",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "CIS AWS Foundations: avoid the root user; use temporary credentials"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "The runner uses temporary credentials in the lab account, never root"
+    },
+    {
+      "control_id": "IAM-202",
+      "evidence": [],
+      "exception": null,
+      "family": "iam",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "docs/ARCHITECTURE.md",
+        "infra/terraform/iam.tf"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "Runtime and verifier roles allow what they need and deny representative escalations (policy simulation)"
+    },
+    {
+      "control_id": "IAM-204",
+      "evidence": [],
+      "exception": null,
+      "family": "iam",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "infra/terraform/iam.tf"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "The CI verifier role is read-only (policy simulation)"
+    },
+    {
+      "control_id": "IAM-203",
+      "evidence": [],
+      "exception": null,
+      "family": "iam",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "EC2 API DryRun parameter"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "Attempted state-changing calls by the CI verifier role are denied (EC2 DryRun)"
+    },
+    {
+      "control_id": "NET-101",
+      "evidence": [],
+      "exception": null,
+      "family": "network_exposure",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "CIS AWS Foundations: no security group allows ingress from 0.0.0.0/0 to admin ports"
+      ],
+      "severity": "critical",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "Security groups expose only HTTPS to approved ranges; canary and default groups are empty"
+    },
+    {
+      "control_id": "NET-111",
+      "evidence": [],
+      "exception": null,
+      "family": "network_exposure",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "compose.aws.yaml"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "On the EC2 host only the edge publishes a port, 443 on all interfaces (the security group limits who reaches it)"
+    },
+    {
+      "control_id": "NET-103",
+      "evidence": [],
+      "exception": null,
+      "family": "network_exposure",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "docs/ARCHITECTURE.md TB1"
+      ],
+      "severity": "critical",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "From an approved client, only TCP 443 answers on the instance's public address"
+    },
+    {
+      "control_id": "HST-101",
+      "evidence": [],
+      "exception": null,
+      "family": "host_hardening",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "CIS AWS Foundations: EC2 IMDSv2; EBS encryption"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "Workload instance is x86-64, IMDSv2-only, keyless, encrypted, edge group only"
+    },
+    {
+      "control_id": "SSM-001",
+      "evidence": [],
+      "exception": null,
+      "family": "iam",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "AWS Systems Manager Session Manager"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "The instance is managed by Systems Manager (no SSH needed)"
+    },
+    {
+      "control_id": "LOG-101",
+      "evidence": [],
+      "exception": null,
+      "family": "logging",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "CIS AWS Foundations: CloudTrail log file validation; encryption with KMS"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "CloudTrail is logging, validated, encrypted and delivering"
+    },
+    {
+      "control_id": "LOG-102",
+      "evidence": [],
+      "exception": null,
+      "family": "logging",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "docs/WORKLOAD_CONTRACT.md request ID"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "A request through the edge reaches CloudWatch Logs with its request ID"
+    },
+    {
+      "control_id": "DET-101",
+      "evidence": [],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "detections/"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "Deployed CloudWatch and EventBridge detections match detections/"
+    },
+    {
+      "control_id": "DRF-101",
+      "evidence": [],
+      "exception": null,
+      "family": "drift",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "infra/terraform"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "The deployed lab matches Terraform (no drift)"
+    },
+    {
+      "control_id": "VUL-101",
+      "evidence": [],
+      "exception": null,
+      "family": "vulnerability",
+      "finished_at": "2026-12-03T04:22:34.439Z",
+      "observations": [],
+      "references": [
+        "docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md",
+        "Prowler 5.53.0"
+      ],
+      "severity": "high",
+      "started_at": "2026-12-03T04:22:34.439Z",
+      "status": "NOT_APPLICABLE",
+      "summary": "control applies to ['aws'], not linux-lab",
+      "title": "Prowler finds no unaccepted critical or high issue in the services the lab uses"
+    }
+  ],
+  "run_id": "20261203T042106Z-verify-linux-lab-67ba46"
+}

@@ -1,0 +1,33 @@
+{
+  "changed_tasks": [
+    "bf-linux-lab: baseline : Install required packages",
+    "bf-linux-lab: baseline : Configuration drop-in directories",
+    "bf-linux-lab: baseline : Default umask for login shells",
+    "bf-linux-lab: baseline : Password ageing defaults for any future password account",
+    "bf-linux-lab: baseline : Restrict core dumps",
+    "bf-linux-lab: baseline : Sudo hardening (pty, dedicated log)",
+    "bf-linux-lab: baseline : Rotate the sudo log",
+    "bf-linux-lab: baseline : Kernel parameters",
+    "bf-linux-lab: baseline : Disable rarely used filesystems and network protocols",
+    "bf-linux-lab: baseline : Journald drop-in directory",
+    "bf-linux-lab: baseline : Journald persistence and retention",
+    "bf-linux-lab: baseline : Audit rules",
+    "bf-linux-lab: baseline : Docker daemon configuration",
+    "bf-linux-lab: baseline : Docker Compose plugin (pinned version and checksum)",
+    "bf-linux-lab: baseline : Host firewall ruleset",
+    "bf-linux-lab: baseline : Load the BlueForge ruleset at boot"
+  ],
+  "returncode": 0,
+  "run": 1,
+  "stats": {
+    "bf-linux-lab": {
+      "changed": 16,
+      "failures": 0,
+      "ignored": 0,
+      "ok": 30,
+      "rescued": 0,
+      "skipped": 15,
+      "unreachable": 0
+    }
+  }
+}

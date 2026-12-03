@@ -1,0 +1,257 @@
+{
+  "bf-linux-lab": {
+    "checks": [
+      {
+        "cis": "Ensure permissions on /etc/passwd and /etc/group are configured",
+        "id": "LNX-PERM-01",
+        "observed": "0644 root:root",
+        "scope": "file",
+        "status": "PASS",
+        "title": "passwd and group files are 0644 root:root"
+      },
+      {
+        "cis": "Ensure permissions on /etc/shadow and /etc/gshadow are configured",
+        "id": "LNX-PERM-02",
+        "observed": "0000 root:root",
+        "scope": "file",
+        "status": "PASS",
+        "title": "shadow files grant no access to anyone but root"
+      },
+      {
+        "cis": "Ensure root is the only UID 0 account",
+        "id": "LNX-ACC-01",
+        "observed": [
+          "root"
+        ],
+        "scope": "file",
+        "status": "PASS",
+        "title": "root is the only UID 0 account"
+      },
+      {
+        "cis": "Ensure accounts in /etc/shadow use shadowed passwords / no empty password fields",
+        "id": "LNX-ACC-02",
+        "observed": "none",
+        "scope": "file",
+        "status": "PASS",
+        "title": "no account has an empty password field"
+      },
+      {
+        "cis": "Ensure default user umask is configured",
+        "id": "LNX-ACC-03",
+        "observed": {
+          "login.defs UMASK": "027",
+          "profile.d": true
+        },
+        "scope": "file",
+        "status": "PASS",
+        "title": "default umask 027 for login shells and login.defs"
+      },
+      {
+        "cis": "Ensure password expiration is configured",
+        "id": "LNX-ACC-04",
+        "observed": {
+          "PASS_MAX_DAYS": "365",
+          "PASS_MIN_DAYS": "1",
+          "PASS_WARN_AGE": "7"
+        },
+        "scope": "file",
+        "status": "PASS",
+        "title": "password ageing defaults for future password accounts"
+      },
+      {
+        "cis": "Ensure core dumps are restricted",
+        "id": "LNX-ACC-05",
+        "observed": "hard core 0",
+        "scope": "file",
+        "status": "PASS",
+        "title": "core dumps are restricted"
+      },
+      {
+        "cis": "Ensure sudo commands use pty / Ensure sudo log file exists",
+        "id": "LNX-ADM-01",
+        "observed": {
+          "logfile": true,
+          "mode": "0o440",
+          "use_pty": true
+        },
+        "scope": "file",
+        "status": "PASS",
+        "title": "sudo uses a pty and logs to its own file"
+      },
+      {
+        "cis": "Ensure sshd PermitRootLogin is disabled / Ensure sshd PasswordAuthentication is disabled",
+        "id": "LNX-ADM-02",
+        "observed": "no SSH server installed",
+        "scope": "file",
+        "status": "NOT_APPLICABLE",
+        "title": "sshd hardening drop-in (root login and passwords disabled)"
+      },
+      {
+        "cis": "Ensure telnet / rsh / tftp clients and servers are not installed",
+        "id": "LNX-PKG-01",
+        "observed": "none installed",
+        "scope": "file",
+        "status": "PASS",
+        "title": "legacy network clients and servers are not installed"
+      },
+      {
+        "cis": "Ensure updates, patches, and additional security software are installed",
+        "id": "LNX-PKG-02",
+        "observed": "none",
+        "scope": "file",
+        "status": "PASS",
+        "title": "no security updates pending"
+      },
+      {
+        "cis": "Network and kernel parameter recommendations (redirects, source routing, rp_filter, ASLR, ptrace)",
+        "id": "LNX-KRN-01",
+        "observed": "12 parameters declared",
+        "scope": "file",
+        "status": "PASS",
+        "title": "kernel parameter file declares the hardened values"
+      },
+      {
+        "cis": "Ensure cramfs/udf/... kernel modules are not available; Ensure dccp/sctp/rds/tipc are not available",
+        "id": "LNX-KRN-03",
+        "observed": "disabled",
+        "scope": "file",
+        "status": "PASS",
+        "title": "rarely used filesystems and protocols cannot be loaded"
+      },
+      {
+        "cis": "Ensure journald is configured to write logfiles to persistent disk / log retention",
+        "id": "LNX-LOG-01",
+        "observed": {
+          "MaxRetentionSec": "14day",
+          "Storage": "persistent",
+          "SystemMaxUse": "500M"
+        },
+        "scope": "file",
+        "status": "PASS",
+        "title": "journald is persistent with bounded size and retention"
+      },
+      {
+        "cis": "Ensure events that modify user/group information, sudoers, date and time are collected",
+        "id": "LNX-LOG-02",
+        "observed": [
+          "docker",
+          "identity",
+          "logins",
+          "privilege",
+          "setuid",
+          "sshd",
+          "sysctl",
+          "time"
+        ],
+        "scope": "file",
+        "status": "PASS",
+        "title": "audit rules cover identity, privilege, time and Docker changes"
+      },
+      {
+        "cis": "Docker host configuration (CIS Docker Benchmark: daemon configuration)",
+        "id": "LNX-CTR-01",
+        "observed": {
+          "icc": false,
+          "live-restore": true,
+          "log-driver": "local",
+          "log-opts": {
+            "max-file": "3",
+            "max-size": "10m"
+          },
+          "no-new-privileges": true,
+          "userland-proxy": false
+        },
+        "scope": "file",
+        "status": "PASS",
+        "title": "Docker daemon defaults: no-new-privileges, icc off, live-restore, log rotation"
+      },
+      {
+        "cis": "Docker group membership is root-equivalent (CIS Docker Benchmark: restrict docker group)",
+        "id": "LNX-CTR-02",
+        "observed": "no members",
+        "scope": "file",
+        "status": "PASS",
+        "title": "no user is a member of the docker group"
+      },
+      {
+        "cis": "Ensure nftables default deny firewall policy",
+        "id": "LNX-FW-01",
+        "observed": {
+          "loaded_at_boot": true,
+          "policy_drop": true
+        },
+        "scope": "file",
+        "status": "PASS",
+        "title": "host firewall ruleset declares a default-drop input chain"
+      },
+      {
+        "cis": "Network and kernel parameter recommendations (runtime values)",
+        "id": "LNX-KRN-02",
+        "observed": "runtime check: needs a full EC2 host, not a container",
+        "scope": "runtime",
+        "status": "NOT_APPLICABLE",
+        "title": "running kernel uses the hardened parameter values"
+      },
+      {
+        "cis": "Ensure auditd service is enabled and active",
+        "id": "LNX-LOG-03",
+        "observed": "runtime check: needs a full EC2 host, not a container",
+        "scope": "runtime",
+        "status": "NOT_APPLICABLE",
+        "title": "auditd is running with the BlueForge rules loaded"
+      },
+      {
+        "cis": "Ensure time synchronization is in use / chrony is configured",
+        "id": "LNX-TIME-01",
+        "observed": "runtime check: needs a full EC2 host, not a container",
+        "scope": "runtime",
+        "status": "NOT_APPLICABLE",
+        "title": "chrony is synchronized"
+      },
+      {
+        "cis": "Docker host configuration (runtime)",
+        "id": "LNX-CTR-03",
+        "observed": "runtime check: needs a full EC2 host, not a container",
+        "scope": "runtime",
+        "status": "NOT_APPLICABLE",
+        "title": "Docker daemon runs with the configured defaults"
+      },
+      {
+        "cis": "Ensure nftables service is enabled and default deny policy is active",
+        "id": "LNX-FW-02",
+        "observed": "runtime check: needs a full EC2 host, not a container",
+        "scope": "runtime",
+        "status": "NOT_APPLICABLE",
+        "title": "host firewall is loaded with a default-drop input policy"
+      },
+      {
+        "cis": "Ensure SSH access is limited (here: SSH disabled; SSM is the only admin path)",
+        "id": "LNX-SVC-01",
+        "observed": "runtime check: needs a full EC2 host, not a container",
+        "scope": "runtime",
+        "status": "NOT_APPLICABLE",
+        "title": "sshd is stopped and masked"
+      },
+      {
+        "cis": "Ensure only approved services are listening on a network interface",
+        "id": "LNX-SVC-02",
+        "observed": "runtime check: needs a full EC2 host, not a container",
+        "scope": "runtime",
+        "status": "NOT_APPLICABLE",
+        "title": "no TCP service listens on a non-loopback address"
+      },
+      {
+        "cis": "AWS: require IMDSv2 (CIS AWS Foundations, EC2 section)",
+        "id": "LNX-ID-01",
+        "observed": "cloud check: needs a full EC2 host, not a container",
+        "scope": "cloud",
+        "status": "NOT_APPLICABLE",
+        "title": "instance metadata requires IMDSv2 session tokens"
+      }
+    ],
+    "host_kind": "container",
+    "kernel": "7.2.12-orbstack-00394-gbecdd6130068",
+    "machine": "x86_64",
+    "os": "Amazon Linux 2023.12.20261120"
+  }
+}

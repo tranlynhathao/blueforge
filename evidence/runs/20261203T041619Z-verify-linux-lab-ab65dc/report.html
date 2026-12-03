@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlueForge run 20261203T041619Z-verify-linux-lab-ab65dc</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#57606a; --line:#d0d7de; --bg:#ffffff; --pass:#1a7f37; --fail:#cf222e;
+          --err:#9a6700; --nt:#6e7781; --na:#8c959f; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg);
+         margin: 0 auto; max-width: 1080px; padding: 32px 24px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); } code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+  .PASS { background: var(--pass); } .FAIL { background: var(--fail); } .ERROR { background: var(--err); }
+  .NOT_TESTED { background: var(--nt); } .NOT_APPLICABLE { background: var(--na); }
+  .meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 16px 0; }
+  .meta div:nth-child(odd) { color: var(--muted); }
+  .counts span { margin-right: 12px; }
+  details { margin: 4px 0 12px; } summary { cursor: pointer; color: var(--muted); }
+  .obs-fail { color: var(--fail); } .integrity-bad { border: 2px solid var(--fail); padding: 8px 12px; }
+  .integrity-ok { border: 1px solid var(--line); padding: 8px 12px; }
+</style>
+</head>
+<body>
+<h1>BlueForge verify run</h1>
+<div class="muted mono">20261203T041619Z-verify-linux-lab-ab65dc</div>
+
+<div class="meta">
+  <div>Environment</div><div>linux-lab (linux-lab)</div>
+  <div>Started / finished (UTC)</div><div>2026-12-03T04:16:19.680Z / 2026-12-03T04:17:49.796Z</div>
+  <div>Source revision</div><div class="mono">0abd4fc13101b459ee27537bbd3d8285f3fd55a0</div>
+  <div>Control spec sha256</div><div class="mono">f9c8befef08bd10837897336a3b54d42684902f18e66600d65513ac05505c78c</div>
+  <div>Runner</div><div>blueforge 0.1.0 on Darwin/arm64, Python 3.15.0</div>
+  <div>Tools</div><div class="mono">docker: 29.8.2<br>gitleaks: 8.30.1<br>nmap: Nmap version 7.991 ( https://nmap.org )<br>openssl: OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)<br>prowler: not installed<br>terraform: 1.17.1<br>trivy: Version: 0.76.2</div>
+</div>
+
+<div class="integrity-ok">
+  Evidence integrity verified: every referenced file exists and matches its recorded SHA-256.
+</div>
+
+<h2>Summary</h2>
+<div class="counts"><span><span class="badge ERROR">ERROR</span> 0</span><span><span class="badge FAIL">FAIL</span> 2</span><span><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span> 31</span><span><span class="badge NOT_TESTED">NOT_TESTED</span> 0</span><span><span class="badge PASS">PASS</span> 0</span></div>
+
+
+<h2>Controls</h2>
+<table>
+  <tr><th>Control</th><th>Status</th><th>Summary</th></tr>
+  <tr>
+    <td><strong class="mono">NET-001</strong><br>Only the edge publishes host ports, and only on approved addresses<br><span class="muted">network_exposure · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">NET-002</strong><br>Compose networks enforce edge -&gt; api -&gt; db segmentation and block egress<br><span class="muted">network_exposure · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;, &#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">CTR-001</strong><br>Containers run unprivileged with dropped capabilities and resource limits<br><span class="muted">container_privileges · high · exception EXC-001</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;, &#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">DRF-001</strong><br>Running containers match the committed Compose definition<br><span class="muted">drift · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SVC-001</strong><br>Edge routes only the documented API surface and sets security headers<br><span class="muted">service_configuration · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;, &#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SVC-002</strong><br>API enforces authentication and object-level authorization<br><span class="muted">service_configuration · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;, &#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">TLS-001</strong><br>Edge offers only TLS 1.2/1.3 with strong ciphers and a valid certificate<br><span class="muted">tls · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;, &#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">WAF-001</strong><br>CRS blocks the attack corpus and passes the legitimate payments corpus<br><span class="muted">waf · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;, &#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-101</strong><br>Database application role can do only what the workload needs<br><span class="muted">iam · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LOG-001</strong><br>One request ID correlates edge, WAF and API records<br><span class="muted">logging · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LOG-002</strong><br>Credentials never appear in any service log<br><span class="muted">secrets · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">DET-001</strong><br>Authorization-denial burst detection fires for the enumerating actor only<br><span class="muted">detection · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SEC-001</strong><br>No secrets in Git history<br><span class="muted">secrets · critical</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SEC-002</strong><br>Local secrets, Terraform state and keys are never tracked<br><span class="muted">secrets · critical</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">VUL-001</strong><br>Workload images have no fixable HIGH/CRITICAL vulnerabilities<br><span class="muted">vulnerability · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">VUL-002</strong><br>Dockerfiles and Terraform have no HIGH/CRITICAL misconfigurations<br><span class="muted">vulnerability · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;local&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LNX-001</strong><br>Linux host matches the Ansible baseline (check mode reports no changes)<br><span class="muted">host_hardening · medium</span></td>
+    <td><span class="badge FAIL">FAIL</span></td>
+    <td>2 of 2 failed: bf-linux-lab: no failed or unreachable tasks; bf-linux-lab: check mode reports no changes
+      <details><summary>2 observations</summary>
+        <table>          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab: no failed or unreachable tasks</td>
+          <td class="mono">expected 0<br>observed {&#34;changed&#34;: 3, &#34;failures&#34;: 1, &#34;ignored&#34;: 0, &#34;ok&#34;: 11, &#34;rescued&#34;: 0, &#34;skipped&#34;: 0, &#34;unreachable&#34;: 0}</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab: check mode reports no changes</td>
+          <td class="mono">expected 0<br>observed 3</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/LNX-001/check-mode.json">evidence/LNX-001/check-mode.json</a> sha256:42e324a952b2<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LNX-002</strong><br>Linux baseline audit passes for every item the host kind can verify<br><span class="muted">host_hardening · high</span></td>
+    <td><span class="badge FAIL">FAIL</span></td>
+    <td>17 item(s) verified (10 failed), 9 not applicable on container
+      <details><summary>19 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>bf-linux-lab: audited as container</td>
+          <td class="mono">expected container<br>observed container</td></tr>
+          <tr class=""><td>✓</td><td>bf-linux-lab LNX-PERM-01: passwd and group files are 0644 root:root</td>
+          <td class="mono">expected PASS<br>observed 0644 root:root</td></tr>
+          <tr class=""><td>✓</td><td>bf-linux-lab LNX-PERM-02: shadow files grant no access to anyone but root</td>
+          <td class="mono">expected PASS<br>observed 0000 root:root</td></tr>
+          <tr class=""><td>✓</td><td>bf-linux-lab LNX-ACC-01: root is the only UID 0 account</td>
+          <td class="mono">expected PASS<br>observed [&#34;root&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>bf-linux-lab LNX-ACC-02: no account has an empty password field</td>
+          <td class="mono">expected PASS<br>observed none</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-ACC-03: default umask 027 for login shells and login.defs</td>
+          <td class="mono">expected PASS<br>observed FileNotFoundError: [Errno 2] No such file or directory: &#39;/etc/login.defs&#39;</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-ACC-04: password ageing defaults for future password accounts</td>
+          <td class="mono">expected PASS<br>observed FileNotFoundError: [Errno 2] No such file or directory: &#39;/etc/login.defs&#39;</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-ACC-05: core dumps are restricted</td>
+          <td class="mono">expected PASS<br>observed missing</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-ADM-01: sudo uses a pty and logs to its own file</td>
+          <td class="mono">expected PASS<br>observed missing</td></tr>
+          <tr class=""><td>✓</td><td>bf-linux-lab LNX-PKG-01: legacy network clients and servers are not installed</td>
+          <td class="mono">expected PASS<br>observed none installed</td></tr>
+          <tr class=""><td>✓</td><td>bf-linux-lab LNX-PKG-02: no security updates pending</td>
+          <td class="mono">expected PASS<br>observed none</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-KRN-01: kernel parameter file declares the hardened values</td>
+          <td class="mono">expected PASS<br>observed missing</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-KRN-03: rarely used filesystems and protocols cannot be loaded</td>
+          <td class="mono">expected PASS<br>observed missing</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-LOG-01: journald is persistent with bounded size and retention</td>
+          <td class="mono">expected PASS<br>observed missing</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-LOG-02: audit rules cover identity, privilege, time and Docker changes</td>
+          <td class="mono">expected PASS<br>observed missing</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-CTR-01: Docker daemon defaults: no-new-privileges, icc off, live-restore, log rotation</td>
+          <td class="mono">expected PASS<br>observed missing</td></tr>
+          <tr class=""><td>✓</td><td>bf-linux-lab LNX-CTR-02: no user is a member of the docker group</td>
+          <td class="mono">expected PASS<br>observed no docker group</td></tr>
+          <tr class="obs-fail"><td>✗</td><td>bf-linux-lab LNX-FW-01: host firewall ruleset declares a default-drop input chain</td>
+          <td class="mono">expected PASS<br>observed missing</td></tr>
+          <tr class=""><td>✓</td><td>bf-linux-lab: at least 15 items verified</td>
+          <td class="mono">expected 15<br>observed 17</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/LNX-002/host-audit.json">evidence/LNX-002/host-audit.json</a> sha256:20bdc2e1e33a<br><a href="evidence/LNX-002/not-applicable.json">evidence/LNX-002/not-applicable.json</a> sha256:b1c76c85c860<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LNX-102</strong><br>Linux baseline audit passes on the EC2 host, including runtime and IMDSv2 items<br><span class="muted">host_hardening · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-201</strong><br>The runner uses temporary credentials in the lab account, never root<br><span class="muted">iam · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-202</strong><br>Runtime and verifier roles allow what they need and deny representative escalations (policy simulation)<br><span class="muted">iam · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-204</strong><br>The CI verifier role is read-only (policy simulation)<br><span class="muted">iam · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-203</strong><br>Attempted state-changing calls by the CI verifier role are denied (EC2 DryRun)<br><span class="muted">iam · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">NET-101</strong><br>Security groups expose only HTTPS to approved ranges; canary and default groups are empty<br><span class="muted">network_exposure · critical</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">NET-111</strong><br>On the EC2 host only the edge publishes a port, 443 on all interfaces (the security group limits who reaches it)<br><span class="muted">network_exposure · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">NET-103</strong><br>From an approved client, only TCP 443 answers on the instance&#39;s public address<br><span class="muted">network_exposure · critical</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">HST-101</strong><br>Workload instance is x86-64, IMDSv2-only, keyless, encrypted, edge group only<br><span class="muted">host_hardening · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SSM-001</strong><br>The instance is managed by Systems Manager (no SSH needed)<br><span class="muted">iam · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LOG-101</strong><br>CloudTrail is logging, validated, encrypted and delivering<br><span class="muted">logging · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LOG-102</strong><br>A request through the edge reaches CloudWatch Logs with its request ID<br><span class="muted">logging · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">DET-101</strong><br>Deployed CloudWatch and EventBridge detections match detections/<br><span class="muted">detection · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">DRF-101</strong><br>The deployed lab matches Terraform (no drift)<br><span class="muted">drift · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">VUL-101</strong><br>Prowler finds no unaccepted critical or high issue in the services the lab uses<br><span class="muted">vulnerability · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not linux-lab
+    </td>
+  </tr>
+</table>
+<p class="muted">Generated from recorded results only; no check was re-executed to produce this page. Synthetic data; local lab environment unless stated otherwise.</p>
+</body>
+</html>

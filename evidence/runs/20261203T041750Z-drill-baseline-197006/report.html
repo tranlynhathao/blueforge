@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlueForge run 20261203T041750Z-drill-baseline-197006</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#57606a; --line:#d0d7de; --bg:#ffffff; --pass:#1a7f37; --fail:#cf222e;
+          --err:#9a6700; --nt:#6e7781; --na:#8c959f; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg);
+         margin: 0 auto; max-width: 1080px; padding: 32px 24px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); } code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+  .PASS { background: var(--pass); } .FAIL { background: var(--fail); } .ERROR { background: var(--err); }
+  .NOT_TESTED { background: var(--nt); } .NOT_APPLICABLE { background: var(--na); }
+  .meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 16px 0; }
+  .meta div:nth-child(odd) { color: var(--muted); }
+  .counts span { margin-right: 12px; }
+  details { margin: 4px 0 12px; } summary { cursor: pointer; color: var(--muted); }
+  .obs-fail { color: var(--fail); } .integrity-bad { border: 2px solid var(--fail); padding: 8px 12px; }
+  .integrity-ok { border: 1px solid var(--line); padding: 8px 12px; }
+</style>
+</head>
+<body>
+<h1>BlueForge drill run</h1>
+<div class="muted mono">20261203T041750Z-drill-baseline-197006</div>
+
+<div class="meta">
+  <div>Environment</div><div>linux-lab (linux-lab)</div>
+  <div>Started / finished (UTC)</div><div>2026-12-03T04:17:50.056Z / 2026-12-03T04:21:06.007Z</div>
+  <div>Source revision</div><div class="mono">0abd4fc13101b459ee27537bbd3d8285f3fd55a0</div>
+  <div>Control spec sha256</div><div class="mono">f9c8befef08bd10837897336a3b54d42684902f18e66600d65513ac05505c78c</div>
+  <div>Runner</div><div>blueforge 0.1.0 on Darwin/arm64, Python 3.15.0</div>
+  <div>Tools</div><div class="mono">docker: 29.8.2<br>gitleaks: 8.30.1<br>nmap: Nmap version 7.991 ( https://nmap.org )<br>openssl: OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)<br>prowler: not installed<br>terraform: 1.17.1<br>trivy: Version: 0.76.2</div>
+</div>
+
+<div class="integrity-ok">
+  Evidence integrity verified: every referenced file exists and matches its recorded SHA-256.
+</div>
+
+<h2>Summary</h2>
+<div class="counts"><span><span class="badge PASS">PASS</span> 1</span></div>
+
+<h2>Drill: baseline</h2>
+<p></p>
+<table>
+  <tr><th>Time (UTC)</th><th>Step</th><th>Detail</th></tr>
+  <tr><td class="mono">2026-12-03T04:17:50.998Z</td><td>apply-1-start</td><td>ansible-playbook baseline.yml (run 1)</td></tr>
+  <tr><td class="mono">2026-12-03T04:19:51.525Z</td><td>apply-1-end</td><td>{&#34;bf-linux-lab&#34;: {&#34;changed&#34;: 16, &#34;failures&#34;: 0, &#34;ignored&#34;: 0, &#34;ok&#34;: 30, &#34;rescued&#34;: 0, &#34;skipped&#34;: 15, &#34;unreachable&#34;: 0}}</td></tr>
+  <tr><td class="mono">2026-12-03T04:19:51.528Z</td><td>apply-2-start</td><td>ansible-playbook baseline.yml (run 2)</td></tr>
+  <tr><td class="mono">2026-12-03T04:21:03.413Z</td><td>apply-2-end</td><td>{&#34;bf-linux-lab&#34;: {&#34;changed&#34;: 0, &#34;failures&#34;: 0, &#34;ignored&#34;: 0, &#34;ok&#34;: 30, &#34;rescued&#34;: 0, &#34;skipped&#34;: 10, &#34;unreachable&#34;: 0}}</td></tr>
+  <tr><td class="mono">2026-12-03T04:21:06.004Z</td><td>audit</td><td>1 host(s) audited</td></tr>
+</table>
+<h3>Outcome: <span class="badge PASS">PASS</span></h3>
+<p>all drill assertions held</p>
+
+<h2>Controls</h2>
+<table>
+  <tr><th>Control</th><th>Status</th><th>Summary</th></tr>
+  <tr>
+    <td><strong class="mono">DRILL-BASELINE</strong><br>Detection drill: baseline<br><span class="muted">detection · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>all drill assertions held
+      <details><summary>8 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>run 1 bf-linux-lab: no failures</td>
+          <td class="mono">expected 0<br>observed {&#34;changed&#34;: 16, &#34;failures&#34;: 0, &#34;ignored&#34;: 0, &#34;ok&#34;: 30, &#34;rescued&#34;: 0, &#34;skipped&#34;: 15, &#34;unreachable&#34;: 0}</td></tr>
+          <tr class=""><td>✓</td><td>run 2 bf-linux-lab: no failures</td>
+          <td class="mono">expected 0<br>observed {&#34;changed&#34;: 0, &#34;failures&#34;: 0, &#34;ignored&#34;: 0, &#34;ok&#34;: 30, &#34;rescued&#34;: 0, &#34;skipped&#34;: 10, &#34;unreachable&#34;: 0}</td></tr>
+          <tr class=""><td>✓</td><td>run 1: ansible-playbook exit code</td>
+          <td class="mono">expected 0<br>observed 0</td></tr>
+          <tr class=""><td>✓</td><td>run 2: ansible-playbook exit code</td>
+          <td class="mono">expected 0<br>observed 0</td></tr>
+          <tr class=""><td>✓</td><td>run 2 bf-linux-lab: idempotent (changed == 0)</td>
+          <td class="mono">expected 0<br>observed 0</td></tr>
+          <tr class=""><td>✓</td><td>audit: ansible-playbook exit code</td>
+          <td class="mono">expected 0<br>observed 0</td></tr>
+          <tr class=""><td>✓</td><td>same hosts in both applies and the audit</td>
+          <td class="mono">expected [&#34;bf-linux-lab&#34;]<br>observed [[&#34;bf-linux-lab&#34;], [&#34;bf-linux-lab&#34;], [&#34;bf-linux-lab&#34;]]</td></tr>
+          <tr class=""><td>✓</td><td>bf-linux-lab: audit has no failing item</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/DRILL-BASELINE/apply-1.json">evidence/DRILL-BASELINE/apply-1.json</a> sha256:862f1a9fc3a6<br><a href="evidence/DRILL-BASELINE/apply-2.json">evidence/DRILL-BASELINE/apply-2.json</a> sha256:d5ac1dae104f<br><a href="evidence/DRILL-BASELINE/audit.json">evidence/DRILL-BASELINE/audit.json</a> sha256:d2fdc72df1d8<br></div>    </td>
+  </tr>
+</table>
+<p class="muted">Generated from recorded results only; no check was re-executed to produce this page. Synthetic data; local lab environment unless stated otherwise.</p>
+</body>
+</html>
