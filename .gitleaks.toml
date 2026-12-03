@@ -2,15 +2,24 @@
 # generated material and are excluded from Git by .gitignore (SEC-002 checks
 # that they stay untracked). Patterns are unanchored because `gitleaks dir`
 # reports absolute paths.
+#
+# Evidence runs (runs/ and the committed evidence/runs/) ARE scanned. The only
+# exception is the SHA-256 digests in their manifest.json files, which the
+# generic-api-key rule mistakes for keys when a file name contains "api".
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Local generated secrets, evidence runs and tool caches (all git-ignored)"
+[[allowlists]]
+description = "Local generated secrets and tool caches (all git-ignored)"
 paths = [
   '''(^|/)\.secrets/''',
-  '''(^|/)runs/''',
   '''(^|/)\.venv/''',
   '''(^|/)\.terraform/''',
+  '''(^|/)\.ansible/''',
   '''(^|/)__pycache__/''',
 ]
+
+[[allowlists]]
+description = "SHA-256 digests in evidence manifests: a file name mapped to 64 hex characters"
+regexTarget = "match"
+regexes = ['''\.(json|jsonl|txt|xml|html|log)":\s*"[0-9a-f]{64}"?$''']
