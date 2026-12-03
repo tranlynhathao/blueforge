@@ -155,14 +155,26 @@ data "aws_iam_policy_document" "verifier" {
       "events:ListTargetsByRule",
       "sns:GetTopicAttributes",
       "sns:ListSubscriptionsByTopic",
-      "kms:DescribeKey",
-      "kms:GetKeyRotationStatus",
+    ]
+    resources = ["*"]
+  }
+
+  # Metadata reads that support resource-level scoping stay on lab resources.
+  statement {
+    sid       = "ObserveLabKey"
+    actions   = ["kms:DescribeKey", "kms:GetKeyRotationStatus"]
+    resources = [aws_kms_key.lab.arn]
+  }
+
+  statement {
+    sid = "ObserveLabBuckets"
+    actions = [
       "s3:GetBucketPublicAccessBlock",
       "s3:GetBucketPolicy",
       "s3:GetEncryptionConfiguration",
       "s3:GetBucketVersioning",
     ]
-    resources = ["*"]
+    resources = ["arn:${local.partition}:s3:::${local.name}-*"]
   }
 
   statement {

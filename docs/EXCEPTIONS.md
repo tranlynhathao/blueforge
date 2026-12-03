@@ -30,3 +30,16 @@ than passing it silently.
 | Residual risk | Exfiltration by a compromised edge over HTTPS would not be detected: there are no VPC flow logs and no DNS query logging in this lab (both are listed as next steps). Accepted for a short-lived lab with synthetic data only. Not acceptable for a system holding real customer data. |
 | Owner | Project owner |
 | Review by | Before any deployment longer than the approved window, or 2027-01-31 |
+
+## EXC-003: the deploying identity has administrator permissions
+
+| | |
+|---|---|
+| Control | Least privilege for the human operator who runs `terraform apply` and `destroy` (independent review 1, IAM finding) |
+| Rule | The IAM Identity Center permission set used through the `blueforge` profile is `AdministratorAccess` for the approved window ([OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 3). It includes `iam:PassRole`, role and policy creation, and policy attachment. |
+| Reason | Terraform creates IAM roles, an instance profile, an OIDC provider, KMS keys and policies. A custom deployer policy that does this but cannot escalate needs permission boundaries and resource-scoped `iam:PassRole`, and it can only be trusted after a real apply and destroy have exercised it. Writing one untested would either break the deployment or give a false sense of restriction. |
+| Compensating controls | Temporary SSO credentials (no access keys), never root. The plan gate rejects identity policies with wildcard, IAM-write, PassRole, STS or execution grants and managed policies outside the allowlist, before apply. `allowed_account_ids` pins the provider to the lab account. CloudTrail records every call of the session. The permission set is assigned only for the window and removed at teardown. |
+| Residual risk | A mistake or a compromised operator session could change anything in the account during the window. Acceptable for a personal lab account holding no other workloads. |
+| Removal plan | After the first real apply and destroy, derive a deployer policy from the CloudTrail record of that session, add a permission boundary on the roles it creates, and limit `iam:PassRole` to the two BlueForge roles with `iam:PassedToService`. |
+| Owner | Project owner |
+| Review by | Before any second deployment, or 2027-01-31 |
