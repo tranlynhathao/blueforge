@@ -10,8 +10,13 @@ State on 2026-12-03. Statuses:
 Sections are separate claims and are never combined into one score. A PASS
 holds for the commit named with it; a later commit gets a new run before it
 inherits the claim. Command output (tests, linters, scanners) for one clean
-commit is in [`docs/verification/25571a959144/`](verification/25571a959144/SUMMARY.txt),
-recorded by `scripts/record-verification.sh`.
+commit is in [`docs/verification/a45b123c3f9e/`](verification/a45b123c3f9e/SUMMARY.txt),
+recorded by `scripts/record-verification.sh`; the previous record,
+[`docs/verification/25571a959144/`](verification/25571a959144/SUMMARY.txt), is kept.
+Evidence runs (local stack, container baseline) were last published at
+`25571a9`; later commits changed the AWS code paths, the plan gate, the
+evidence checks and the site, not the stack or the baseline, and CI re-runs
+the stack with strict verification on every push.
 
 ## 1. Local (Docker Compose stack)
 
@@ -19,11 +24,11 @@ recorded by `scripts/record-verification.sh`.
 |---|---|---|
 | Local controls (16 defined for `local`) | **PASS** 16 of 16 at `25571a9` | `20261203T050840Z-verify-local-0b4b6b` |
 | Reproduction from a fresh clone | **PASS** on `86b8905`; later commits not re-cloned | `20261202T154221Z-verify-local-fa2ccd` |
-| Negative tests (a seeded insecure stack must fail) | **PASS** at `25571a9`: 2 tests | `docs/verification/25571a959144/pytest-integration.txt` |
+| Negative tests (a seeded insecure stack must fail) | **PASS** at `a45b123`: 2 tests | `docs/verification/a45b123c3f9e/pytest-integration.txt` |
 | WAF tuning at paranoia level 2 | **PASS**: 5 false positives → 0, attacks still blocked | `…e925ec` → `…b0449f`, [WAF_TUNING.md](WAF_TUNING.md) |
 | FND-001 (fixable HIGH CVEs in the edge image) | **PASS** closed by retest | `…22c14d` → `…3a4f91`, [FINDINGS.md](FINDINGS.md) |
-| Unit tests (runner, AWS logic on stubbed responses, plan gate, site, evidence tamper) | **PASS** at `25571a9`: 154 tests | `docs/verification/25571a959144/pytest-unit.txt` |
-| Go tests (sample API) | **PASS** at `25571a9` | `docs/verification/25571a959144/go-test.txt` |
+| Unit tests (runner, AWS logic on stubbed responses, plan gate, site, evidence tamper) | **PASS** at `a45b123`: 242 tests | `docs/verification/a45b123c3f9e/pytest-unit.txt` |
+| Go tests (sample API) | **PASS** at `a45b123` | `docs/verification/a45b123c3f9e/go-test.txt` |
 
 ## 2. Host (Linux baseline)
 
@@ -31,7 +36,8 @@ recorded by `scripts/record-verification.sh`.
 |---|---|---|
 | Ansible baseline in an AL2023 container | **PASS** at `25571a9` for the 17 file-scope items: the unhardened container fails 10, the hardened one fails none. The 9 runtime and cloud items need EC2 | `20261203T051133Z-verify-linux-lab-d47d96` → `20261203T051608Z-verify-linux-lab-4585bf`, [LINUX_BASELINE.md](LINUX_BASELINE.md) |
 | Baseline idempotency | **PASS** at `25571a9`: 16 changed, then 0; exit codes and host coverage asserted | `20261203T051254Z-drill-baseline-1f87cc` |
-| ansible-lint, production profile | **PASS** at `25571a9`: 0 failures | `docs/verification/25571a959144/ansible-lint.txt` |
+| ansible-lint, production profile | **PASS** at `a45b123`: 0 failures | `docs/verification/a45b123c3f9e/ansible-lint.txt` |
+| Deploy play checks its target before copying secrets; staged tarballs removed on failure | **PASS** (static test); **NOT_TESTED** on EC2 | `tests/unit/test_ansible_static.py` |
 | EC2 host audit (LNX-102), systemd, firewall, kernel and EC2 controls | **NOT_TESTED** | The container cannot verify these; they need the EC2 instance |
 
 ## 3. AWS
@@ -43,11 +49,12 @@ how a check decides and are not cloud evidence.
 | Item | Status | Note |
 |---|---|---|
 | AWS CLI | **PASS** | Repaired with owner approval on 2026-12-03: `aws-cli/2.43.2` (Homebrew), arm64 |
-| Session Manager plugin | **BLOCKED** | The Homebrew cask needs an administrator password (`sudo`), which only the owner can enter: `brew install --cask session-manager-plugin` |
+| Session Manager plugin | **PASS** | Installed by the owner; checked on 2026-12-03: `session-manager-plugin 1.2.896.0`, arm64, self-check "installed successfully" |
 | Non-root SSO profile `blueforge`, budget, approved CIDR, alert e-mail | **BLOCKED** | [OWNER_ACTIONS.md](OWNER_ACTIONS.md) steps 3–5 |
 | Cost plan | **PASS** (document) | Dec 6–13 window, ≈ $7.67 (≈ $8.44 with 10% VAT), daily cumulative table, Dec 13 deadline. [CLOUD_COST_AND_DEPLOYMENT_PLAN.md](CLOUD_COST_AND_DEPLOYMENT_PLAN.md) |
-| Terraform static checks | **PASS** at `25571a9` | `docs/verification/25571a959144/terraform-validate.txt`, `trivy-terraform.txt`. Trivy: two CRITICAL AWS-0104 accepted as EXC-002; open LOW/MEDIUM listed there |
-| Plan review gate | **PASS** on synthetic plans (unit tests); **NOT_TESTED** on a real plan | `blueforge plan-review` |
+| Terraform static checks | **PASS** at `a45b123` | `docs/verification/a45b123c3f9e/terraform-validate.txt`, `trivy-terraform.txt`. Trivy: two CRITICAL AWS-0104 accepted as EXC-002; open LOW/MEDIUM listed there |
+| Plan review gate | **PASS** on synthetic plans (unit tests, modelled on the provider schema); **NOT_TESTED** on a real plan | `blueforge plan-review --plan`; also checks the Terraform source |
+| Policies as applied | **NOT_TESTED** | `blueforge plan-review --state` right after apply; a failure means destroy ([OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 7) |
 | Provisioning (`terraform apply`) | **BLOCKED** | Needs the owner's explicit approval of the reviewed plan; budget approval is not apply approval |
 | Network: security groups, external scan, instance settings (NET-101, NET-103, NET-111, HST-101) | **NOT_TESTED** | |
 | SSM (SSM-001), TLS and WAF on EC2 | **NOT_TESTED** | Private lab CA; never described as publicly trusted |
@@ -58,10 +65,11 @@ how a check decides and are not cloud evidence.
 | Item | Status | Note |
 |---|---|---|
 | Three separate identities (operator SSO, EC2 runtime role, read-only CI verifier) | **PASS** (design, Terraform validated) | `infra/terraform/iam.tf` |
-| Runtime and verifier grants contain no wildcard, IAM-write, PassRole, STS or execution action | **PASS** (unit test over the real `iam.tf` grants) | `tests/unit/test_plan_review.py` |
-| Verifier trust: GitHub OIDC immutable subject (`repo:OWNER@ID/REPO@ID:environment:aws-lab:job_workflow_ref:…`), exact `StringEquals`, `aud` = `sts.amazonaws.com` | **PASS** (design); **NOT_TESTED** against a real token | Claims-only run (no AWS call) planned before apply: [OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 8 |
-| Real token claims (claims-only run, no AWS call) | **BLOCKED** | Needs the owner's repository settings: OIDC subject template and the `aws-lab` environment ([OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 8) |
-| Denial of other branches, workflows, environments | **NOT_TESTED** | Needs the deployed role and a real token |
+| Runtime and verifier grants contain no wildcard, IAM-write, PassRole, STS or execution action, and name only lab resources | **PASS** (unit tests; the real Terraform source passes the source check) | `tests/unit/test_plan_review.py` |
+| GitHub environment with required reviewers | **Not available** | Environments are not offered for this private repository on the account's plan; no plan was bought and visibility was not changed. Replaced by: manual dispatch on `main` only, exact claim conditions, a read-only role, no secrets or `id-token` in pull-request workflows |
+| Verifier trust: seven exact `StringEquals` conditions (aud, immutable `sub` `repo:OWNER@ID/REPO@ID:ref:refs/heads/main`, repository_id, repository_owner_id, ref, job_workflow_ref, actor_id) from `infra/terraform/github-oidc.json` | **PASS** (design; the plan gate compares the rendered trust with the file) | `infra/terraform/iam.tf` |
+| Real token claims (claims-only run, no AWS call) | **PASS** at `5cea8fb`: all seven values matched; no `environment` claim; only selected claims recorded, never the token | [run 47104360813](https://github.com/tranlynhathao/blueforge/actions/runs/47104360813), [`evidence/ci-runs.json`](../evidence/ci-runs.json) |
+| STS accepts the trust; other branches, workflows and actors are denied | **NOT_TESTED** | Needs the deployed role |
 | IAM simulation and DryRun denials (IAM-201–204) | **NOT_TESTED** | Simulated and executed checks are labelled separately in evidence |
 | Deployer permissions | **Accepted exception** | `AdministratorAccess` for the window, EXC-003 |
 
@@ -88,24 +96,28 @@ how a check decides and are not cloud evidence.
 
 | Item | Status | Note |
 |---|---|---|
-| Workflows lint clean | **PASS** at `25571a9`: actionlint 0 errors, zizmor 0 findings | `docs/verification/25571a959144/actionlint.txt`, `zizmor.txt`. Lint is not a CI pass |
-| CI run on GitHub | **PASS** at `c830483`: all four jobs (lint and unit tests, full-history gitleaks, Ansible baseline in AL2023, local stack with strict verification, drills and negative tests) | [run 47048783071](https://github.com/tranlynhathao/blueforge/actions/runs/47048783071). Earlier runs kept as recorded: a failure at `57686a3` (integration collection imported boto3; fixed in `223aa57`) and a cancellation at `223aa57` (apt install stalled; bounded in `c830483`). [`evidence/ci-runs.json`](../evidence/ci-runs.json) |
+| Workflows lint clean | **PASS** at `a45b123`: actionlint 0 errors, zizmor 0 findings (2 documented ignores: repository secrets in the manual cloud workflow, no environments available) | `docs/verification/a45b123c3f9e/actionlint.txt`, `zizmor.txt`. Lint is not a CI pass |
+| CI run on GitHub | **PASS** at `a45b123`: all four jobs (lint and unit tests, full-history gitleaks, Ansible baseline in AL2023, local stack with strict verification, drills and negative tests) | [run 47128829797](https://github.com/tranlynhathao/blueforge/actions/runs/47128829797). The run on `b6dd931` failed (a made-up test value in history, now exempted by exact fingerprint; a Galaxy download timeout). Every run, including the failure at `57686a3` and the cancellation at `223aa57`, is in [`evidence/ci-runs.json`](../evidence/ci-runs.json) |
 | Cloud verification workflow | **NOT_TESTED** | Needs the deployed lab |
 
 ## 8. Independent review
 
-Two read-only review sessions run by an AI model, not by a person, on
-`92a82fd` and `d92c3c4`. This is not an independent human audit. Review 1
-found 2 High, 10 Medium and 3 Low issues; review 2 rated the handling of each
-(fixed, partial, accepted) and found 2 High, 4 Medium and 3 Low new issues in
-the fixes, plus two policy details checked against AWS documentation. All High findings are fixed. Every finding, its handling, fix
-commits and what is still open: [REVIEW_FINDINGS.md](REVIEW_FINDINGS.md).
+Five read-only review sessions run by an AI model, not by a person, on
+`92a82fd`, `d92c3c4`, `5cea8fb` (the release candidate), `a3d313e` and
+`b6dd931`. This is not an independent human audit. Each round found gaps that
+the previous fixes left, mostly in the plan gate. Every High finding is fixed,
+except that policies Terraform renders only at apply time are verified right
+after apply rather than before it (R4-H1). Every finding, its status (fixed,
+accepted with the residual stated, deferred, open), the fix commits and what
+is still open: [REVIEW_FINDINGS.md](REVIEW_FINDINGS.md).
 
 | Item | Status |
 |---|---|
 | Review 1 findings handled | **PASS**: fixed, or accepted as EXC-003; open items listed |
 | Review 2 findings handled | **PASS**: fixed, or accepted as EXC-004; open items listed |
-| Re-review of the review 2 fixes | **NOT_TESTED** |
+| Review 3 (release candidate `5cea8fb`) findings handled | **PASS**: 2 High fixed; Medium and Low fixed, or accepted with the residual stated; the drill C race deferred |
+| Review 4 (fixes, `a3d313e`) findings handled | **PARTIAL**: fixed, except the new High (apply-time policies), which is closed only after apply by the state check |
+| Review 5 (fixes, `b6dd931`) findings handled | **PASS**: 2 High, 2 Medium, 2 Low fixed (`0c59b33`, `a45b123`), with tests; two residuals accepted. `0c59b33` itself was not reviewed again |
 
 ## 9. Public repository
 
@@ -113,7 +125,9 @@ commits and what is still open: [REVIEW_FINDINGS.md](REVIEW_FINDINGS.md).
 |---|---|---|
 | History audit before the first push | **PASS** | gitleaks over every commit and the tree: no leaks; no private paths, personal e-mail or tool attribution in any commit or file |
 | Author e-mail | **PASS** | History rewritten once to the GitHub no-reply address and re-signed; run records keep their original hashes, mapped in [`evidence/commit-map.json`](../evidence/commit-map.json) |
-| Private repository and push | **PASS** | `tranlynhathao/blueforge`, private, created 2026-12-03; only `main` pushed. Actions on a private repository draw on the account's included minutes (GitHub Free: $12 of compute a month); the three runs used about 67 job-minutes in total |
+| Private repository and push | **PASS** | `tranlynhathao/blueforge`, private, created 2026-12-03; only `main` on the remote, no tags, no other branches. Actions on a private repository draw on the account's included minutes |
+| Release audit of the remote (refs and reachable history) | **PASS** at `a45b123` | `git ls-remote`: only `main`. gitleaks over every reachable commit: no leaks. `git-ai-trace range`: clean. All commits authored and committed with the no-reply address. 39 of the 70 commits reachable at `5cea8fb` contain files that name the AI tools used (reviewer, session, a removed review file name); the current tree names none; kept as truthful history. Local-only `pre-rewrite-main` and the backup bundle were never pushed |
+| Commit signatures | **Not verified by GitHub** (`bad_email`) | Valid signatures by a key whose only user ID is not the committer address. Not used as evidence of authorship either way |
 | Public visibility | **BLOCKED** | Needs a separate release audit and the owner's approval |
 
 ## 10. Website
@@ -121,8 +135,8 @@ commits and what is still open: [REVIEW_FINDINGS.md](REVIEW_FINDINGS.md).
 | Item | Status | Note |
 |---|---|---|
 | Build from committed evidence; refuses tampered evidence and broken references | **PASS** at `25571a9` | `blueforge site`, `docs/verification/25571a959144/pytest-unit.txt` (site tests) |
-| Accessibility and contrast | **PARTIAL** | Earlier check: axe 0 serious or critical issues on 6 pages, text contrast ≥ 5.5:1. That output was not recorded, so it is not repeated as a PASS here |
-| GitHub Pages publication | **BLOCKED** | Needs the owner's approval; the site would stay up after teardown |
+| Accessibility (axe-core, WCAG 2.0/2.1/2.2 A and AA rules) | **PASS** at `a45b123`: 43 pages, light and dark at 1280 px and light at 390 px, 0 violations | `docs/verification/a45b123c3f9e/axe-site.txt` (axe-core 4.14.1, Chromium; automated rules only, not a full manual audit) |
+| GitHub Pages publication | **BLOCKED** (prepared) | `.github/workflows/pages.yml`: manual, `main` only, builds from committed evidence. Not enabled: on GitHub Free, Pages needs a public repository, and publishing is the owner's decision ([OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 9) |
 
 ## 11. Demo
 

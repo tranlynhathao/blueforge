@@ -47,5 +47,12 @@
     "commit": "b6dd93141f96c439306c5be74d53b79dcfa4c81b",
     "conclusion": "failure",
     "note": "Two jobs failed, so the stack and baseline jobs were skipped: the full-history secret scan reported a made-up test value committed in d034202 (not a credential; exempted by commit, file, rule and line in .gitleaksignore in 0c59b33), and Ansible lint timed out downloading a collection from Galaxy."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47128829797",
+    "commit": "a45b123c3f9ebdf5a36bc736c31ea5dff5cbe292",
+    "conclusion": "success",
+    "note": "All four jobs passed after the review 3-5 fixes: lint and unit tests, full-history secret scan (with the one pinned exemption), the local stack with strict verification, drills and negative tests, and the Ansible baseline in an AL2023 container (job time 8.0 min in total)."
   }
 ]

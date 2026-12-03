@@ -1,0 +1,4 @@
+$ uv run blueforge check-evidence
+# commit a45b123c3f9e, 2026-12-03T14:40:02Z
+0 integrity problem(s) in evidence/
+# exit code 0

@@ -1,0 +1,4 @@
+$ bash -c cd workloads/sample-api && go test -count=1 ./...
+# commit a45b123c3f9e, 2026-12-03T14:39:49Z
+ok  	github.com/blueforge-lab/sample-api	0.015s
+# exit code 0

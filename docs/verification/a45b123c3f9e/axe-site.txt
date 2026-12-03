@@ -1,0 +1,943 @@
+$ env NODE_PATH=~/.agent-os/design-harness/node/node_modules node scripts/axe-check.mjs site/dist
+# commit a45b123c3f9e, 2026-12-03T14:40:06Z
+{
+  "axe_core": "4.14.1",
+  "browser": "chromium 151.0.7922.34",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "pages_checked": 43,
+  "views": [
+    {
+      "scheme": "light",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "scheme": "dark",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "scheme": "light",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "totals": {
+    "critical": 0,
+    "serious": 0,
+    "moderate": 0,
+    "minor": 0
+  },
+  "results": [
+    {
+      "page": "acceptance.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "architecture.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "ci.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 21,
+      "violations": []
+    },
+    {
+      "page": "cloud.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "controls.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 21,
+      "violations": []
+    },
+    {
+      "page": "demo.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "drills.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "findings.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "index.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "limitations.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 17,
+      "violations": []
+    },
+    {
+      "page": "linux-baseline.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "owner-actions.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "reproducibility.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 17,
+      "violations": []
+    },
+    {
+      "page": "reviews.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "runbooks.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 17,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T151819Z-verify-local-22c14d.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T151850Z-verify-local-e925ec.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152012Z-verify-local-3a4f91.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152103Z-verify-local-b0449f.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152132Z-drill-waf-63a6f1.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152133Z-drill-authz-ee6025.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T154221Z-verify-local-fa2ccd.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T154241Z-drill-waf-edd984.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T154242Z-drill-authz-a4d609.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T022758Z-verify-linux-lab-0af377.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T023053Z-drill-baseline-4a69f5.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T023512Z-verify-linux-lab-807d0f.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T024902Z-verify-local-6e6fc4.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T024923Z-drill-waf-96013c.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T024926Z-drill-authz-ebf434.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T032359Z-verify-local-bc3aa1.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T041619Z-verify-linux-lab-ab65dc.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T041750Z-drill-baseline-197006.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T042106Z-verify-linux-lab-67ba46.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T050840Z-verify-local-0b4b6b.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T050907Z-drill-waf-4ba1fe.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T050909Z-drill-authz-87e88b.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T051133Z-verify-linux-lab-d47d96.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T051254Z-drill-baseline-1f87cc.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T051608Z-verify-linux-lab-4585bf.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "waf-tuning.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "workload-contract.html",
+      "scheme": "light",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "acceptance.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "architecture.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "ci.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 21,
+      "violations": []
+    },
+    {
+      "page": "cloud.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "controls.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 21,
+      "violations": []
+    },
+    {
+      "page": "demo.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "drills.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "findings.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "index.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "limitations.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 17,
+      "violations": []
+    },
+    {
+      "page": "linux-baseline.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "owner-actions.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "reproducibility.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 17,
+      "violations": []
+    },
+    {
+      "page": "reviews.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "runbooks.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 17,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T151819Z-verify-local-22c14d.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T151850Z-verify-local-e925ec.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152012Z-verify-local-3a4f91.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152103Z-verify-local-b0449f.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152132Z-drill-waf-63a6f1.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152133Z-drill-authz-ee6025.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T154221Z-verify-local-fa2ccd.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T154241Z-drill-waf-edd984.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T154242Z-drill-authz-a4d609.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T022758Z-verify-linux-lab-0af377.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T023053Z-drill-baseline-4a69f5.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T023512Z-verify-linux-lab-807d0f.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T024902Z-verify-local-6e6fc4.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T024923Z-drill-waf-96013c.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T024926Z-drill-authz-ebf434.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T032359Z-verify-local-bc3aa1.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T041619Z-verify-linux-lab-ab65dc.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T041750Z-drill-baseline-197006.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T042106Z-verify-linux-lab-67ba46.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T050840Z-verify-local-0b4b6b.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T050907Z-drill-waf-4ba1fe.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T050909Z-drill-authz-87e88b.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T051133Z-verify-linux-lab-d47d96.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T051254Z-drill-baseline-1f87cc.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T051608Z-verify-linux-lab-4585bf.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "waf-tuning.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "workload-contract.html",
+      "scheme": "dark",
+      "width": 1280,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "acceptance.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "architecture.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "ci.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 21,
+      "violations": []
+    },
+    {
+      "page": "cloud.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 21,
+      "violations": []
+    },
+    {
+      "page": "controls.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 22,
+      "violations": []
+    },
+    {
+      "page": "demo.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "drills.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "findings.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "index.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 21,
+      "violations": []
+    },
+    {
+      "page": "limitations.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 17,
+      "violations": []
+    },
+    {
+      "page": "linux-baseline.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "owner-actions.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 19,
+      "violations": []
+    },
+    {
+      "page": "reproducibility.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 18,
+      "violations": []
+    },
+    {
+      "page": "reviews.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "runbooks.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 17,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T151819Z-verify-local-22c14d.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T151850Z-verify-local-e925ec.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 24,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152012Z-verify-local-3a4f91.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152103Z-verify-local-b0449f.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152132Z-drill-waf-63a6f1.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T152133Z-drill-authz-ee6025.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T154221Z-verify-local-fa2ccd.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T154241Z-drill-waf-edd984.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261202T154242Z-drill-authz-a4d609.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T022758Z-verify-linux-lab-0af377.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T023053Z-drill-baseline-4a69f5.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T023512Z-verify-linux-lab-807d0f.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T024902Z-verify-local-6e6fc4.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T024923Z-drill-waf-96013c.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T024926Z-drill-authz-ebf434.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T032359Z-verify-local-bc3aa1.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T041619Z-verify-linux-lab-ab65dc.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T041750Z-drill-baseline-197006.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T042106Z-verify-linux-lab-67ba46.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T050840Z-verify-local-0b4b6b.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T050907Z-drill-waf-4ba1fe.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T050909Z-drill-authz-87e88b.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T051133Z-verify-linux-lab-d47d96.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T051254Z-drill-baseline-1f87cc.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs/20261203T051608Z-verify-linux-lab-4585bf.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 25,
+      "violations": []
+    },
+    {
+      "page": "runs.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "waf-tuning.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 20,
+      "violations": []
+    },
+    {
+      "page": "workload-contract.html",
+      "scheme": "light",
+      "width": 390,
+      "passes": 19,
+      "violations": []
+    }
+  ]
+}
+# exit code 0
