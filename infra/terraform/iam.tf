@@ -89,11 +89,11 @@ data "aws_iam_policy_document" "verifier_assume" {
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
-    # Exact subject: one repository, one ref. No wildcards.
+    # Exact subject: one repository, one GitHub environment. No wildcards.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:${var.github_ref}"]
+      values   = ["repo:${var.github_repository}:environment:${var.github_environment}"]
     }
   }
 }

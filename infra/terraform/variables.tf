@@ -37,10 +37,20 @@ variable "github_repository" {
   }
 }
 
-variable "github_ref" {
-  description = "Git ref allowed to assume the verifier role."
+variable "github_environment" {
+  description = <<-EOT
+    GitHub environment whose jobs may assume the verifier role. A job that
+    declares an environment receives the OIDC subject
+    repo:<owner>/<repo>:environment:<name> (not the ref form), so the trust
+    policy matches that exact subject. Branch and reviewer restrictions are
+    configured on the environment in GitHub.
+  EOT
   type        = string
-  default     = "refs/heads/main"
+  default     = "aws-lab"
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.-]{1,64}$", var.github_environment))
+    error_message = "Invalid environment name."
+  }
 }
 
 variable "create_github_oidc_provider" {

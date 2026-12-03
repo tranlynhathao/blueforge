@@ -1,0 +1,65 @@
+# Trusted context: read-only verification of the deployed AWS lab.
+#  - manual dispatch only; never runs for pull requests
+#  - the job uses the GitHub environment "aws-lab", which the owner restricts
+#    to the main branch and to required reviewers
+#  - the OIDC token's subject is repo:<owner>/<repo>:environment:aws-lab,
+#    which is the only subject the verifier role trusts (infra/terraform/iam.tf)
+#  - the role is read-only; checks that need SSM Run Command, the approved
+#    client CIDR or local Terraform state are not run here
+name: cloud-verify
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: read-only cloud controls (verifier role via OIDC)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: aws-lab
+    permissions:
+      contents: read # checkout only
+      id-token: write # request the GitHub OIDC token for the verifier role
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.BF_VERIFIER_ROLE_ARN }}
+          aws-region: ap-southeast-1
+          role-session-name: blueforge-cloud-verify-${{ github.run_id }}
+          role-duration-seconds: 900
+      - run: uv sync --extra aws --locked
+      - name: Environment file (no credentials; account ID from an environment secret)
+        env:
+          ACCOUNT_ID: ${{ secrets.BF_AWS_ACCOUNT_ID }}
+          ALLOWED_CIDRS: ${{ secrets.BF_ALLOWED_HTTPS_CIDRS }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          env = {"kind": "aws", "aws": {"account_id": os.environ["ACCOUNT_ID"], "region": "ap-southeast-1",
+                 "allowed_https_cidrs": json.loads(os.environ["ALLOWED_CIDRS"])}}
+          open("environments/aws.yaml", "w").write(json.dumps(env))
+          PY
+      - name: Read-only cloud controls
+        run: >
+          uv run blueforge verify --environment aws
+          -c IAM-201 -c IAM-202 -c IAM-203 -c IAM-204 -c NET-101 -c HST-101
+          -c SSM-001 -c LOG-101 -c DET-101
+      - name: Upload run record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cloud-verify-run
+          path: runs/
+          retention-days: 30

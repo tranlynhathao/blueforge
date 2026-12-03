@@ -1,0 +1,155 @@
+# Untrusted context: runs on pull requests (including forks) and pushes.
+# It has read-only repository access, no secrets and no id-token permission,
+# so it can never assume an AWS role. Cloud verification is in cloud-verify.yml.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  TRIVY_VERSION: 0.77.0
+  TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+
+jobs:
+  static:
+    name: lint, unit tests, specs, evidence, IaC
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: workloads/sample-api/go.mod
+          cache-dependency-path: workloads/sample-api/go.sum
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+      - run: uv sync --extra aws --locked
+      - name: Python lint
+        run: |
+          uv run ruff check blueforge tests
+          uv run ruff format --check blueforge tests
+      - name: Runner unit tests
+        run: uv run pytest -q
+      - name: Control and detection specifications
+        run: uv run blueforge validate
+      - name: Published evidence integrity
+        run: uv run blueforge check-evidence
+      - name: Sample API
+        working-directory: workloads/sample-api
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -count=1 ./...
+      - name: Terraform
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: Ansible lint
+        working-directory: configuration/ansible
+        run: uvx -p 3.13 ansible-lint baseline.yml audit.yml deploy.yml
+
+  secrets:
+    name: gitleaks (full history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks (pinned, checksum verified)
+        run: |
+          curl -sSfL -o gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gl.tgz" | sha256sum -c -
+          tar -xzf gl.tgz gitleaks && sudo install gitleaks /usr/local/bin/ && rm -f gl.tgz gitleaks
+      - run: gitleaks git . --no-banner --redact -c .gitleaks.toml
+      - run: gitleaks dir . --no-banner --redact -c .gitleaks.toml
+
+  local-stack:
+    name: local stack, controls, WAF regression, drills, negative tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    needs: static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - name: Install nmap
+        run: sudo apt-get update -q && sudo apt-get install -y -q nmap
+      - name: Install gitleaks and trivy (pinned, checksum verified)
+        run: |
+          curl -sSfL -o gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gl.tgz" | sha256sum -c -
+          curl -sSfL -o tv.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  tv.tgz" | sha256sum -c -
+          tar -xzf gl.tgz gitleaks && tar -xzf tv.tgz trivy
+          sudo install gitleaks trivy /usr/local/bin/ && rm -f gl.tgz tv.tgz gitleaks trivy
+      - run: uv sync --locked
+      - name: Start the stack
+        run: make up
+      # verify exits 1 on any FAIL and 2 on any ERROR; the job fails with it.
+      - name: Verify all local controls (includes WAF-001 regression corpus)
+        run: uv run blueforge verify --environment local --strict
+      - name: Detection drills
+        run: |
+          uv run blueforge drill --scenario waf
+          uv run blueforge drill --scenario authz
+      - name: Negative tests (seeded insecure stack must fail)
+        run: uv run pytest -q -m integration
+      - name: Upload run records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: local-runs
+          path: runs/
+          retention-days: 14
+
+  linux-baseline:
+    name: Ansible baseline on Amazon Linux 2023 container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: static
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+      - name: Install Ansible and collections
+        run: |
+          uv tool install --python 3.13 ansible-core==2.21.*
+          ansible-galaxy collection install -r configuration/ansible/requirements.yml
+      - run: uv sync --locked
+      - run: ./scripts/linux-lab.sh up
+      - name: Unhardened container must fail the audit
+        run: |
+          set +e
+          uv run blueforge verify --environment linux-lab --control LNX-002
+          test $? -eq 1
+      - name: Baseline drill (apply twice, second run changes nothing) and verify
+        run: make baseline-lab
+      - name: Upload run records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-lab-runs
+          path: runs/
+          retention-days: 14
