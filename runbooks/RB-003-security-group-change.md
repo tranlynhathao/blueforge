@@ -25,6 +25,6 @@ lab only Terraform (the CI deployment role) may change security groups.
 5. **Investigate the identity.** If not the pipeline: list the identity's
    other CloudTrail events in the window; disable its access keys or revoke
    role sessions.
-6. **Verify.** External scan (NET-003 in the AWS environment) shows only 443.
+6. **Verify.** External scan (NET-103 in the AWS environment) shows only 443, and NET-101 confirms the security groups match the approved rules.
 7. **Close.** Record event ID, identity, time to detect (event time → alert
    time), time to revert, and the verification run ID.
