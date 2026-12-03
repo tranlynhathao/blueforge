@@ -83,17 +83,17 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
-  github_owner = split("/", var.github_repository)[0]
-  github_name  = split("/", var.github_repository)[1]
-  # Immutable subject (GitHub OIDC reference): the repo segment carries the
-  # numeric owner and repository IDs; the rest follows the customized template
-  # ["repo", "context", "job_workflow_ref"]. The exact value is checked against
-  # a real token by the cloud-verify workflow's claims-only run before apply.
-  github_oidc_subject = join(":", [
-    "repo", "${local.github_owner}@${var.github_owner_id}/${local.github_name}@${var.github_repository_id}",
-    "environment", var.github_environment,
-    "job_workflow_ref", "${var.github_repository}/${var.github_workflow_path}@${var.github_ref}",
-  ])
+  # One committed file names the only GitHub identity the role trusts; the
+  # claims-only run of cloud-verify.yml checks a real token against the same
+  # file before any role exists.
+  github = jsondecode(file("${path.module}/github-oidc.json"))
+  # Default immutable subject of a job that uses no GitHub environment
+  # (environments are not available for this private repository's plan):
+  # repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:REF.
+  github_oidc_subject = format("repo:%s@%s/%s@%s:ref:%s",
+    split("/", local.github.repository)[0], local.github.owner_id,
+    split("/", local.github.repository)[1], local.github.repository_id,
+  local.github.ref)
   github_oidc_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:${local.partition}:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"
 }
 
@@ -104,22 +104,47 @@ data "aws_iam_policy_document" "verifier_assume" {
       type        = "Federated"
       identifiers = [local.github_oidc_arn]
     }
+    # Every condition is an exact StringEquals on a claim AWS supports as a
+    # condition key for GitHub; a missing claim never matches (fail closed).
+    # Together they replace a GitHub environment with a required reviewer,
+    # which this repository cannot have: one repository and owner by numeric
+    # ID, one branch, one workflow file at that branch, and one person who
+    # dispatched the run. cloud-verify.yml has no workflow_call trigger, so no
+    # other workflow can run it and present its job_workflow_ref.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
-    # Exact subject, no wildcards: one repository, one GitHub environment, one
-    # workflow file at one ref. GitHub only puts job_workflow_ref into the
-    # subject after the repository's OIDC subject template is customized
-    # (docs/OWNER_ACTIONS.md); until then no token matches and the role cannot
-    # be assumed (fail closed). The token's ref, environment and workflow are
-    # bound only through this subject, so a token from another branch, another
-    # workflow file or a job without the environment does not match.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
       values   = [local.github_oidc_subject]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:repository_id"
+      values   = [local.github.repository_id]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:repository_owner_id"
+      values   = [local.github.owner_id]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:ref"
+      values   = [local.github.ref]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:job_workflow_ref"
+      values   = ["${local.github.repository}/${local.github.workflow_path}@${local.github.ref}"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:actor_id"
+      values   = [local.github.actor_id]
     }
   }
 }

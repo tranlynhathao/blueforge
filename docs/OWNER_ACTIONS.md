@@ -1,32 +1,36 @@
 # Owner actions for the AWS stage and publication
 
-Everything that only the owner can do, in order. Nothing here has been done
-yet. Steps 1–2 change only the owner's own machine, and steps 3–6 create no
-billable resource. Step 7 (`terraform apply`) is the first step that costs
-money, and it is not run without the owner's explicit approval of
-[CLOUD_COST_AND_DEPLOYMENT_PLAN.md](CLOUD_COST_AND_DEPLOYMENT_PLAN.md).
+Everything that only the owner can do, in order. Steps 1–5 create no billable
+resource. Step 7 (`terraform apply`) is the first step that costs money, and
+it is not run without the owner's explicit approval of the gate in step 6.
 
 Never paste credentials, secret keys, session tokens or root-account details
 into a chat, an issue or a file in this repository. Each step runs in your own
 terminal.
 
-## 1. Repair the AWS CLI (machine only)
+## Checklist
 
-The installed AWS CLI fails at start with a shared-library version mismatch
-(found 2026-12-02). Smallest fix: upgrade the Homebrew formula so it is
-rebuilt against the current libraries. This does not touch `~/.aws`.
+| # | Action | Who | State on 2026-12-03 |
+|---|---|---|---|
+| 1 | AWS CLI and Session Manager plugin | owner | done: `aws-cli/2.43.2`, `session-manager-plugin 1.2.896.0` |
+| 2 | IAM Identity Center permission set and profile `blueforge` (step 3) | owner | open |
+| 3 | $15 budget with alerts (step 4) | owner | open |
+| 4 | HTTPS client CIDR and alert address in `terraform.tfvars` (step 5) | owner | open |
+| 5 | OIDC claims-only run, no AWS call (step 8) | operator | see `evidence/ci-runs.json` |
+| 6 | Plan, plan review, approval request (step 6) | operator, then owner | open; needs 2–4 |
+| 7 | Apply, deploy, verify, drills, Prowler (step 7) | operator | needs the approval in 6 |
+| 8 | Repository variable and secrets for the cloud workflow (step 8) | owner | after apply |
+| 9 | Teardown by Dec 13 and leftover check | operator, owner confirms | after 7 |
+| 10 | Public visibility and site hosting (step 9) | owner | separate decision |
+
+## 1–2. AWS CLI and Session Manager plugin (machine only)
+
+Done on 2026-12-03 with `brew upgrade awscli` and
+`brew install --cask session-manager-plugin` (the cask's installer needs your
+administrator password, so it runs in your own terminal). Check:
 
 ```sh
-brew upgrade awscli
-aws --version            # must print aws-cli/2.x without an error
-```
-
-## 2. Install the Session Manager plugin (machine only)
-
-Ansible's `aws_ssm` connection and `aws ssm start-session` need it.
-
-```sh
-brew install --cask session-manager-plugin
+aws --version
 session-manager-plugin --version
 ```
 
@@ -102,29 +106,42 @@ The console (Billing → Budgets → Create budget → Cost budget) does the sam
 Both values go only into git-ignored files on your machine:
 
 ```sh
-cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars   # edit: account_id, allowed_https_cidrs, alert_email, github_repository, github_owner_id, github_repository_id
+cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars   # edit: account_id, allowed_https_cidrs, alert_email
 cp environments/aws.yaml.example environments/aws.yaml                         # filled after apply from terraform output
 ```
 
-## 6. Approve
+## 6. Plan and approval gate
+
+With your SSO session active (`aws sso login --profile blueforge`), the plan
+is made and reviewed without changing anything:
+
+```sh
+cd infra/terraform && AWS_PROFILE=blueforge terraform init && AWS_PROFILE=blueforge terraform plan -out=blueforge.tfplan
+terraform show -json blueforge.tfplan > blueforge.tfplan.json && shasum -a 256 blueforge.tfplan
+cd ../.. && uv run blueforge plan-review --plan infra/terraform/blueforge.tfplan.json -e aws   # must pass
+```
+
+The plan file contains the alert address and the account ID; it stays on
+your machine and is never committed. The operator then gives you one approval
+request with: the release commit, the SHA-256 of `blueforge.tfplan`, the AWS
+identity and region the plan was made with, the resource inventory, the cost
+estimate, the approved CIDR, the notification set-up, the teardown procedure
+and the latest independent re-review result.
 
 Reply with an explicit approval that names:
-- the plan revision (commit),
+- the commit and the plan hash,
 - region `ap-southeast-1`,
 - the $15 budget,
 - the window: apply on or after Dec 6, destroy by Dec 13 (no extension without a separate approval),
 - that resources may exist until that date.
 
-Budget approval alone is not approval to apply.
+Budget approval alone is not approval to apply. A new plan (another commit,
+CIDR or address) needs a new approval.
 
 ## 7. After approval (run by the operator with your profile)
 
 ```sh
-aws sso login --profile blueforge
-cd infra/terraform && terraform init && terraform plan -out=blueforge.tfplan
-terraform show -json blueforge.tfplan > blueforge.tfplan.json
-cd ../.. && uv run blueforge plan-review --plan infra/terraform/blueforge.tfplan.json -e aws   # must pass
-cd infra/terraform && terraform apply blueforge.tfplan                                       # the paid step
+cd infra/terraform && AWS_PROFILE=blueforge terraform apply blueforge.tfplan   # the approved plan file only; the paid step
 ```
 
 Then:
@@ -136,44 +153,51 @@ Then:
 6. Prowler.
 7. Teardown and `blueforge aws-leftovers` (cost plan, section 7).
 
-## 8. GitHub repository (only when you decide to publish)
+## 8. GitHub repository and the cloud workflow
 
-Before anything is pushed, the operator runs and shows you:
-- `gitleaks git` over the full history, plus `gitleaks dir`,
-- `~/.agent-os/global/git-policy/git-ai-trace range`,
-- `blueforge check-evidence`, plus a review of `evidence/` for account IDs or addresses. Local runs contain none, and AWS runs are redacted by the runner.
+Done on 2026-12-03 with your approval: private repository
+`tranlynhathao/blueforge`, history audited (gitleaks, `git-ai-trace range`,
+`blueforge check-evidence`) before the first push, CI run on GitHub and
+recorded in `evidence/ci-runs.json`. Making it public is a separate decision.
 
-You then decide:
+**No GitHub environment.** GitHub Free offers environments only for public
+repositories; Pro offers them for private repositories but without required
+reviewers (GitHub Docs, "Managing environments for deployment", read
+2026-12-03). The repository has no environment, and the design does not need
+one or any change to the repository's OIDC settings. The verifier role trusts
+a token only when all of these match exactly (`infra/terraform/iam.tf`), with
+the values committed in `infra/terraform/github-oidc.json`:
 
-1. **Visibility.** Create the repository as **private**. Making it public is a separate decision, taken after reviewing the published evidence.
-2. **Push approval.** Give it explicitly, naming the repository.
-3. **For the cloud CI workflow**, in the repository settings:
+| Claim | Value |
+|---|---|
+| `aud` | `sts.amazonaws.com` |
+| `sub` (default immutable subject) | `repo:tranlynhathao@118340413/blueforge@1481683326:ref:refs/heads/main` |
+| `repository_id`, `repository_owner_id` | 1481683326, 118340413 |
+| `ref` | `refs/heads/main` |
+| `job_workflow_ref` | `tranlynhathao/blueforge/.github/workflows/cloud-verify.yml@refs/heads/main` |
+| `actor_id` | 118340413 (you; a run dispatched by anyone else does not match) |
+
+AWS lists all six claims besides `aud` as supported condition keys for
+GitHub (IAM User Guide, "Available keys for AWS OIDC federation", read
+2026-12-03). What this replaces and what it does not: a required reviewer
+would ask for approval on every run; here only your own dispatch from `main`
+of this one file can assume the role. Nothing stops you from dispatching it
+by mistake, which is acceptable for a read-only role with 15-minute sessions.
+
+1. **Claims-only run, before any role exists** (no AWS call):
    ```sh
-   # OIDC subject must include the workflow file and ref (the verifier role trusts only that subject)
-   gh api -X PUT repos/<owner>/<repo>/actions/oidc/customization/sub \
-     -F use_default=false -f 'include_claim_keys[]=repo' -f 'include_claim_keys[]=context' -f 'include_claim_keys[]=job_workflow_ref'
+   gh workflow run cloud-verify.yml --ref main -f claims_only=true
    ```
-   - Create the environment `aws-lab`: deployment branches `main` only, with yourself as required reviewer.
-   - Repositories created after 2026-07-15 get an **immutable** OIDC subject: `repo:OWNER@OWNER-ID/REPO@REPO-ID:...` (GitHub Docs, "OpenID Connect reference"). A name-only trust policy never matches. Put the two IDs in `terraform.tfvars`:
-     ```sh
-     gh api repos/<owner>/<repo> --jq '.owner.id, .id'
-     ```
-   - **Before `terraform apply`**, run the workflow once with `claims_only=true`; it makes no AWS call:
-     ```sh
-     gh workflow run cloud-verify.yml --ref main -f claims_only=true
-     ```
-     It records the token's `sub`, `job_workflow_ref`, `ref`, `environment` and `aud` (never the token) in the run artifact. It fails unless `sub` equals the subject that `infra/terraform/iam.tf` builds. The docs define `job_workflow_ref` only for reusable workflows, and `cloud-verify.yml` is not one, so this run is how the claim is confirmed.
-     The run computes the expected subject from the token's own IDs, so it does not prove that `terraform.tfvars` holds the same IDs. Compare them before apply:
-     ```sh
-     gh run download <run-id> -n oidc-claims -D "$TMPDIR/claims"
-     jq -r '.repository_owner_id, .repository_id' "$TMPDIR/claims/oidc-claims.json"
-     grep -E 'github_(owner|repository)_id' infra/terraform/terraform.tfvars
-     ```
-     Record such a run in `evidence/ci-runs.json` with workflow `oidc-claims`, not `cloud-verify`: it made no AWS call and is not cloud verification.
-   - Environment variable `BF_VERIFIER_ROLE_ARN` (from `terraform output verifier_role_arn`).
-   - Environment secrets `BF_AWS_ACCOUNT_ID` and `BF_ALLOWED_HTTPS_CIDRS` (JSON list).
-4. **Actions cost in a private repository** (GitHub Docs, "GitHub Actions billing", read 2026-12-03): GitHub Free includes $12 of compute a month (about 2,000 minutes on the standard Linux 2-core runner at $0.006 per minute) and 500 MB of artifact storage. With no payment method on file, usage is blocked when the included amount is used up; nothing is charged. Standard runners are free in public repositories. The actual minutes per CI run are recorded after the first run.
-5. CI counts as passing only after a workflow has actually run on GitHub. The run is then recorded in `evidence/ci-runs.json` with its URL, commit and conclusion; the evidence site rejects entries without a GitHub URL.
+   It records the selected claims and the expected values (never the token) in the `oidc-claims` artifact and fails unless every value equals `github-oidc.json`. Record such a run in `evidence/ci-runs.json` with workflow `oidc-claims`: it made no AWS call and is not cloud verification.
+2. **After apply**, for the cloud workflow, as repository-level settings:
+   ```sh
+   gh variable set BF_VERIFIER_ROLE_ARN --body "$(terraform -chdir=infra/terraform output -raw verifier_role_arn)"
+   gh secret set BF_AWS_ACCOUNT_ID          # paste at the prompt, not in a chat
+   gh secret set BF_ALLOWED_HTTPS_CIDRS     # JSON list, e.g. ["203.0.113.10/32"]
+   ```
+   Repository secrets are not passed to workflows from forks, and `ci.yml` does not reference them. Delete them after teardown (`gh secret delete ...`, `gh variable delete ...`).
+3. **Actions cost in a private repository** (GitHub Docs, "GitHub Actions billing", read 2026-12-03): GitHub Free includes $12 of compute a month (about 2,000 minutes on the standard Linux 2-core runner at $0.006 per minute) and 500 MB of artifact storage. With no payment method on file, usage is blocked when the included amount is used up; nothing is charged.
+4. CI counts as passing only after a workflow has actually run on GitHub; each run is recorded in `evidence/ci-runs.json` with its URL, commit and conclusion.
 
 ## 9. Hosting the evidence site (no paid hosting without approval)
 

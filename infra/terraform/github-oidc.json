@@ -1,0 +1,9 @@
+{
+  "description": "The only GitHub Actions identity the verifier role trusts. Read by iam.tf and by the claims-only run of .github/workflows/cloud-verify.yml, which compares a real token with these values before any role exists. IDs are GitHub's numeric owner, repository and user IDs (gh api repos/OWNER/REPO --jq '.owner.id, .id').",
+  "repository": "tranlynhathao/blueforge",
+  "owner_id": "118340413",
+  "repository_id": "1481683326",
+  "actor_id": "118340413",
+  "workflow_path": ".github/workflows/cloud-verify.yml",
+  "ref": "refs/heads/main"
+}

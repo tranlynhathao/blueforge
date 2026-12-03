@@ -28,52 +28,6 @@ variable "alert_email" {
   sensitive   = true
 }
 
-variable "github_repository" {
-  description = "owner/name of the repository whose workflows may assume the verifier role."
-  type        = string
-  validation {
-    condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))
-    error_message = "Use the form owner/name."
-  }
-}
-
-variable "github_owner_id" {
-  description = <<-EOT
-    Numeric ID of the repository owner (gh api repos/OWNER/REPO --jq .owner.id).
-    Repositories created after 2026-07-15 get immutable OIDC subjects of the
-    form repo:OWNER@OWNER-ID/REPO@REPO-ID:..., so a name-only subject never matches.
-  EOT
-  type        = string
-  validation {
-    condition     = can(regex("^[0-9]{1,20}$", var.github_owner_id))
-    error_message = "Numeric owner ID."
-  }
-}
-
-variable "github_repository_id" {
-  description = "Numeric repository ID (gh api repos/OWNER/REPO --jq .id)."
-  type        = string
-  validation {
-    condition     = can(regex("^[0-9]{1,20}$", var.github_repository_id))
-    error_message = "Numeric repository ID."
-  }
-}
-
-variable "github_environment" {
-  description = <<-EOT
-    GitHub environment whose jobs may assume the verifier role. Branch and
-    reviewer restrictions are also configured on the environment in GitHub,
-    but the trust policy does not rely on them: the subject also pins the
-    workflow file and ref (see github_workflow_path, github_ref).
-  EOT
-  type        = string
-  default     = "aws-lab"
-  validation {
-    condition     = can(regex("^[A-Za-z0-9_.-]{1,64}$", var.github_environment))
-    error_message = "Invalid environment name."
-  }
-}
-
 variable "create_github_oidc_provider" {
   description = "Set false if the account already has the token.actions.githubusercontent.com provider."
   type        = bool
@@ -99,24 +53,4 @@ variable "expires_on" {
   description = "Teardown date, applied as a tag to every resource."
   type        = string
   default     = "2026-12-13"
-}
-
-variable "github_workflow_path" {
-  description = "Workflow file allowed to assume the verifier role."
-  type        = string
-  default     = ".github/workflows/cloud-verify.yml"
-  validation {
-    condition     = can(regex("^\\.github/workflows/[A-Za-z0-9_.-]+\\.ya?ml$", var.github_workflow_path))
-    error_message = "Must be a workflow file under .github/workflows/."
-  }
-}
-
-variable "github_ref" {
-  description = "Git ref the workflow must run from."
-  type        = string
-  default     = "refs/heads/main"
-  validation {
-    condition     = can(regex("^refs/heads/[A-Za-z0-9_./-]+$", var.github_ref))
-    error_message = "Must be a branch ref."
-  }
 }

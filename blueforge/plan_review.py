@@ -114,6 +114,9 @@ def _statement_problems(where: str, statements: list[dict[str, Any]]) -> list[st
 
 
 OIDC_HOST = "token.actions.githubusercontent.com"
+# GitHub claims AWS supports as trust-policy condition keys, besides aud and
+# sub (IAM User Guide, "Available keys for AWS OIDC federation", GitHub tab).
+OIDC_EXTRA_CLAIMS = ("repository_id", "repository_owner_id", "ref", "job_workflow_ref", "actor_id")
 
 
 def _const(expr: Any) -> Any:
@@ -122,7 +125,8 @@ def _const(expr: Any) -> Any:
 
 def _trust_problems(doc: dict[str, Any]) -> list[str]:
     """A role may be assumed only by the EC2 service, or through the GitHub
-    OIDC provider with an exact audience and an exact, wildcard-free subject."""
+    OIDC provider with an exact audience, an exact subject, and otherwise only
+    exact StringEquals conditions on GitHub claims; no value has a wildcard."""
     where, bad = doc["address"], []
     for st in (doc.get("expressions") or {}).get("statement") or []:
         if str(_const(st.get("effect")) or "Allow").lower() == "deny":
@@ -139,11 +143,28 @@ def _trust_problems(doc: dict[str, Any]) -> list[str]:
                 }
                 aud = _const(conds.get(("StringEquals", f"{OIDC_HOST}:aud")))
                 sub = conds.get(("StringEquals", f"{OIDC_HOST}:sub"))
-                sub_const = _const(sub)
-                wild = isinstance(sub_const, list) and any("*" in str(v) or "?" in str(v) for v in sub_const)
-                if aud == ["sts.amazonaws.com"] and sub is not None and not wild and len(conds) == 2:
+                extra = [
+                    k
+                    for k in conds
+                    if k not in {("StringEquals", f"{OIDC_HOST}:aud"), ("StringEquals", f"{OIDC_HOST}:sub")}
+                ]
+                unknown = [
+                    k
+                    for k in extra
+                    if k[0] != "StringEquals" or k[1] not in {f"{OIDC_HOST}:{c}" for c in OIDC_EXTRA_CLAIMS}
+                ]
+                wild = any(
+                    any("*" in str(v) or "?" in str(v) for v in (_const(vals) or []))
+                    or (isinstance(_const(vals), list) and len(_const(vals)) != 1)
+                    for k, vals in conds.items()
+                    if k[1] != f"{OIDC_HOST}:aud"
+                )
+                if aud == ["sts.amazonaws.com"] and sub is not None and not wild and not unknown:
                     continue
-                bad.append(f"{where}: OIDC trust needs exactly StringEquals aud=sts.amazonaws.com and sub")
+                bad.append(
+                    f"{where}: OIDC trust needs StringEquals aud=sts.amazonaws.com, an exact sub"
+                    f" and only exact single-value GitHub claim conditions"
+                )
                 continue
             bad.append(f"{where}: trust principal {kind} {ids} for {actions}")
     return bad

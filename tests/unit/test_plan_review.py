@@ -21,7 +21,9 @@ def doc(address, actions, principals=False):
     return {"address": address, "mode": "data", "type": "aws_iam_policy_document", "expressions": {"statement": [st]}}
 
 
-OIDC_SUB = "repo:o@1/r@2:environment:aws-lab:job_workflow_ref:o/r/.github/workflows/cloud-verify.yml@refs/heads/main"
+OIDC_SUB = "repo:o@1/r@2:ref:refs/heads/main"
+WORKFLOW_REF = "o/r/.github/workflows/cloud-verify.yml@refs/heads/main"
+GH = "token.actions.githubusercontent.com"
 
 
 def trust(address, kind, ids, action, conditions=()):
@@ -73,7 +75,12 @@ GOOD = {
             trust("data.aws_iam_policy_document.verifier_assume", "Federated",
                   {"references": ["local.github_oidc_arn"]}, "sts:AssumeRoleWithWebIdentity",
                   [("StringEquals", "token.actions.githubusercontent.com:aud", ["sts.amazonaws.com"]),
-                   ("StringEquals", "token.actions.githubusercontent.com:sub", [OIDC_SUB])]),
+                   ("StringEquals", "token.actions.githubusercontent.com:sub", [OIDC_SUB]),
+                   ("StringEquals", f"{GH}:repository_id", ["2"]),
+                   ("StringEquals", f"{GH}:repository_owner_id", ["1"]),
+                   ("StringEquals", f"{GH}:ref", ["refs/heads/main"]),
+                   ("StringEquals", f"{GH}:job_workflow_ref", [WORKFLOW_REF]),
+                   ("StringEquals", f"{GH}:actor_id", ["1"])]),
             role("verifier", "verifier_assume"),
         ]},
     },
@@ -310,7 +317,7 @@ def test_role_with_wider_trust_fails():
     assert failed(p) == [IAM_RULE]
     # OIDC trust without the subject condition, or with a wildcard subject
     p = mutate(
-        lambda p: p["configuration"]["root_module"]["resources"][9]["expressions"]["statement"][0]["condition"].pop()
+        lambda p: p["configuration"]["root_module"]["resources"][9]["expressions"]["statement"][0]["condition"].pop(1)
     )
     assert failed(p) == [IAM_RULE]
     p = mutate(
@@ -320,6 +327,33 @@ def test_role_with_wider_trust_fails():
     )
     assert failed(p) == [IAM_RULE]
     assert resources[8]["address"] == "aws_iam_role.runtime"
+
+
+def _verifier_conditions(p):
+    return p["configuration"]["root_module"]["resources"][9]["expressions"]["statement"][0]["condition"]
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        # a claim outside the reviewed list (names can be reused; IDs cannot)
+        ("StringEquals", f"{GH}:actor", ["o"]),
+        # a pattern or a second accepted value widens who can assume the role
+        ("StringLike", f"{GH}:ref", ["refs/heads/*"]),
+        ("StringEquals", f"{GH}:job_workflow_ref", ["o/r/.github/workflows/*@refs/heads/main"]),
+        ("StringEquals", f"{GH}:actor_id", ["1", "3"]),
+    ],
+)
+def test_oidc_trust_with_a_loose_extra_condition_fails(condition):
+    t, v, vals = condition
+    extra = {"test": {"constant_value": t}, "variable": {"constant_value": v}, "values": {"constant_value": vals}}
+    p = mutate(lambda p: _verifier_conditions(p).append(extra))
+    assert failed(p) == [IAM_RULE]
+
+
+def test_oidc_trust_with_exact_claim_conditions_passes():
+    assert len(_verifier_conditions(GOOD)) == 7
+    assert failed(GOOD) == []
 
 
 def test_instance_with_two_groups_in_the_plan_fails():

@@ -1,12 +1,15 @@
 # Trusted context: read-only verification of the deployed AWS lab.
-#  - manual dispatch only; never runs for pull requests
-#  - the job uses the GitHub environment "aws-lab", which the owner restricts
-#    to the main branch and to required reviewers
-#  - with the repository's OIDC subject template set to
-#    ["repo", "context", "job_workflow_ref"] (docs/OWNER_ACTIONS.md) the token
-#    subject is repo:<o>@<owner-id>/<r>@<repo-id>:environment:aws-lab:job_workflow_ref:
-#    <o>/<r>/.github/workflows/cloud-verify.yml@refs/heads/main, the only
-#    subject the verifier role trusts (infra/terraform/iam.tf)
+#  - manual dispatch only; never runs for pull requests; job runs only on main
+#  - no GitHub environment: this private repository's plan offers neither
+#    environments nor required reviewers, so the verifier role's trust policy
+#    (infra/terraform/iam.tf) binds the token instead, with exact conditions on
+#    the immutable subject repo:<o>@<owner-id>/<r>@<repo-id>:ref:refs/heads/main,
+#    repository_id, repository_owner_id, ref, job_workflow_ref (this file on
+#    main) and actor_id (the owner who dispatches the run)
+#  - those values are committed in infra/terraform/github-oidc.json; the
+#    claims-only run compares a real token with that file before apply
+#  - no workflow_call trigger: another workflow must not be able to run this
+#    file and present its job_workflow_ref
 #  - the role is read-only; checks that need SSM Run Command, the approved
 #    client CIDR or local Terraform state are not run here
 name: cloud-verify
@@ -33,7 +36,6 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    environment: aws-lab
     permissions:
       contents: read # checkout only
       id-token: write # request the GitHub OIDC token for the verifier role
@@ -43,10 +45,10 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
       - name: Record the token's identity claims (never the token)
-        # Checks the immutable subject rule infra/terraform/iam.tf uses against
-        # a real token: repo:OWNER@ID/REPO@ID:environment:aws-lab:job_workflow_ref:...
-        # Fails if GitHub renders the subject differently. Only selected claims
-        # are written; the JWT itself is neither printed nor stored.
+        # Compares a real token with the committed identity the verifier role
+        # trusts (infra/terraform/github-oidc.json), not with the token's own
+        # IDs. Only selected claims are written; the JWT itself is neither
+        # printed nor stored.
         run: |
           mkdir -p runs
           python3 - <<'PY'
@@ -59,21 +61,26 @@ jobs:
           body = token.split(".")[1]
           claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
           del token, body
-          keep = ["sub", "aud", "iss", "ref", "environment", "job_workflow_ref", "workflow_ref",
-                  "repository", "repository_id", "repository_owner", "repository_owner_id",
-                  "event_name", "repository_visibility", "runner_environment"]
-          owner, name = claims["repository"].split("/")
-          expected = ":".join([
-              "repo", f"{owner}@{claims['repository_owner_id']}/{name}@{claims['repository_id']}",
-              "environment", "aws-lab",
-              "job_workflow_ref", f"{claims['repository']}/.github/workflows/cloud-verify.yml@refs/heads/main",
-          ])
-          record = {k: claims.get(k) for k in keep}
-          record["expected_sub"] = expected
-          record["sub_matches_terraform_rule"] = claims["sub"] == expected
+          gh = json.load(open("infra/terraform/github-oidc.json"))
+          owner, name = gh["repository"].split("/")
+          expected = {
+              "aud": "sts.amazonaws.com",
+              "sub": f"repo:{owner}@{gh['owner_id']}/{name}@{gh['repository_id']}:ref:{gh['ref']}",
+              "repository_id": gh["repository_id"],
+              "repository_owner_id": gh["owner_id"],
+              "ref": gh["ref"],
+              "job_workflow_ref": f"{gh['repository']}/{gh['workflow_path']}@{gh['ref']}",
+              "actor_id": gh["actor_id"],
+          }
+          keep = ["iss", "event_name", "environment", "workflow_ref", "repository", "repository_owner",
+                  "repository_visibility", "runner_environment"]
+          record = {"claims": {k: claims.get(k) for k in [*expected, *keep]},
+                    "expected": expected,
+                    "mismatches": sorted(k for k, v in expected.items() if claims.get(k) != v)}
+          record["matches_trust_policy"] = not record["mismatches"]
           json.dump(record, open("runs/oidc-claims.json", "w"), indent=2)
           print(json.dumps(record, indent=2))
-          raise SystemExit(0 if record["sub_matches_terraform_rule"] else 1)
+          raise SystemExit(0 if record["matches_trust_policy"] else 1)
           PY
       - if: ${{ !inputs.claims_only }}
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -84,7 +91,7 @@ jobs:
           role-duration-seconds: 900
       - if: ${{ !inputs.claims_only }}
         run: uv sync --extra aws --locked
-      - name: Environment file (no credentials; account ID from an environment secret)
+      - name: Environment file (no credentials; account ID from a repository secret)
         if: ${{ !inputs.claims_only }}
         env:
           ACCOUNT_ID: ${{ secrets.BF_AWS_ACCOUNT_ID }}
