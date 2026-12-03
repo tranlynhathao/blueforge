@@ -19,6 +19,18 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
+_IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+
+
+def _public_ip(m: re.Match[str]) -> str:
+    import ipaddress
+
+    try:
+        return "<public-ip>" if ipaddress.ip_address(m.group(0)).is_global else m.group(0)
+    except ValueError:
+        return m.group(0)
+
+
 class Redactor:
     """Replaces known secret values and credential-shaped strings.
 
@@ -33,6 +45,7 @@ class Redactor:
             reverse=True,
         )
         self._paths: list[tuple[str, str]] = []
+        self.redact_public_ips = False
 
     def add_path(self, path: str, placeholder: str) -> None:
         """Replace a local filesystem prefix (repository root, home directory)
@@ -56,6 +69,11 @@ class Redactor:
                 text = pattern.sub(lambda m, lb=label: f"{m.group(1)}[REDACTED:{lb}]", text)
             else:
                 text = pattern.sub(f"[REDACTED:{label}]", text)
+        if self.redact_public_ips:
+            # Cloud evidence: any globally routable IPv4 address (an operator's
+            # address, an instance's public IP) is replaced; private, loopback
+            # and RFC 5737 documentation addresses stay readable.
+            text = _IPV4.sub(_public_ip, text)
         return text
 
     def contains_secret(self, text: str) -> list[str]:

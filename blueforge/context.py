@@ -161,6 +161,7 @@ def load_environment(name: str, repo_root: Path = REPO_ROOT) -> RunContext:
     redactor.add_path(str(repo_root.resolve()), "<repo>")
     redactor.add_path(str(Path.home()), "~")
     aws = env.get("aws") or {}
+    redactor.redact_public_ips = env.get("kind") == "aws"
     if aws.get("account_id"):
         # Account details stay out of evidence that may be published.
         redactor.add_path(str(aws["account_id"]), "<account-id>")

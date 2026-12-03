@@ -495,3 +495,17 @@ def test_cloud_drill_reads_the_event_id_from_raw_and_sns_wrapped_events():
     assert _event_id(raw) == "e-1"
     assert _event_id(_json.dumps({"Type": "Notification", "Message": raw})) == "e-1"
     assert _event_id("not json") is None
+
+
+def test_public_addresses_are_redacted_in_aws_evidence(tmp_path):
+    from blueforge.context import load_environment
+
+    envdir = tmp_path / "environments"
+    envdir.mkdir()
+    envdir.joinpath("aws.yaml").write_text(f"kind: aws\naws:\n  account_id: '{ACCOUNT}'\n")
+    ctx = load_environment("aws", tmp_path)
+    text = ctx.redactor.redact(
+        '{"PublicIpAddress": "54.169.10.20", "src": "8.8.8.8", "priv": "10.42.1.5", "doc": "192.0.2.0/32"}'
+    )
+    assert "54.169.10.20" not in text and "8.8.8.8" not in text
+    assert "10.42.1.5" in text and "192.0.2.0/32" in text
