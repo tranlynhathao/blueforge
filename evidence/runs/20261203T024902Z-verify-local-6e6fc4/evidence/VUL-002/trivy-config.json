@@ -1,0 +1,82 @@
+[
+  {
+    "id": "DS-0026",
+    "path": "edge",
+    "severity": "LOW",
+    "skipped_reason": null,
+    "target": "Dockerfile",
+    "title": "No HEALTHCHECK defined"
+  },
+  {
+    "id": "DS-0026",
+    "path": "workloads/sample-api",
+    "severity": "LOW",
+    "skipped_reason": null,
+    "target": "Dockerfile",
+    "title": "No HEALTHCHECK defined"
+  },
+  {
+    "id": "AWS-0089",
+    "path": "infra/terraform",
+    "severity": "LOW",
+    "skipped_reason": null,
+    "target": "alerts.tf",
+    "title": "S3 Bucket Logging"
+  },
+  {
+    "id": "AWS-0014",
+    "path": "infra/terraform",
+    "severity": "MEDIUM",
+    "skipped_reason": null,
+    "target": "cloudtrail.tf",
+    "title": "Cloudtrail should be enabled in all regions regardless of where your AWS resources are generally homed"
+  },
+  {
+    "id": "AWS-0089",
+    "path": "infra/terraform",
+    "severity": "LOW",
+    "skipped_reason": null,
+    "target": "cloudtrail.tf",
+    "title": "S3 Bucket Logging"
+  },
+  {
+    "id": "AWS-0162",
+    "path": "infra/terraform",
+    "severity": "LOW",
+    "skipped_reason": null,
+    "target": "cloudtrail.tf",
+    "title": "CloudTrail logs should be stored in S3 and also sent to CloudWatch Logs"
+  },
+  {
+    "id": "AWS-0104",
+    "path": "infra/terraform",
+    "severity": "CRITICAL",
+    "skipped_reason": "The lab host needs outbound 443/80/53 to package mirrors, image registries, SSM and CloudWatch Logs, which have no fixed address ranges; VPC interface endpoints would cost more than the rest of the lab. Egress is limited by port, the host runs no SSH, and the containers that need no egress sit on internal Docker networks (NET-002).\n",
+    "target": "network.tf",
+    "title": "A security group rule should not allow unrestricted egress to any IP address."
+  },
+  {
+    "id": "AWS-0104",
+    "path": "infra/terraform",
+    "severity": "CRITICAL",
+    "skipped_reason": "The lab host needs outbound 443/80/53 to package mirrors, image registries, SSM and CloudWatch Logs, which have no fixed address ranges; VPC interface endpoints would cost more than the rest of the lab. Egress is limited by port, the host runs no SSH, and the containers that need no egress sit on internal Docker networks (NET-002).\n",
+    "target": "network.tf",
+    "title": "A security group rule should not allow unrestricted egress to any IP address."
+  },
+  {
+    "id": "AWS-0104",
+    "path": "infra/terraform",
+    "severity": "CRITICAL",
+    "skipped_reason": "The lab host needs outbound 443/80/53 to package mirrors, image registries, SSM and CloudWatch Logs, which have no fixed address ranges; VPC interface endpoints would cost more than the rest of the lab. Egress is limited by port, the host runs no SSH, and the containers that need no egress sit on internal Docker networks (NET-002).\n",
+    "target": "network.tf",
+    "title": "A security group rule should not allow unrestricted egress to any IP address."
+  },
+  {
+    "id": "AWS-0178",
+    "path": "infra/terraform",
+    "severity": "MEDIUM",
+    "skipped_reason": null,
+    "target": "network.tf",
+    "title": "VPC Flow Logs is a feature that enables you to capture information about the IP traffic going to and from network interfaces in your VPC. After you've created a flow log, you can view and retrieve its data in Amazon CloudWatch Logs. It is recommended that VPC Flow Logs be enabled for packet \"Rejects\" for VPCs."
+  }
+]

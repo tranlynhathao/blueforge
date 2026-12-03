@@ -1,0 +1,98 @@
+{
+  "limitations": [
+    "Local token revocation requires an API restart; a production design would use short-lived tokens and a revocation list checked per request.",
+    "Detection runs in the BlueForge engine locally; the AWS deployment evaluates the same pattern with a CloudWatch metric filter and alarm, measured separately."
+  ],
+  "measurements": {
+    "first_request_to_alert_seconds": 0.22,
+    "note": "local evaluation of the rule over Docker logs"
+  },
+  "objective": "Synthetic BOLA enumeration by one actor is denied by the API, detected by DET-APP-001 from structured logs, investigated by request ID, and contained by revoking the token.",
+  "scenario": "authz",
+  "status": "PASS",
+  "summary": "all drill assertions held",
+  "timeline": [
+    {
+      "at": "2026-12-03T02:49:26.360Z",
+      "detail": "usr_mallory requests 6 foreign account IDs; usr_bob reads own account",
+      "step": "synthetic enumeration started"
+    },
+    {
+      "at": "2026-12-03T02:49:26.444Z",
+      "detail": {
+        "attacker_request_ids": [
+          "4369e7f0b67b8722bd2fdfea1171a3cf",
+          "f6315344f327ad7074596b8fd5fb2a64",
+          "2a6e8b069dd9230d032ba1b42bb8111f",
+          "7cd1128a5c6224cd56d1f355b47daa63",
+          "f9440b841e635943696b604e97330e73",
+          "115051be802639241920dc02d70f017d"
+        ]
+      },
+      "step": "enumeration finished"
+    },
+    {
+      "at": "2026-12-03T02:49:26.585Z",
+      "detail": {
+        "actor": "usr_mallory",
+        "count": 5,
+        "fired_at_event": "2026-12-03T02:49:26.417914+00:00",
+        "first_event": "2026-12-03T02:49:26.365073+00:00",
+        "reasons": [
+          "account_not_found",
+          "not_owner"
+        ],
+        "request_ids": [
+          "4369e7f0b67b8722bd2fdfea1171a3cf",
+          "f6315344f327ad7074596b8fd5fb2a64",
+          "2a6e8b069dd9230d032ba1b42bb8111f",
+          "7cd1128a5c6224cd56d1f355b47daa63",
+          "f9440b841e635943696b604e97330e73"
+        ],
+        "rule_id": "DET-APP-001",
+        "severity": "medium",
+        "title": "Repeated object-level authorization denials by one actor"
+      },
+      "step": "alert raised"
+    },
+    {
+      "at": "2026-12-03T02:49:26.585Z",
+      "detail": {
+        "allowed_count": 0,
+        "reasons": [
+          "account_not_found",
+          "not_owner"
+        ],
+        "targets": [
+          "acc_admin01",
+          "acc_alice01",
+          "acc_alice02",
+          "acc_bob01",
+          "acc_bob02",
+          "acc_zz9999"
+        ]
+      },
+      "step": "investigation"
+    },
+    {
+      "at": "2026-12-03T02:49:32.394Z",
+      "detail": "",
+      "step": "containment: usr_mallory token revoked and API reloaded"
+    },
+    {
+      "at": "2026-12-03T02:49:32.412Z",
+      "detail": {
+        "bob_status": 200,
+        "mallory_status": 401
+      },
+      "step": "containment verified"
+    },
+    {
+      "at": "2026-12-03T02:49:39.165Z",
+      "detail": {
+        "mallory_status": 200
+      },
+      "step": "lab restored"
+    }
+  ]
+}

@@ -195,6 +195,52 @@
       },
       "status": null,
       "label": "Hardened lab container: LNX-001 and LNX-002 pass (17 file-scope items; 9 runtime/cloud items not applicable)"
+    },
+    {
+      "run_id": "20261203T024902Z-verify-local-6e6fc4",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-03T02:49:02.647Z",
+      "commit": "21c4a6b7619ff74e4251acd99646e310473199c8",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 0,
+        "NOT_APPLICABLE": 16,
+        "NOT_TESTED": 0,
+        "PASS": 16
+      },
+      "status": null,
+      "label": "Regression on 21c4a6b after adding host and AWS controls: 16 local controls pass; 16 linux-lab/aws controls not applicable locally"
+    },
+    {
+      "run_id": "20261203T024923Z-drill-waf-96013c",
+      "kind": "drill",
+      "scenario": "waf",
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-03T02:49:23.477Z",
+      "commit": "21c4a6b7619ff74e4251acd99646e310473199c8",
+      "counts": {
+        "PASS": 1
+      },
+      "status": "PASS",
+      "label": "Regression on 21c4a6b: drill A"
+    },
+    {
+      "run_id": "20261203T024926Z-drill-authz-ebf434",
+      "kind": "drill",
+      "scenario": "authz",
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-03T02:49:26.024Z",
+      "commit": "21c4a6b7619ff74e4251acd99646e310473199c8",
+      "counts": {
+        "PASS": 1
+      },
+      "status": "PASS",
+      "label": "Regression on 21c4a6b: drill B"
     }
   ]
 }

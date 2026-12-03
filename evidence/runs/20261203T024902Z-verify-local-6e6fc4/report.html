@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlueForge run 20261203T024902Z-verify-local-6e6fc4</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#57606a; --line:#d0d7de; --bg:#ffffff; --pass:#1a7f37; --fail:#cf222e;
+          --err:#9a6700; --nt:#6e7781; --na:#8c959f; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg);
+         margin: 0 auto; max-width: 1080px; padding: 32px 24px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); } code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+  .PASS { background: var(--pass); } .FAIL { background: var(--fail); } .ERROR { background: var(--err); }
+  .NOT_TESTED { background: var(--nt); } .NOT_APPLICABLE { background: var(--na); }
+  .meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 16px 0; }
+  .meta div:nth-child(odd) { color: var(--muted); }
+  .counts span { margin-right: 12px; }
+  details { margin: 4px 0 12px; } summary { cursor: pointer; color: var(--muted); }
+  .obs-fail { color: var(--fail); } .integrity-bad { border: 2px solid var(--fail); padding: 8px 12px; }
+  .integrity-ok { border: 1px solid var(--line); padding: 8px 12px; }
+</style>
+</head>
+<body>
+<h1>BlueForge verify run</h1>
+<div class="muted mono">20261203T024902Z-verify-local-6e6fc4</div>
+
+<div class="meta">
+  <div>Environment</div><div>local (local)</div>
+  <div>Started / finished (UTC)</div><div>2026-12-03T02:49:02.647Z / 2026-12-03T02:49:22.587Z</div>
+  <div>Source revision</div><div class="mono">21c4a6b7619ff74e4251acd99646e310473199c8</div>
+  <div>Control spec sha256</div><div class="mono">75188bbcb3115d50edf314d79a17097d1233e461842d8b39d006bbf8914c688c</div>
+  <div>Runner</div><div>blueforge 0.1.0 on Darwin/arm64, Python 3.15.0</div>
+  <div>Tools</div><div class="mono">docker: 29.8.2<br>gitleaks: 8.30.1<br>nmap: Nmap version 7.991 ( https://nmap.org )<br>openssl: OpenSSL 4.1.0 23 Oct 2026 (Library: OpenSSL 4.1.0 23 Oct 2026)<br>prowler: not installed<br>terraform: 1.17.1<br>trivy: Version: 0.76.2</div>
+</div>
+
+<div class="integrity-ok">
+  Evidence integrity verified: every referenced file exists and matches its recorded SHA-256.
+</div>
+
+<h2>Summary</h2>
+<div class="counts"><span><span class="badge ERROR">ERROR</span> 0</span><span><span class="badge FAIL">FAIL</span> 0</span><span><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span> 16</span><span><span class="badge NOT_TESTED">NOT_TESTED</span> 0</span><span><span class="badge PASS">PASS</span> 16</span></div>
+
+
+<h2>Controls</h2>
+<table>
+  <tr><th>Control</th><th>Status</th><th>Summary</th></tr>
+  <tr>
+    <td><strong class="mono">NET-001</strong><br>Only the edge publishes host ports, and only on approved addresses<br><span class="muted">network_exposure · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>8 observation(s) passed
+      <details><summary>8 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>api: only allowlisted host ports (effective)</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>api: only allowlisted host ports (configured)</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>db: only allowlisted host ports (effective)</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>db: only allowlisted host ports (configured)</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>edge: only allowlisted host ports (effective)</td>
+          <td class="mono">expected [8443, 8080]<br>observed [&#34;127.0.0.1:8080&#34;, &#34;127.0.0.1:8443&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>edge: bound only to [&#39;127.0.0.1&#39;] (effective)</td>
+          <td class="mono">expected [&#34;127.0.0.1&#34;]<br>observed ok</td></tr>
+          <tr class=""><td>✓</td><td>edge: only allowlisted host ports (configured)</td>
+          <td class="mono">expected [8443, 8080]<br>observed [&#34;127.0.0.1:8080&#34;, &#34;127.0.0.1:8443&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>edge: bound only to [&#39;127.0.0.1&#39;] (configured)</td>
+          <td class="mono">expected [&#34;127.0.0.1&#34;]<br>observed ok</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/NET-001/published-ports.json">evidence/NET-001/published-ports.json</a> sha256:9836a68ce043<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">NET-002</strong><br>Compose networks enforce edge -&gt; api -&gt; db segmentation and block egress<br><span class="muted">network_exposure · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>5 observation(s) passed
+      <details><summary>5 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>app_net -&gt; api:8080</td>
+          <td class="mono">expected reachable<br>observed reachable</td></tr>
+          <tr class=""><td>✓</td><td>app_net -&gt; db:5432</td>
+          <td class="mono">expected unreachable<br>observed unreachable</td></tr>
+          <tr class=""><td>✓</td><td>app_net -&gt; internet:443</td>
+          <td class="mono">expected unreachable<br>observed unreachable</td></tr>
+          <tr class=""><td>✓</td><td>data_net -&gt; db:5432</td>
+          <td class="mono">expected reachable<br>observed reachable</td></tr>
+          <tr class=""><td>✓</td><td>data_net -&gt; internet:443</td>
+          <td class="mono">expected unreachable<br>observed unreachable</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/NET-002/probes.txt">evidence/NET-002/probes.txt</a> sha256:f385410cd57e<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">CTR-001</strong><br>Containers run unprivileged with dropped capabilities and resource limits<br><span class="muted">container_privileges · high · exception EXC-001</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>42 observation(s) passed
+      <details><summary>42 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>edge: container running</td>
+          <td class="mono">expected running<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>edge: runs as non-root user</td>
+          <td class="mono">expected non-root<br>observed nginx</td></tr>
+          <tr class=""><td>✓</td><td>edge: not privileged</td>
+          <td class="mono">expected false<br>observed false</td></tr>
+          <tr class=""><td>✓</td><td>edge: drops all capabilities</td>
+          <td class="mono">expected [&#34;ALL&#34;]<br>observed [&#34;ALL&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>edge: adds no capabilities</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>edge: no-new-privileges</td>
+          <td class="mono">expected no-new-privileges:true<br>observed [&#34;no-new-privileges:true&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>edge: read-only root filesystem (exempt)</td>
+          <td class="mono">expected exception<br>observed false<br><em>documented exception; see control exception reference</em></td></tr>
+          <tr class=""><td>✓</td><td>edge: NetworkMode not host</td>
+          <td class="mono">expected not host<br>observed blueforge_app_net</td></tr>
+          <tr class=""><td>✓</td><td>edge: PidMode not host</td>
+          <td class="mono">expected not host<br>observed (default)</td></tr>
+          <tr class=""><td>✓</td><td>edge: IpcMode not host</td>
+          <td class="mono">expected not host<br>observed private</td></tr>
+          <tr class=""><td>✓</td><td>edge: UTSMode not host</td>
+          <td class="mono">expected not host<br>observed (default)</td></tr>
+          <tr class=""><td>✓</td><td>edge: memory limit set</td>
+          <td class="mono">expected &gt; 0<br>observed 268435456</td></tr>
+          <tr class=""><td>✓</td><td>edge: pids limit set</td>
+          <td class="mono">expected &gt; 0<br>observed 256</td></tr>
+          <tr class=""><td>✓</td><td>edge: no sensitive host mounts</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>api: container running</td>
+          <td class="mono">expected running<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>api: runs as non-root user</td>
+          <td class="mono">expected non-root<br>observed 65532</td></tr>
+          <tr class=""><td>✓</td><td>api: not privileged</td>
+          <td class="mono">expected false<br>observed false</td></tr>
+          <tr class=""><td>✓</td><td>api: drops all capabilities</td>
+          <td class="mono">expected [&#34;ALL&#34;]<br>observed [&#34;ALL&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>api: adds no capabilities</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>api: no-new-privileges</td>
+          <td class="mono">expected no-new-privileges:true<br>observed [&#34;no-new-privileges:true&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>api: read-only root filesystem</td>
+          <td class="mono">expected true<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>api: NetworkMode not host</td>
+          <td class="mono">expected not host<br>observed blueforge_app_net</td></tr>
+          <tr class=""><td>✓</td><td>api: PidMode not host</td>
+          <td class="mono">expected not host<br>observed (default)</td></tr>
+          <tr class=""><td>✓</td><td>api: IpcMode not host</td>
+          <td class="mono">expected not host<br>observed private</td></tr>
+          <tr class=""><td>✓</td><td>api: UTSMode not host</td>
+          <td class="mono">expected not host<br>observed (default)</td></tr>
+          <tr class=""><td>✓</td><td>api: memory limit set</td>
+          <td class="mono">expected &gt; 0<br>observed 134217728</td></tr>
+          <tr class=""><td>✓</td><td>api: pids limit set</td>
+          <td class="mono">expected &gt; 0<br>observed 64</td></tr>
+          <tr class=""><td>✓</td><td>api: no sensitive host mounts</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>db: container running</td>
+          <td class="mono">expected running<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>db: runs as non-root user</td>
+          <td class="mono">expected non-root<br>observed 70</td></tr>
+          <tr class=""><td>✓</td><td>db: not privileged</td>
+          <td class="mono">expected false<br>observed false</td></tr>
+          <tr class=""><td>✓</td><td>db: drops all capabilities</td>
+          <td class="mono">expected [&#34;ALL&#34;]<br>observed [&#34;ALL&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>db: adds no capabilities</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>db: no-new-privileges</td>
+          <td class="mono">expected no-new-privileges:true<br>observed [&#34;no-new-privileges:true&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>db: read-only root filesystem</td>
+          <td class="mono">expected true<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>db: NetworkMode not host</td>
+          <td class="mono">expected not host<br>observed blueforge_data_net</td></tr>
+          <tr class=""><td>✓</td><td>db: PidMode not host</td>
+          <td class="mono">expected not host<br>observed (default)</td></tr>
+          <tr class=""><td>✓</td><td>db: IpcMode not host</td>
+          <td class="mono">expected not host<br>observed private</td></tr>
+          <tr class=""><td>✓</td><td>db: UTSMode not host</td>
+          <td class="mono">expected not host<br>observed (default)</td></tr>
+          <tr class=""><td>✓</td><td>db: memory limit set</td>
+          <td class="mono">expected &gt; 0<br>observed 268435456</td></tr>
+          <tr class=""><td>✓</td><td>db: pids limit set</td>
+          <td class="mono">expected &gt; 0<br>observed 128</td></tr>
+          <tr class=""><td>✓</td><td>db: no sensitive host mounts</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/CTR-001/docker-inspect.json">evidence/CTR-001/docker-inspect.json</a> sha256:b8c9a85fa983<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">DRF-001</strong><br>Running containers match the committed Compose definition<br><span class="muted">drift · medium</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>3 observation(s) passed
+      <details><summary>3 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>edge: running config matches definition</td>
+          <td class="mono">expected 7ecb94167e87c0e355523c5322c42af009f1edd32eb51f95daaadd5202183dd6<br>observed 7ecb94167e87c0e355523c5322c42af009f1edd32eb51f95daaadd5202183dd6</td></tr>
+          <tr class=""><td>✓</td><td>api: running config matches definition</td>
+          <td class="mono">expected 060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c<br>observed 060d7f749c6c751810689132d24a880c128bff16ccdd2c4db510d340f12adc1c</td></tr>
+          <tr class=""><td>✓</td><td>db: running config matches definition</td>
+          <td class="mono">expected f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310<br>observed f7800c30265df01f9ef7b5c5e35d5cf5eac0033b531288b88184047f1c806310</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/DRF-001/config-hashes.json">evidence/DRF-001/config-hashes.json</a> sha256:5434a305125d<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SVC-001</strong><br>Edge routes only the documented API surface and sets security headers<br><span class="muted">service_configuration · medium</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>12 observation(s) passed
+      <details><summary>12 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>public health: status</td>
+          <td class="mono">expected [200]<br>observed 200</td></tr>
+          <tr class=""><td>✓</td><td>public health: header X-Request-ID</td>
+          <td class="mono">expected ^[0-9a-f]{32}$<br>observed d72c1359e3979b32588c1700be48badc</td></tr>
+          <tr class=""><td>✓</td><td>public health: header Strict-Transport-Security</td>
+          <td class="mono">expected max-age=\d{7,}<br>observed max-age=31536000</td></tr>
+          <tr class=""><td>✓</td><td>public health: header X-Content-Type-Options</td>
+          <td class="mono">expected ^nosniff$<br>observed nosniff</td></tr>
+          <tr class=""><td>✓</td><td>public health: header Cache-Control</td>
+          <td class="mono">expected no-store<br>observed no-store</td></tr>
+          <tr class=""><td>✓</td><td>public health: header Server</td>
+          <td class="mono">expected ^blueforge-edge$<br>observed blueforge-edge</td></tr>
+          <tr class=""><td>✓</td><td>readiness probe not public: status</td>
+          <td class="mono">expected [404]<br>observed 404</td></tr>
+          <tr class=""><td>✓</td><td>unknown path: status</td>
+          <td class="mono">expected [404]<br>observed 404</td></tr>
+          <tr class=""><td>✓</td><td>TRACE rejected: status</td>
+          <td class="mono">expected [403, 405]<br>observed 405</td></tr>
+          <tr class=""><td>✓</td><td>DELETE rejected: status</td>
+          <td class="mono">expected [403, 405]<br>observed 403</td></tr>
+          <tr class=""><td>✓</td><td>client request ID is not trusted: status</td>
+          <td class="mono">expected [200]<br>observed 200</td></tr>
+          <tr class=""><td>✓</td><td>client request ID is not trusted: header X-Request-ID</td>
+          <td class="mono">expected ^[0-9a-f]{32}$<br>observed e56cc5fe30af1aeb845b2844f75f8be1</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/SVC-001/http-transcript.json">evidence/SVC-001/http-transcript.json</a> sha256:a923e1eb3f68<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SVC-002</strong><br>API enforces authentication and object-level authorization<br><span class="muted">service_configuration · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>6 observation(s) passed
+      <details><summary>6 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>no token: status</td>
+          <td class="mono">expected [401]<br>observed 401</td></tr>
+          <tr class=""><td>✓</td><td>no token: header WWW-Authenticate</td>
+          <td class="mono">expected ^Bearer<br>observed Bearer realm=&#34;blueforge&#34;</td></tr>
+          <tr class=""><td>✓</td><td>own account: status</td>
+          <td class="mono">expected [200]<br>observed 200</td></tr>
+          <tr class=""><td>✓</td><td>foreign account: status</td>
+          <td class="mono">expected [404]<br>observed 404</td></tr>
+          <tr class=""><td>✓</td><td>nonexistent account: status</td>
+          <td class="mono">expected [404]<br>observed 404</td></tr>
+          <tr class=""><td>✓</td><td>foreign transfer history: status</td>
+          <td class="mono">expected [404]<br>observed 404</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/SVC-002/http-transcript.json">evidence/SVC-002/http-transcript.json</a> sha256:ec892de9c252<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">TLS-001</strong><br>Edge offers only TLS 1.2/1.3 with strong ciphers and a valid certificate<br><span class="muted">tls · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>4 observation(s) passed
+      <details><summary>4 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>protocols offered are allowlisted</td>
+          <td class="mono">expected [&#34;TLSv1.2&#34;, &#34;TLSv1.3&#34;]<br>observed [&#34;TLSv1.2&#34;, &#34;TLSv1.3&#34;]</td></tr>
+          <tr class=""><td>✓</td><td>weakest cipher grade</td>
+          <td class="mono">expected &gt;= A<br>observed A</td></tr>
+          <tr class=""><td>✓</td><td>certificate verifies for server name</td>
+          <td class="mono">expected blueforge.local<br>observed TLSv1.3</td></tr>
+          <tr class=""><td>✓</td><td>certificate validity remaining</td>
+          <td class="mono">expected &gt;= 7 days<br>observed 29 days</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/TLS-001/nmap-ssl-enum-ciphers.xml">evidence/TLS-001/nmap-ssl-enum-ciphers.xml</a> sha256:cb66fab4ea56<br><a href="evidence/TLS-001/handshake.json">evidence/TLS-001/handshake.json</a> sha256:4081c3a70206<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">WAF-001</strong><br>CRS blocks the attack corpus and passes the legitimate payments corpus<br><span class="muted">waf · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>16 legitimate, 11 attack requests; false positives: none; missed: none
+      <details><summary>27 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>legit read-own-account</td>
+          <td class="mono">expected [200]<br>observed 200</td></tr>
+          <tr class=""><td>✓</td><td>legit list-own-transfers</td>
+          <td class="mono">expected [200]<br>observed 200</td></tr>
+          <tr class=""><td>✓</td><td>legit foreign-account-denied-by-api</td>
+          <td class="mono">expected [404]<br>observed 404</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-plain-vietnamese</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-rent-with-dash</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-order-hash</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-split-ratio</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-quoted-title</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-heart</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-semicolon-list</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-select-word</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-email</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-invoice-url</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-math</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-shell-ish</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>legit memo-long-vietnamese</td>
+          <td class="mono">expected [201]<br>observed 201</td></tr>
+          <tr class=""><td>✓</td><td>attack sqli-union-query</td>
+          <td class="mono">expected 403 with rule [&#39;942&#39;]<br>observed 403 rules=[&#39;942100&#39;, &#39;942190&#39;, &#39;942200&#39;, &#39;942260&#39;, &#39;942270&#39;, &#39;942360&#39;, &#39;942361&#39;, &#39;942362&#39;, &#39;942480&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack sqli-tautology-body</td>
+          <td class="mono">expected 403 with rule [&#39;942&#39;]<br>observed 403 rules=[&#39;932240&#39;, &#39;942100&#39;, &#39;942180&#39;, &#39;942300&#39;, &#39;942330&#39;, &#39;942370&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack xss-script-query</td>
+          <td class="mono">expected 403 with rule [&#39;941&#39;]<br>observed 403 rules=[&#39;941100&#39;, &#39;941110&#39;, &#39;941160&#39;, &#39;941320&#39;, &#39;941390&#39;, &#39;942131&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack xss-event-handler-body</td>
+          <td class="mono">expected 403 with rule [&#39;941&#39;]<br>observed 403 rules=[&#39;941100&#39;, &#39;941120&#39;, &#39;941150&#39;, &#39;941160&#39;, &#39;941320&#39;, &#39;941390&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack rce-in-memo</td>
+          <td class="mono">expected 403 with rule [&#39;932&#39;]<br>observed 403 rules=[&#39;930120&#39;, &#39;932160&#39;, &#39;932236&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack sqli-union-in-memo</td>
+          <td class="mono">expected 403 with rule [&#39;942&#39;]<br>observed 403 rules=[&#39;942100&#39;, &#39;942190&#39;, &#39;942200&#39;, &#39;942270&#39;, &#39;942360&#39;, &#39;942361&#39;, &#39;942362&#39;, &#39;942480&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack pl2-rule-elsewhere</td>
+          <td class="mono">expected 403 with rule [&#39;942&#39;]<br>observed 403 rules=[&#39;942131&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack lfi-traversal</td>
+          <td class="mono">expected 403 with rule [&#39;930&#39;]<br>observed 403 rules=[&#39;930100&#39;, &#39;930110&#39;, &#39;930120&#39;, &#39;932160&#39;, &#39;932236&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack rce-command-injection</td>
+          <td class="mono">expected 403 with rule [&#39;932&#39;]<br>observed 403 rules=[&#39;930120&#39;, &#39;932160&#39;, &#39;932236&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack java-log4shell-header</td>
+          <td class="mono">expected 403 with rule [&#39;944&#39;]<br>observed 403 rules=[&#39;944150&#39;, &#39;944151&#39;, &#39;949110&#39;]</td></tr>
+          <tr class=""><td>✓</td><td>attack scanner-user-agent</td>
+          <td class="mono">expected 403 with rule [&#39;913&#39;]<br>observed 403 rules=[&#39;913100&#39;, &#39;949110&#39;]</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/WAF-001/corpus-results.json">evidence/WAF-001/corpus-results.json</a> sha256:31332494edd2<br><a href="evidence/WAF-001/waf-audit-records.json">evidence/WAF-001/waf-audit-records.json</a> sha256:1114a5a4b389<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-101</strong><br>Database application role can do only what the workload needs<br><span class="muted">iam · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>10 observation(s) passed
+      <details><summary>10 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>app role has no superuser/createrole/createdb/bypassrls</td>
+          <td class="mono">expected f|f|f|f<br>observed f|f|f|f</td></tr>
+          <tr class=""><td>✓</td><td>allowed: select accounts</td>
+          <td class="mono">expected succeeds<br>observed succeeds</td></tr>
+          <tr class=""><td>✓</td><td>allowed: insert transfer row</td>
+          <td class="mono">expected succeeds<br>observed succeeds</td></tr>
+          <tr class=""><td>✓</td><td>allowed: update balance column</td>
+          <td class="mono">expected succeeds<br>observed succeeds</td></tr>
+          <tr class=""><td>✓</td><td>denied: update owner column</td>
+          <td class="mono">expected permission denied<br>observed ERROR:  permission denied for table accounts</td></tr>
+          <tr class=""><td>✓</td><td>denied: delete transfers</td>
+          <td class="mono">expected permission denied<br>observed ERROR:  permission denied for table transfers</td></tr>
+          <tr class=""><td>✓</td><td>denied: insert account</td>
+          <td class="mono">expected permission denied<br>observed ERROR:  permission denied for table accounts</td></tr>
+          <tr class=""><td>✓</td><td>denied: create table</td>
+          <td class="mono">expected permission denied<br>observed ERROR:  permission denied for schema public
+LINE 1: BEGIN; SET LOCAL ROLE bf_app; CREATE TABLE probe_t (x int); ...
+    </td></tr>
+          <tr class=""><td>✓</td><td>denied: drop table</td>
+          <td class="mono">expected permission denied<br>observed ERROR:  must be owner of table transfers</td></tr>
+          <tr class=""><td>✓</td><td>denied: truncate idempotency</td>
+          <td class="mono">expected permission denied<br>observed ERROR:  permission denied for table idempotency_keys</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/IAM-101/psql-transcript.txt">evidence/IAM-101/psql-transcript.txt</a> sha256:4fda5de7b394<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LOG-001</strong><br>One request ID correlates edge, WAF and API records<br><span class="muted">logging · medium</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>9 observation(s) passed
+      <details><summary>9 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>allowed request returned an edge request ID</td>
+          <td class="mono">expected X-Request-ID<br>observed a682340dc124e39638c4c3c415ac44dd</td></tr>
+          <tr class=""><td>✓</td><td>blocked request returned an edge request ID</td>
+          <td class="mono">expected X-Request-ID<br>observed 5c87e072f615314ab32e7d5994b7f939</td></tr>
+          <tr class=""><td>✓</td><td>blocked request was blocked</td>
+          <td class="mono">expected 403<br>observed 403</td></tr>
+          <tr class=""><td>✓</td><td>allowed: edge access log</td>
+          <td class="mono">expected true<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>allowed: API log</td>
+          <td class="mono">expected true<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>allowed: no WAF audit record</td>
+          <td class="mono">expected false<br>observed false</td></tr>
+          <tr class=""><td>✓</td><td>blocked: edge access log</td>
+          <td class="mono">expected true<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>blocked: WAF audit record</td>
+          <td class="mono">expected true<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>blocked: never reached API</td>
+          <td class="mono">expected false<br>observed false</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/LOG-001/correlation.json">evidence/LOG-001/correlation.json</a> sha256:740b253d15c6<br><a href="evidence/LOG-001/blocked-audit-record.json">evidence/LOG-001/blocked-audit-record.json</a> sha256:8a4fbf684dbc<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LOG-002</strong><br>Credentials never appear in any service log<br><span class="muted">secrets · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>3 observation(s) passed
+      <details><summary>3 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>edge: no credentials in 69 log lines</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>api: no credentials in 52 log lines</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>db: no credentials in 12 log lines</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/LOG-002/log-hygiene.json">evidence/LOG-002/log-hygiene.json</a> sha256:4d9c8f7a67e2<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">DET-001</strong><br>Authorization-denial burst detection fires for the enumerating actor only<br><span class="muted">detection · medium</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>4 observation(s) passed
+      <details><summary>4 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>attacker requests denied by the API</td>
+          <td class="mono">expected 404<br>observed [404]</td></tr>
+          <tr class=""><td>✓</td><td>DET-APP-001 fires for usr_mallory</td>
+          <td class="mono">expected alert<br>observed 1 alert(s)</td></tr>
+          <tr class=""><td>✓</td><td>alert cites only the attacker&#39;s request IDs</td>
+          <td class="mono">expected true<br>observed true</td></tr>
+          <tr class=""><td>✓</td><td>DET-APP-001 silent for legitimate actor</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/DET-001/events.jsonl">evidence/DET-001/events.jsonl</a> sha256:98fed0e69c1c<br><a href="evidence/DET-001/alerts.json">evidence/DET-001/alerts.json</a> sha256:7994e3b0885f<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SEC-001</strong><br>No secrets in Git history<br><span class="muted">secrets · critical</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>18 commits and working tree scanned; 0 finding(s)
+      <details><summary>2 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>no secrets in git history (18 commits)</td>
+          <td class="mono">expected 0<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>no secrets in working tree</td>
+          <td class="mono">expected 0<br>observed []</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/SEC-001/gitleaks.txt">evidence/SEC-001/gitleaks.txt</a> sha256:7791c1a8269d<br><a href="evidence/SEC-001/gitleaks-findings.json">evidence/SEC-001/gitleaks-findings.json</a> sha256:bb7121b22ebe<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SEC-002</strong><br>Local secrets, Terraform state and keys are never tracked<br><span class="muted">secrets · critical</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>5 observation(s) passed
+      <details><summary>5 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>no tracked file matches ^\.secrets/</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>no tracked file matches \.tfstate(\.|$)</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>no tracked file matches \.(pem|key|p12|pfx)$</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>no tracked file matches (^|/)\.env(\.|$)</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>no tracked file matches ^runs/</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/SEC-002/tracked-files.txt">evidence/SEC-002/tracked-files.txt</a> sha256:14d5653d71d7<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">VUL-001</strong><br>Workload images have no fixable HIGH/CRITICAL vulnerabilities<br><span class="muted">vulnerability · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>2 observation(s) passed
+      <details><summary>2 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>blueforge/edge:local: no fixable [&#39;CRITICAL&#39;, &#39;HIGH&#39;] vulnerabilities</td>
+          <td class="mono">expected 0<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>blueforge/sample-api:local: no fixable [&#39;CRITICAL&#39;, &#39;HIGH&#39;] vulnerabilities</td>
+          <td class="mono">expected 0<br>observed []</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/VUL-001/trivy-blueforge_edge_local.json">evidence/VUL-001/trivy-blueforge_edge_local.json</a> sha256:4004755a9ef0<br><a href="evidence/VUL-001/trivy-blueforge_sample-api_local.json">evidence/VUL-001/trivy-blueforge_sample-api_local.json</a> sha256:4004755a9ef0<br><a href="evidence/VUL-001/summary.json">evidence/VUL-001/summary.json</a> sha256:392a35e8e9b3<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">VUL-002</strong><br>Dockerfiles and Terraform have no HIGH/CRITICAL misconfigurations<br><span class="muted">vulnerability · medium</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>1 observation(s) passed
+      <details><summary>1 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>no [&#39;CRITICAL&#39;, &#39;HIGH&#39;] misconfigurations</td>
+          <td class="mono">expected 0<br>observed []</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/VUL-002/trivy-config.json">evidence/VUL-002/trivy-config.json</a> sha256:df7ce0972b9f<br></div>    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LNX-001</strong><br>Linux host matches the Ansible baseline (check mode reports no changes)<br><span class="muted">host_hardening · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;linux-lab&#39;, &#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LNX-002</strong><br>Linux baseline audit passes for every item the host kind can verify<br><span class="muted">host_hardening · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;linux-lab&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LNX-102</strong><br>Linux baseline audit passes on the EC2 host, including runtime and IMDSv2 items<br><span class="muted">host_hardening · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-201</strong><br>The runner uses temporary credentials in the lab account, never root<br><span class="muted">iam · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-202</strong><br>Runtime and verifier roles allow what they need and deny representative escalations (policy simulation)<br><span class="muted">iam · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-204</strong><br>The CI verifier role is read-only (policy simulation)<br><span class="muted">iam · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">IAM-203</strong><br>Attempted state-changing calls by the CI verifier role are denied (EC2 DryRun)<br><span class="muted">iam · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">NET-101</strong><br>Security groups expose only HTTPS to approved ranges; canary and default groups are empty<br><span class="muted">network_exposure · critical</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">NET-111</strong><br>On the EC2 host only the edge publishes a port, 443 on all interfaces (the security group limits who reaches it)<br><span class="muted">network_exposure · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">NET-103</strong><br>From an approved client, only TCP 443 answers on the instance&#39;s public address<br><span class="muted">network_exposure · critical</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">HST-101</strong><br>Workload instance is x86-64, IMDSv2-only, keyless, encrypted, edge group only<br><span class="muted">host_hardening · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">SSM-001</strong><br>The instance is managed by Systems Manager (no SSH needed)<br><span class="muted">iam · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LOG-101</strong><br>CloudTrail is logging, validated, encrypted and delivering<br><span class="muted">logging · high</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">LOG-102</strong><br>A request through the edge reaches CloudWatch Logs with its request ID<br><span class="muted">logging · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">DET-101</strong><br>Deployed CloudWatch and EventBridge detections match detections/<br><span class="muted">detection · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+  <tr>
+    <td><strong class="mono">DRF-101</strong><br>The deployed lab matches Terraform (no drift)<br><span class="muted">drift · medium</span></td>
+    <td><span class="badge NOT_APPLICABLE">NOT_APPLICABLE</span></td>
+    <td>control applies to [&#39;aws&#39;], not local
+    </td>
+  </tr>
+</table>
+<p class="muted">Generated from recorded results only; no check was re-executed to produce this page. Synthetic data; local lab environment unless stated otherwise.</p>
+</body>
+</html>

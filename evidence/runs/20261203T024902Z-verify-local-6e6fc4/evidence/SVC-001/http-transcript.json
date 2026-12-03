@@ -1,0 +1,140 @@
+[
+  {
+    "elapsed_ms": 11.8,
+    "method": "GET",
+    "name": "public health",
+    "path": "/healthz",
+    "request_id": "d72c1359e3979b32588c1700be48badc",
+    "response_body_prefix": "{\"status\":\"ok\"}\n",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "16",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "application/json",
+      "date": "Thu, 03 Dec 2026 02:49:12 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "d72c1359e3979b32588c1700be48badc"
+    },
+    "sent_at_epoch": 1796266152.774,
+    "status": 200
+  },
+  {
+    "elapsed_ms": 6.8,
+    "method": "GET",
+    "name": "readiness probe not public",
+    "path": "/readyz",
+    "request_id": "7518a40bd7d1b7323f87ba34aaf68d44",
+    "response_body_prefix": "{\"error\":\"not_found\"}",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "21",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "application/octet-stream",
+      "date": "Thu, 03 Dec 2026 02:49:12 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "7518a40bd7d1b7323f87ba34aaf68d44"
+    },
+    "sent_at_epoch": 1796266152.786,
+    "status": 404
+  },
+  {
+    "elapsed_ms": 4.0,
+    "method": "GET",
+    "name": "unknown path",
+    "path": "/admin",
+    "request_id": "1a0854eb019455d9745f0f4b691c9369",
+    "response_body_prefix": "{\"error\":\"not_found\"}",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "21",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "application/octet-stream",
+      "date": "Thu, 03 Dec 2026 02:49:12 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "1a0854eb019455d9745f0f4b691c9369"
+    },
+    "sent_at_epoch": 1796266152.792,
+    "status": 404
+  },
+  {
+    "elapsed_ms": 2.8,
+    "method": "TRACE",
+    "name": "TRACE rejected",
+    "path": "/api/v1/accounts/acc_alice01",
+    "request_id": "355cf058bae3ee94dc92fe1c9f9a13ae",
+    "response_body_prefix": "<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "close",
+      "content-length": "150",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "text/html",
+      "date": "Thu, 03 Dec 2026 02:49:12 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "355cf058bae3ee94dc92fe1c9f9a13ae"
+    },
+    "sent_at_epoch": 1796266152.796,
+    "status": 405
+  },
+  {
+    "elapsed_ms": 9.1,
+    "method": "DELETE",
+    "name": "DELETE rejected",
+    "path": "/api/v1/accounts/acc_alice01",
+    "request_id": "5f8e011f51f697c8009a885ed52e1077",
+    "response_body_prefix": "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<center><h1>403 Forbidden</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "146",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "text/html",
+      "date": "Thu, 03 Dec 2026 02:49:12 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "5f8e011f51f697c8009a885ed52e1077"
+    },
+    "sent_at_epoch": 1796266152.799,
+    "status": 403
+  },
+  {
+    "elapsed_ms": 2.3,
+    "method": "GET",
+    "name": "client request ID is not trusted",
+    "path": "/healthz",
+    "request_id": "e56cc5fe30af1aeb845b2844f75f8be1",
+    "response_body_prefix": "{\"status\":\"ok\"}\n",
+    "response_headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "16",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+      "content-type": "application/json",
+      "date": "Thu, 03 Dec 2026 02:49:12 GMT",
+      "referrer-policy": "no-referrer",
+      "server": "blueforge-edge",
+      "strict-transport-security": "max-age=31536000",
+      "x-content-type-options": "nosniff",
+      "x-request-id": "e56cc5fe30af1aeb845b2844f75f8be1"
+    },
+    "sent_at_epoch": 1796266152.808,
+    "status": 200
+  }
+]
