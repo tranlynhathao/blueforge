@@ -509,3 +509,28 @@ def test_public_addresses_are_redacted_in_aws_evidence(tmp_path):
     )
     assert "54.169.10.20" not in text and "8.8.8.8" not in text
     assert "10.42.1.5" in text and "192.0.2.0/32" in text
+    text = ctx.redactor.redact("came from 54.169.10.20. Then 2406:da18:abcd::1 and fe80::1 at 12:30:45")
+    assert "54.169.10.20" not in text and "2406:da18" not in text
+    assert "fe80::1" in text and "12:30:45" in text
+
+
+def test_ssm_docker_command_times_out_and_is_cancelled(aws, monkeypatch):
+    """A command whose invocation never appears may not hang the run: it is
+    cancelled on the host and reported as a timeout."""
+    import subprocess
+    import time as real_time
+
+    CMD_ID = "11111111-2222-3333-4444-555555555555"
+    ctx, sess, _ = aws
+    ctx.env["docker"] = {"via": "ssm", "instance_id": "i-0abc", "output_bucket": "blueforge-transfer"}
+    ssm = sess.stub("ssm")
+    sess.stub("s3")
+    ssm.add_response("send_command", {"Command": {"CommandId": CMD_ID}})
+    ssm.add_client_error("get_command_invocation", service_error_code="InvocationDoesNotExist")
+    ssm.add_response("cancel_command", {}, {"CommandId": CMD_ID, "InstanceIds": ["i-0abc"]})
+    clock = iter(range(0, 10_000, 30))  # start, one poll, then past the 40 s deadline
+    monkeypatch.setattr(real_time, "time", lambda: next(clock))
+    monkeypatch.setattr(real_time, "sleep", lambda s: None)
+    with pytest.raises(subprocess.TimeoutExpired):
+        ctx.run(["docker", "ps"], timeout=10)
+    ssm.assert_no_pending_responses()
