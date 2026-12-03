@@ -15,14 +15,15 @@ controls:
         blocked_request: {method: GET, path: "/api/v1/accounts/acc_alice01?q=1%27%20OR%20%271%27=%271", actor: alice}
 
   - id: LOG-002
-    title: Credentials never appear in any service log
+    title: Credentials sent during the check do not appear in the service logs
     family: secrets
     severity: high
     environments: [local]
     rationale: >
       Logs are shipped off-host and read by more people than the application.
-      The check sends real tokens and a password-shaped canary, then scans all
-      service logs for the exact values and for credential patterns.
+      The check sends real tokens and a password-shaped canary, then scans the
+      edge, API and database logs written since it started for the exact values
+      and for credential patterns. Older log lines are not in scope.
     references: ["OWASP Logging Cheat Sheet: data to exclude"]
     check:
       type: log_hygiene

@@ -78,10 +78,10 @@ evidence files and `report.html`.
 | WAF-001 | 16 legitimate requests pass and 11 attacks are blocked, each block tied to its ModSecurity audit record |
 | IAM-101 | The database role is attempted against forbidden statements (delete, truncate, DDL, owner change) and must be denied |
 | LOG-001 | One request ID finds the edge, WAF and API records |
-| LOG-002 | Real tokens and a password canary never appear in any log |
+| LOG-002 | Real tokens and a password canary sent during the check do not appear in the edge, API and database logs written meanwhile |
 | DET-001 | DET-APP-001 fires for an enumerating actor and stays silent for a normal one |
 | SEC-001 / SEC-002 | Gitleaks over history and working tree; secrets, state and keys are never tracked |
-| VUL-001 / VUL-002 | Trivy: no fixable HIGH/CRITICAL in images; no HIGH/CRITICAL misconfiguration in Dockerfiles/Terraform |
+| VUL-001 / VUL-002 | Trivy: no fixable HIGH/CRITICAL in images; no HIGH/CRITICAL misconfiguration in Dockerfiles/Terraform except the two AWS-0104 egress findings accepted as EXC-002 |
 | LNX-001 / LNX-002 | Ansible check mode reports no change; a read-only audit of the host (container: file-scope items only) |
 | AWS (14 controls, `controls/80-aws.yaml`) | Identity, security groups (ingress and egress scope), instance settings, IAM simulation and DryRun denials, SSM, CloudTrail, CloudWatch delivery, detection drift, external port scan, host audit (LNX-102), Prowler, Terraform drift. **Not tested**: no deployment yet |
 
