@@ -64,6 +64,16 @@ Each run writes `runs/<run-id>/` with `run.json` (commit, tool versions),
 `results.json`, `manifest.json` (SHA-256 of every evidence file), the
 evidence files and `report.html`.
 
+**Commit hashes in older runs.** Before the repository was first pushed, its
+history was rewritten once: the author e-mail became a GitHub no-reply address,
+the commits were re-signed, and a raw review record was moved out of the
+repository. Runs published before that keep the hash they were recorded at.
+[`evidence/commit-map.json`](evidence/commit-map.json) maps each old hash to
+the new commit and records both tree hashes; for every commit a published run
+cites, the trees are identical, so the run was produced from exactly that
+source. `make site` and `blueforge check-evidence` verify the map against the
+repository.
+
 ## Controls
 
 | ID | What is verified, and how |

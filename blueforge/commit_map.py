@@ -56,7 +56,9 @@ def resolve(root: Path, sha: str) -> tuple[str, dict[str, Any] | None]:
 
 def problems(root: Path) -> list[str]:
     """Each mapped new commit exists and has the recorded tree."""
-    out = []
+    out: list[str] = []
+    if not (root / ".git").exists():
+        return out  # not a checkout (for example a copied evidence directory): cannot check
     for e in load(root):
         old, new = e.get("old", "?"), e.get("new")
         if not new:

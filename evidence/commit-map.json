@@ -1,0 +1,513 @@
+{
+  "description": "Old-to-new commit hashes from the single history rewrite made before the repository was first pushed. The author and committer e-mail became the owner's GitHub no-reply address, every commit was re-signed with the same key with its dates and message unchanged, and a raw review record (docs/reviews/) was removed. Run records keep the hash they were recorded at; this map links it to the commit with the identical source tree. The old objects are kept by the owner in a local git bundle and are not published.",
+  "rewritten": "2026-12-03",
+  "old_head": "4e8b887de73c37c91ac091544388be75698baa92",
+  "new_head": "5cd0c3c3a5013eb998d702d272166d0f508c4e95",
+  "commits": [
+    {
+      "old": "731f86a8e86a58cada94add93b0141dd24ba9618",
+      "new": "e010e677798b329e133c15e4a46fc7cf2f369de2",
+      "tree_old": "f127c6ee838fc0692bcff8aabdfb9e0aec02bacf",
+      "tree_new": "f127c6ee838fc0692bcff8aabdfb9e0aec02bacf",
+      "tree_equal": true,
+      "subject": "Add local security lab and control verification runner"
+    },
+    {
+      "old": "180ff7fc7ed208114e96f8e331f755d0d028b57a",
+      "new": "9ed21da1cd8eabccb974cb12d9152e66f03afa0f",
+      "tree_old": "382e060814147bd3174f1c144be40a4a895a296f",
+      "tree_new": "382e060814147bd3174f1c144be40a4a895a296f",
+      "tree_equal": true,
+      "subject": "Match gitleaks allowlist against absolute tree paths"
+    },
+    {
+      "old": "4248f6111efa0853ac690f2834be5bde1acb4277",
+      "new": "91c460bdd3e0ff9aefa9c59eef11b30af1ae0bd8",
+      "tree_old": "0e2d1bdc203225ae47e82bb303eca007d7c48a47",
+      "tree_new": "0e2d1bdc203225ae47e82bb303eca007d7c48a47",
+      "tree_equal": true,
+      "subject": "Replace local filesystem paths in evidence with placeholders"
+    },
+    {
+      "old": "210a35fe640344442f013f58ef7a12061fd26c05",
+      "new": "2bbcf3af4df8e7d80f269395904431c34ba9f950",
+      "tree_old": "f4aaf652273dd0e8113f4639068f28b425b69b6c",
+      "tree_new": "f4aaf652273dd0e8113f4639068f28b425b69b6c",
+      "tree_equal": true,
+      "subject": "Patch base OS packages in edge and API images"
+    },
+    {
+      "old": "646496b98cc18e9aba1a518a4a6e16ecd3da26b6",
+      "new": "9296830f36a4f3dcceea144f616dc48295e366ef",
+      "tree_old": "b541011953d134e94aea9519ef6c69beecf29687",
+      "tree_new": "b541011953d134e94aea9519ef6c69beecf29687",
+      "tree_equal": true,
+      "subject": "Raise CRS paranoia to 2 with a scoped memo exclusion"
+    },
+    {
+      "old": "d5892b0d4a5bfbc71b8093213fb361259986bc11",
+      "new": "848f4b2383ac9212eefc3508c3960ce86723766c",
+      "tree_old": "3c653458673fa6f7b69a78d1954157cf7239210d",
+      "tree_new": "3c653458673fa6f7b69a78d1954157cf7239210d",
+      "tree_equal": true,
+      "subject": "Add publish and check-evidence commands"
+    },
+    {
+      "old": "fa913e1ef7f97c6eabbba7a9585feee5b9dbbdc6",
+      "new": "e144911af405c7dc01c8e202b9073733b23eb93a",
+      "tree_old": "2948cf4582ddd3c15074fc7ae00adc1a56db1769",
+      "tree_new": "2948cf4582ddd3c15074fc7ae00adc1a56db1769",
+      "tree_equal": true,
+      "subject": "Publish local baseline, remediation, tuning and drill runs"
+    },
+    {
+      "old": "466cca5fa09dff384666fe488ef841b26282a4a8",
+      "new": "b4f0b20e1831217ca99db69d7669acb370c741ab",
+      "tree_old": "799461608114b3428a531d35ef6b9a936ea2f932",
+      "tree_new": "799461608114b3428a531d35ef6b9a936ea2f932",
+      "tree_equal": true,
+      "subject": "Count transfer memo length in characters, not bytes"
+    },
+    {
+      "old": "546706d55fc864e91a0d406ffa9dcbcb467b8082",
+      "new": "1e427e9db6b5cca34871228e422d97b40306c5e7",
+      "tree_old": "478945d9f2f17a43b805e0cf05ae83c9d9fd2a40",
+      "tree_new": "478945d9f2f17a43b805e0cf05ae83c9d9fd2a40",
+      "tree_equal": true,
+      "subject": "Document architecture, workload contract, findings and runbooks"
+    },
+    {
+      "old": "be54a37914bfaaada9f71a5c1e39631ce01e26bd",
+      "new": "2e99edf34921fbcf3afd66e8c45bec617365c150",
+      "tree_old": "23697de88784be81c87a81f43b05e3e292d70f8d",
+      "tree_new": "23697de88784be81c87a81f43b05e3e292d70f8d",
+      "tree_equal": true,
+      "subject": "Add Terraform for the single-host AWS lab"
+    },
+    {
+      "old": "86b8905f9bb3cba131cebeda57e9f61e2306b957",
+      "new": "a1b61837e5dfe1bf75824f33af6ee857fa4c22ee",
+      "tree_old": "37f532870bdeab90f1435e100b4cd8827678e2d5",
+      "tree_new": "37f532870bdeab90f1435e100b4cd8827678e2d5",
+      "tree_equal": true,
+      "subject": "Add the AWS cost and deployment plan"
+    },
+    {
+      "old": "3226634bfe98cc9d3bdc5eca0060f45cc1a4491c",
+      "new": "f0039bb23e5232c77e0394cff6a5153ce98189dc",
+      "tree_old": "444bbea10c7cb925c43776fcb58cf9e419fd87bb",
+      "tree_new": "444bbea10c7cb925c43776fcb58cf9e419fd87bb",
+      "tree_equal": true,
+      "subject": "Publish fresh-clone reproduction runs for 86b8905"
+    },
+    {
+      "old": "7741a791fd89c6eb609fda3780e984b25e3464ae",
+      "new": "e389c3053c1f60c33fef12a808ebc436488de7a9",
+      "tree_old": "d36f00b789e1ed9e7dc6c6482abf798b6f778d2f",
+      "tree_new": "d36f00b789e1ed9e7dc6c6482abf798b6f778d2f",
+      "tree_equal": true,
+      "subject": "Point README status at the fresh-clone run and unapplied Terraform"
+    },
+    {
+      "old": "ae5494f391a03a9dd3757eb5fc525b68a07f3db5",
+      "new": "22e0e09f86a2ab4c6643eab18423e1c1efa1662b",
+      "tree_old": "54d2e471e22f36d7954c9d112de6b7440e9902b0",
+      "tree_new": "54d2e471e22f36d7954c9d112de6b7440e9902b0",
+      "tree_equal": true,
+      "subject": "Add Ansible Linux baseline with host audit controls"
+    },
+    {
+      "old": "c7d8f6fbea0c6aa1536eefa552fff946e1e000bf",
+      "new": "d5f3b05d44970e63b6c3283722676bb8e069ca8a",
+      "tree_old": "a2e43e7e522074d91f8fac6c2e1db0db027c6fa5",
+      "tree_new": "a2e43e7e522074d91f8fac6c2e1db0db027c6fa5",
+      "tree_equal": true,
+      "subject": "Publish Linux baseline runs and document the CIS mapping"
+    },
+    {
+      "old": "0a056d878f9a5093bbf3c42f80342bafa0f01c08",
+      "new": "a1beb578913735f042785410f2ea9280cc1d8d3c",
+      "tree_old": "7ac288dc53e5c585790323a5d7ec28e99341a4e9",
+      "tree_new": "7ac288dc53e5c585790323a5d7ec28e99341a4e9",
+      "tree_equal": true,
+      "subject": "Commit evidence run directories and guard index consistency"
+    },
+    {
+      "old": "607dda33ad93c2640fabd5d73784bbee291a187e",
+      "new": "d875a85732da46377af94359ec4bb957dcd3ab9e",
+      "tree_old": "1214913578d77e57010350445a64ba747d6ebaa7",
+      "tree_new": "1214913578d77e57010350445a64ba747d6ebaa7",
+      "tree_equal": true,
+      "subject": "Scan evidence runs with gitleaks instead of skipping them"
+    },
+    {
+      "old": "21c4a6b7619ff74e4251acd99646e310473199c8",
+      "new": "e9976172f397668441f5de9285be5c08661b4358",
+      "tree_old": "86b92e77f1b5b79ac6075470bbba0ff46f615d29",
+      "tree_new": "86b92e77f1b5b79ac6075470bbba0ff46f615d29",
+      "tree_equal": true,
+      "subject": "Add AWS controls, cloud-change drill and deployment path"
+    },
+    {
+      "old": "734d90b3425fadf08f6e649260398059ac3e3db6",
+      "new": "08067cef6a19635ebaaa0f922cc551844c9e4f86",
+      "tree_old": "7815d9bd0258e378e55570e7b2b3e4318b733241",
+      "tree_new": "7815d9bd0258e378e55570e7b2b3e4318b733241",
+      "tree_equal": true,
+      "subject": "Block on account-level Prowler findings, not only lab resources"
+    },
+    {
+      "old": "cb25280320406fc4866ddea2751c5bd0a7bcf9d8",
+      "new": "872248cc976b410efc2d274efa35323376683dd5",
+      "tree_old": "587d7d81d088b891ffc5de56bf74ec68e8ba1b56",
+      "tree_new": "587d7d81d088b891ffc5de56bf74ec68e8ba1b56",
+      "tree_equal": true,
+      "subject": "Add CI workflows and match the OIDC trust to a GitHub environment"
+    },
+    {
+      "old": "a0d26dcfb8b0899e09427b5e22651109173e3666",
+      "new": "2c08c3c9a9806a5af7ceec64aa64e5f66e7cac44",
+      "tree_old": "82d4fe2c2077f668b1bfb5cf7ae4630e1d498ff3",
+      "tree_new": "82d4fe2c2077f668b1bfb5cf7ae4630e1d498ff3",
+      "tree_equal": true,
+      "subject": "Publish local regression runs for 21c4a6b"
+    },
+    {
+      "old": "043867ef3ef14f29ca8d1ccbffac01e3bab92ea7",
+      "new": "e6e8f200b990face94cde4efb0ea14b2c45defc7",
+      "tree_old": "360ab56c55426ac4096f1aea8291ee8d036d574c",
+      "tree_new": "360ab56c55426ac4096f1aea8291ee8d036d574c",
+      "tree_equal": true,
+      "subject": "Pin the verifier trust to the workflow file and branch"
+    },
+    {
+      "old": "246b67c008203b7f62f5ef467137cdf0a51367ef",
+      "new": "8e0edfd961dbb4e6661b66b38f2237f1d8cde863",
+      "tree_old": "da566d4ef83b455537734e6a559e1eaa8cd41a51",
+      "tree_new": "da566d4ef83b455537734e6a559e1eaa8cd41a51",
+      "tree_equal": true,
+      "subject": "Fix the control reference in the security group runbook"
+    },
+    {
+      "old": "d777c9b67216b5f34b25562f6d8153355f9ab138",
+      "new": "f60fdd0d875bc13e865e59d54a289a81936fa092",
+      "tree_old": "9a6aafefa967a425dc5738778f6b9f1add965dfa",
+      "tree_new": "9a6aafefa967a425dc5738778f6b9f1add965dfa",
+      "tree_equal": true,
+      "subject": "Generate the static evidence website from committed runs"
+    },
+    {
+      "old": "368fb44aafac3c71d2875eec9c11fe9bc8c81b5f",
+      "new": "dd8a693206bbcdf875a54b55dc5b95e0df144faa",
+      "tree_old": "58c9cdcf4760f549d6ebecd30cbf2f2e9fb1e262",
+      "tree_new": "58c9cdcf4760f549d6ebecd30cbf2f2e9fb1e262",
+      "tree_equal": true,
+      "subject": "Add plan review and post-destroy leftover checks for AWS"
+    },
+    {
+      "old": "d7520a87f58daa816f770bb072f3eacba36599d1",
+      "new": "bc05b8fe0c1bf13da1591ee0b8c5cce9a5dfbf2d",
+      "tree_old": "bb6222a13fc9b63a7b146402492f664a1f272a51",
+      "tree_new": "bb6222a13fc9b63a7b146402492f664a1f272a51",
+      "tree_equal": true,
+      "subject": "Narrow host egress and enforce the exception scope in NET-101"
+    },
+    {
+      "old": "91b4e14c65bcc677a49a5e3d37cdbc6b32402702",
+      "new": "1170e4f90414ad08f63148d76b6ed9d91e3e05fa",
+      "tree_old": "3f379e199f06080d3b47f1d6b225b21103ca166c",
+      "tree_new": "3f379e199f06080d3b47f1d6b225b21103ca166c",
+      "tree_equal": true,
+      "subject": "Complete the cost plan and list the owner actions for AWS"
+    },
+    {
+      "old": "7c87be0d5d0621097b0d1807cffce75921eabc3b",
+      "new": "43faafa313ad41a6f64bc8ee738c809ffa8ba653",
+      "tree_old": "1e2a2255f75619c9e652d221c0a0e3574ff38814",
+      "tree_new": "1e2a2255f75619c9e652d221c0a0e3574ff38814",
+      "tree_equal": true,
+      "subject": "Publish the local regression run for 91b4e14"
+    },
+    {
+      "old": "64bad32e42c5927abf8a0902fad101d08702e57f",
+      "new": "f3122509931485d5f5c73352300175f03912b057",
+      "tree_old": "de3ab6540a3b541326db9d3836fc1791592c1503",
+      "tree_new": "de3ab6540a3b541326db9d3836fc1791592c1503",
+      "tree_equal": true,
+      "subject": "Add the Prowler control and keep Prowler on the operator machine"
+    },
+    {
+      "old": "7902e629ccc9899c09f7d92261cddd8f470bbc91",
+      "new": "c90da7e65dc6fbdfc8faa2e779e60b1421597cc4",
+      "tree_old": "54bd528b6f137c0ea8066d253298d3d748854641",
+      "tree_new": "54bd528b6f137c0ea8066d253298d3d748854641",
+      "tree_equal": true,
+      "subject": "Update the README status for the baseline, AWS code, CI and site"
+    },
+    {
+      "old": "0abe04560082169e0dd4856e237d9e8336746109",
+      "new": "4b49ac068abe3c668c88c8cd253c48d467110a4e",
+      "tree_old": "d5a6f65a1ba62ee2e77e94f50d324cf779814dfc",
+      "tree_new": "d5a6f65a1ba62ee2e77e94f50d324cf779814dfc",
+      "tree_equal": true,
+      "subject": "Ignore the personal preparation folder"
+    },
+    {
+      "old": "d54516dccc1b4fb597064993424bd13166012d70",
+      "new": "e3c02aae13c18754f2ee923a62e3ddc3715c82e2",
+      "tree_old": "b0664100b8f3c8ad3fa0157412f44749853dbe4a",
+      "tree_new": "b0664100b8f3c8ad3fa0157412f44749853dbe4a",
+      "tree_equal": true,
+      "subject": "Label IAM evidence as simulated or executed"
+    },
+    {
+      "old": "7098420b7cc586b3c9329464204ebe8da34f44a7",
+      "new": "92a82fd90e5f8d6a52372a7925972df0ac4865c3",
+      "tree_old": "fd1eea4f4a01ba3c04edbde2ae3ea01ab13fc508",
+      "tree_new": "fd1eea4f4a01ba3c04edbde2ae3ea01ab13fc508",
+      "tree_equal": true,
+      "subject": "Add the final acceptance record and the demo script"
+    },
+    {
+      "old": "b89f4f62f021304827426df69432b85396f8e4ea",
+      "new": "d49f9ed69f0df063e4b621c118725cf9a133a1ee",
+      "tree_old": "9651a961dfad5ef2de96595a4f71ccfe6148d6bd",
+      "tree_new": "9651a961dfad5ef2de96595a4f71ccfe6148d6bd",
+      "tree_equal": true,
+      "subject": "Match the verifier trust to GitHub's immutable OIDC subject"
+    },
+    {
+      "old": "459495a8101706d3507d63d8e333e9f81c5790e2",
+      "new": "4e6c54777f4d744fed2a994e8e833e92672d9c2f",
+      "tree_old": "59e82fbcd5fc1e4d2562f7e0202f82a5baf962e4",
+      "tree_new": "59e82fbcd5fc1e4d2562f7e0202f82a5baf962e4",
+      "tree_equal": true,
+      "subject": "Cite the GitHub OIDC reference by title, without a link"
+    },
+    {
+      "old": "dfa526745c151c250574ae8759673e3e44717aae",
+      "new": "ccbe907b08bb05f74870b00b49ce5ab4186e827c",
+      "tree_old": "e9f8b08463f06c15770ac24f5b90c5317045b137",
+      "tree_new": "e9f8b08463f06c15770ac24f5b90c5317045b137",
+      "tree_equal": true,
+      "subject": "Fix the KMS grants for CloudTrail and EventBridge alert delivery"
+    },
+    {
+      "old": "d8c7d750da8aaf4038d31d8ad98407618a55851f",
+      "new": "a2d9b59b1e6dd0c9c5db394df86c20f1ec420c63",
+      "tree_old": "183ea3850176936c48458b03da3adeda00382b11",
+      "tree_new": "183ea3850176936c48458b03da3adeda00382b11",
+      "tree_equal": true,
+      "subject": "Make drill C cleanup unconditional and correlate stages by event"
+    },
+    {
+      "old": "6a5dac2e9872e623df73ec6b55bcfb99a7b094cf",
+      "new": "2d7c6c707a313ae3ff3d530e750ba1d7aa79e90d",
+      "tree_old": "e7ec05ed35f04a0cc4210ce3c709fd0dfd8951cb",
+      "tree_new": "e7ec05ed35f04a0cc4210ce3c709fd0dfd8951cb",
+      "tree_equal": true,
+      "subject": "Extend the plan gate to providers, data sources and IAM grants"
+    },
+    {
+      "old": "3bc775b07378978a23c50fd3f9aa2fc9b954c4a3",
+      "new": "66d8a19a4206177fcf2c72f8085822a2db3e2d29",
+      "tree_old": "7efaab2ad09da9cdb9826baa1f962f850e28e38f",
+      "tree_new": "7efaab2ad09da9cdb9826baa1f962f850e28e38f",
+      "tree_equal": true,
+      "subject": "Deny Parameter Store reads to the runtime role and refuse a /0 CIDR"
+    },
+    {
+      "old": "c0be86c2d7f5d24d67f529a2475e9df948d52761",
+      "new": "37e47912d463de2a49ca9c6b4062add291926b50",
+      "tree_old": "48d2219b73d9b2e027e5af6703aac3b99b434f22",
+      "tree_new": "48d2219b73d9b2e027e5af6703aac3b99b434f22",
+      "tree_equal": true,
+      "subject": "Require reviewed policy documents and public SSM lookups in the gate"
+    },
+    {
+      "old": "8911e8c3f03b9803abadb1fb3aee4b65ba47b332",
+      "new": "90e83cbe660cfa5678e48da3b84d2923cc964781",
+      "tree_old": "488345ef33defae2873c0790036e561c40ccc7d7",
+      "tree_new": "488345ef33defae2873c0790036e561c40ccc7d7",
+      "tree_equal": true,
+      "subject": "Redact public IPv4 addresses from AWS evidence"
+    },
+    {
+      "old": "6db23e6d664e90f1a1a9e3d69c565e44d15b66db",
+      "new": "6fca8afdd2d3b10822cfbc84e94ff426316b8cc7",
+      "tree_old": "ab7ea7859563ddf9421b8c3589f6af400714ceb7",
+      "tree_new": "ab7ea7859563ddf9421b8c3589f6af400714ceb7",
+      "tree_equal": true,
+      "subject": "Bound SSM docker commands and keep no old secret versions"
+    },
+    {
+      "old": "61898c83cd92ebfbf250286be2a764d9b5b24da0",
+      "new": "658383f732e13ce1f32bd2ada284c53060cc6cd5",
+      "tree_old": "1e1166e96313b3b4729897469b99d43dbf1da69d",
+      "tree_new": "1e1166e96313b3b4729897469b99d43dbf1da69d",
+      "tree_equal": true,
+      "subject": "Catch sentence-final and IPv6 public addresses in AWS redaction"
+    },
+    {
+      "old": "c89d51b2e32a45395e40b994f92c0b44d686d14b",
+      "new": "95cc5b8d61315944be2a5370409e80dd8646c475",
+      "tree_old": "5208c6c9fb75fcfeb06fca347e3acd83b9e27940",
+      "tree_new": "5208c6c9fb75fcfeb06fca347e3acd83b9e27940",
+      "tree_equal": true,
+      "subject": "Keep expiring noncurrent versions in the transfer bucket"
+    },
+    {
+      "old": "8e5c07c63360ceed652aaeb362cd150cd679228f",
+      "new": "33fef091ce7411258d6b0c1ec1c0eb47df38953d",
+      "tree_old": "e7a969786550ceedf8d2d85084d195b3db1f64aa",
+      "tree_new": "e7a969786550ceedf8d2d85084d195b3db1f64aa",
+      "tree_equal": true,
+      "subject": "Fail CI when a required check is skipped or Ansible exits non-zero"
+    },
+    {
+      "old": "d2a64e7061925125160e39a58da950ef5c7aeeb0",
+      "new": "8a323284459eda7d4568fce9962a45d310e98989",
+      "tree_old": "a930ba94ab8a708511b75a7469de9843be06a0f3",
+      "tree_new": "a930ba94ab8a708511b75a7469de9843be06a0f3",
+      "tree_equal": true,
+      "subject": "Find leftovers by tag as well as by name after teardown"
+    },
+    {
+      "old": "8e8f23a5a3c679fa2a7556639262f1e6472ef6ff",
+      "new": "03f9c62b8a826ef4a0cccb6b7da6dd41283a7f38",
+      "tree_old": "df8e8fa0e9ddcf2cfefebebf766d2de571e3933e",
+      "tree_new": "df8e8fa0e9ddcf2cfefebebf766d2de571e3933e",
+      "tree_equal": true,
+      "subject": "Check alert destinations exactly and state the alarm's aggregation"
+    },
+    {
+      "old": "ff4438bf9fe9d9048863797cbd81090a332165e3",
+      "new": "296c0ec9305baec4b23dd1d779009f4cc68620a4",
+      "tree_old": "132edb2a8936967135eae9db7a7ab6a303148954",
+      "tree_new": "132edb2a8936967135eae9db7a7ab6a303148954",
+      "tree_equal": true,
+      "subject": "Verify every manifest file, each verdict and the index entries"
+    },
+    {
+      "old": "96556faed400a47cfcba5cf82c35a0b19ac8b1eb",
+      "new": "6a119e01d72dc23fa18389a28085dcc58d8ae310",
+      "tree_old": "c23b12592113086476163d9982d1ee5aa139aa51",
+      "tree_new": "c23b12592113086476163d9982d1ee5aa139aa51",
+      "tree_equal": true,
+      "subject": "Publish raw evidence inertly and bind CI records to Actions runs"
+    },
+    {
+      "old": "0abd4fc13101b459ee27537bbd3d8285f3fd55a0",
+      "new": "76f4e80218ce0f244c49ac324fb979086dab4b00",
+      "tree_old": "a10e5036f1a8376684404bd8d32f6a565c7d39a8",
+      "tree_new": "a10e5036f1a8376684404bd8d32f6a565c7d39a8",
+      "tree_equal": true,
+      "subject": "Check SSM and EC2 identity before hardening; load images only on change"
+    },
+    {
+      "old": "805e71d7aa35330cfbd1263a5728aa0c803ac2bd",
+      "new": "944049762d10bcd8fcf6cbc387b1b4f505cc14fa",
+      "tree_old": "81a19e1d9168561f0816e257d35e3319cb2918ff",
+      "tree_new": "81a19e1d9168561f0816e257d35e3319cb2918ff",
+      "tree_equal": true,
+      "subject": "Publish the linux-lab regression runs for 0abd4fc"
+    },
+    {
+      "old": "4b3eb1633908d1f20db27940beea730e6f19f415",
+      "new": "34c88cd044a84d46e8c5827d0fd764c06528c7a1",
+      "tree_old": "18fa07ec80e0a1d16f9caf4554de3c1295c8f3af",
+      "tree_new": "18fa07ec80e0a1d16f9caf4554de3c1295c8f3af",
+      "tree_equal": true,
+      "subject": "Scope verifier key and bucket reads; record the deployer exception"
+    },
+    {
+      "old": "a67eded56b6cf80873540d80ac1cd863c4d78ea9",
+      "new": "031d46a7ad57e470e9a9a773ef7849a0ebab88b1",
+      "tree_old": "7c8406310caff1159e619b10ab6578913f65ba9e",
+      "tree_new": "7c8406310caff1159e619b10ab6578913f65ba9e",
+      "tree_equal": true,
+      "subject": "State the exact scope of LOG-002 and the VUL-002 exception"
+    },
+    {
+      "old": "d3d00132365e851506fd629f7aa0e53e090e11eb",
+      "new": null,
+      "tree_old": "21c77c88f22b49b275f34a3532de2dc32c97126e",
+      "tree_new": null,
+      "tree_equal": false,
+      "subject": "Add the raw output of the first independent review",
+      "note": "dropped: it only added a raw review record, now kept privately by the owner"
+    },
+    {
+      "old": "c1c355daf51d3c39b770f6dd21892cc8bc8f5f46",
+      "new": "d92c3c40d6ec4275becec5006df8dff20ae4d7d3",
+      "tree_old": "d62e646b5d28791d885ab687faa68d46c6b112b1",
+      "tree_new": "730d963079884d34f1b12d4b567b841b1c93dc29",
+      "tree_equal": false,
+      "subject": "Give the cost plan explicit dates and drop the Dec 19 stop",
+      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+    },
+    {
+      "old": "6fd44494a48b8fad45fde3f73c9691744bf932bc",
+      "new": "331121f21ff7f16a47b406a1e3b9dfa4e328edf6",
+      "tree_old": "cf26d58a0f1f6af79e2447b4f152a181fbda8a39",
+      "tree_new": "2ce5fc367628b05633b2333b8e470145b45b91b4",
+      "tree_equal": false,
+      "subject": "Check effective region, account and role trust in the plan gate",
+      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+    },
+    {
+      "old": "d5e88c42cbbf66c490f8ef0d32c87f9d04c3d51c",
+      "new": "bf33235a1f7034d61c303d5da1247915c18b0ac3",
+      "tree_old": "4b12757036a3ff05d7c67997275d7884b2e743c8",
+      "tree_new": "96a19101ebe1f87ca3a8de3f4090af9576c6a09b",
+      "tree_equal": false,
+      "subject": "Follow the documented CloudTrail and EventBridge key and topic grants",
+      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+    },
+    {
+      "old": "c6e7e66ceb31bd0f4a90f246af458b05a5f8bb0f",
+      "new": "0b16d07c5e4d9f1f1316b2b602919ea64607f8a6",
+      "tree_old": "fdd26061425b96930f87eaf4a1c142d06793e684",
+      "tree_new": "a390ace431c4bf8e3bb09705c496235c6ddebd34",
+      "tree_equal": false,
+      "subject": "Limit drill cleanup to its own rule and close review gaps",
+      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+    },
+    {
+      "old": "132606d83e52100de057ecdf6a9a911761540302",
+      "new": "7db234c34eb75bb51b075ab716cb19e7909c2c44",
+      "tree_old": "7858e288564f9ccf98b5e6a7c185437ce8425c43",
+      "tree_new": "84d4c027316a9c597b1bc7f07f7ff57d154ccc31",
+      "tree_equal": false,
+      "subject": "Label OIDC claims-only runs apart from cloud verification",
+      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+    },
+    {
+      "old": "23c6caa610c23e3c147681069b00a5e5503e98cd",
+      "new": "650c36459367e8547f930b1ad87d2dfc0c03757e",
+      "tree_old": "7abafcfb95f2b08416dc799d9f5b25d594435feb",
+      "tree_new": "bd1abdb7692c3a8c8f480a1d40464df5b2951984",
+      "tree_equal": false,
+      "subject": "Record the unconditioned EventBridge and CloudTrail grants as EXC-004",
+      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+    },
+    {
+      "old": "8dca24090133bb00b8e47f3c6c693182ed2066d3",
+      "new": "3f5ddf3dc4cf1ad94c035c9d6bd2065c8ae4c297",
+      "tree_old": "fc9b0dca26d625a5e11999b8451c3c684a19a82b",
+      "tree_new": "e2703ee751c1099ae74a58a80f8b7dd9d113bcda",
+      "tree_equal": false,
+      "subject": "Resolve run commits through a commit map and fetch full CI history",
+      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+    },
+    {
+      "old": "4e8b887de73c37c91ac091544388be75698baa92",
+      "new": "5cd0c3c3a5013eb998d702d272166d0f508c4e95",
+      "tree_old": "d0214b14592653cb2122bb96e03ce369df573fbd",
+      "tree_new": "03564db008df4ada3ccb8788ffeff2e78199ca90",
+      "tree_equal": false,
+      "subject": "Restore the drill status check in check-evidence",
+      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+    }
+  ]
+}
