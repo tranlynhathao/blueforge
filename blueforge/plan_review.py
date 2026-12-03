@@ -22,7 +22,13 @@ The review fails when the plan
     allowlist,
   - leaves a security-sensitive value (rule source, port, tags) unknown until
     apply, opens egress beyond EXC-002 (TCP 443/80), or attaches any group
-    other than the edge group to the instance.
+    other than the edge group to the instance,
+  - plans any resource in another region (provider v6 per-resource `region`)
+    or was produced with credentials for another account (the caller
+    identity read during `terraform plan`),
+  - gives a role inline or exclusive managed policies, or a trust policy
+    other than the EC2 service or the GitHub OIDC provider with an exact
+    audience and subject.
 
 Data sources are read during `terraform plan`, before this review can run.
 The allowlist therefore only proves which data sources the plan used. It
@@ -107,6 +113,42 @@ def _statement_problems(where: str, statements: list[dict[str, Any]]) -> list[st
     return bad
 
 
+OIDC_HOST = "token.actions.githubusercontent.com"
+
+
+def _const(expr: Any) -> Any:
+    return expr.get("constant_value") if isinstance(expr, dict) else None
+
+
+def _trust_problems(doc: dict[str, Any]) -> list[str]:
+    """A role may be assumed only by the EC2 service, or through the GitHub
+    OIDC provider with an exact audience and an exact, wildcard-free subject."""
+    where, bad = doc["address"], []
+    for st in (doc.get("expressions") or {}).get("statement") or []:
+        if str(_const(st.get("effect")) or "Allow").lower() == "deny":
+            continue
+        actions = _const(st.get("actions")) or []
+        for pr in st.get("principals") or []:
+            kind, ids = _const(pr.get("type")), _const(pr.get("identifiers"))
+            if kind == "Service" and ids == ["ec2.amazonaws.com"] and actions == ["sts:AssumeRole"]:
+                continue
+            if kind == "Federated" and actions == ["sts:AssumeRoleWithWebIdentity"]:
+                conds = {
+                    (_const(c.get("test")), _const(c.get("variable"))): c.get("values")
+                    for c in st.get("condition") or []
+                }
+                aud = _const(conds.get(("StringEquals", f"{OIDC_HOST}:aud")))
+                sub = conds.get(("StringEquals", f"{OIDC_HOST}:sub"))
+                sub_const = _const(sub)
+                wild = isinstance(sub_const, list) and any("*" in str(v) or "?" in str(v) for v in sub_const)
+                if aud == ["sts.amazonaws.com"] and sub is not None and not wild and len(conds) == 2:
+                    continue
+                bad.append(f"{where}: OIDC trust needs exactly StringEquals aud=sts.amazonaws.com and sub")
+                continue
+            bad.append(f"{where}: trust principal {kind} {ids} for {actions}")
+    return bad
+
+
 def _config_problems(plan: dict[str, Any], account_id: str, region: str) -> dict[str, list[str]]:
     cfg = plan.get("configuration") or {}
     root = cfg.get("root_module") or {}
@@ -152,7 +194,24 @@ def _config_problems(plan: dict[str, Any], account_id: str, region: str) -> dict
                 actions = st.get("actions") or {}
                 plain.append({"effect": effect, "actions": actions.get("constant_value", actions or None)})
             found["iam"] += _statement_problems(r["address"], plain)
+        if r.get("mode") == "managed" and r.get("type") == "aws_iam_role":
+            ex = r.get("expressions") or {}
+            for key in ("inline_policy", "managed_policy_arns"):
+                if key in ex:
+                    found["iam"].append(f"{r['address']}: {key} on the role (use reviewed policy resources)")
+            trust = [x for x in _refs(ex.get("assume_role_policy")) if x.startswith("data.aws_iam_policy_document.")]
+            if not trust:
+                found["iam"].append(f"{r['address']}: trust policy not built from a reviewed policy document")
+            for ref in trust:
+                name = ref.split(".")[2]
+                docs = [d for d in resources if d.get("address") == f"data.aws_iam_policy_document.{name}"]
+                for d in docs:
+                    found["iam"] += _trust_problems(d)
         if r.get("type") == "aws_instance":
+            ex = r.get("expressions") or {}
+            for key in ("security_groups", "network_interface"):
+                if key in ex:
+                    found["attach"].append(f"{r['address']}: {key} configured")
             sg_refs = {x for x in _refs((r.get("expressions") or {}).get("vpc_security_group_ids")) if "." in x}
             other = {x for x in sg_refs if not x.startswith("aws_security_group.edge")}
             if other or not sg_refs:
@@ -269,6 +328,22 @@ def review(plan: dict[str, Any], *, account_id: str, region: str, cidrs: list[st
             )
         ],
     )
+    prior = ((plan.get("prior_state") or {}).get("values") or {}).get("root_module") or {}
+    caller = [r for r in prior.get("resources") or [] if r.get("type") == "aws_caller_identity"]
+    effective = [
+        f"credentials are for account {(r.get('values') or {}).get('account_id')!r}"
+        for r in caller
+        if (r.get("values") or {}).get("account_id") != account_id
+    ]
+    if not caller:
+        effective.append("no caller identity read during plan (data.aws_caller_identity)")
+    for c in changes:
+        after, unknown = c["change"].get("after") or {}, c["change"].get("after_unknown") or {}
+        if unknown.get("region"):
+            effective.append(f"{c['address']}: region unknown until apply")
+        elif "region" in after and after["region"] not in (None, region):
+            effective.append(f"{c['address']}: region {after['region']}")
+    rule("every resource in the approved region, credentials for the approved account", effective)
     found = _config_problems(plan, account_id, region)
     rule("only the hashicorp/aws provider, pinned to the approved account and region", found["provider"])
     rule("data sources only from the read-only allowlist", found["data"])
@@ -292,6 +367,21 @@ def review(plan: dict[str, Any], *, account_id: str, region: str, cidrs: list[st
                 continue
             sts = doc.get("Statement", [])
             iam += _statement_problems(c["address"], sts if isinstance(sts, list) else [sts])
+        if c["type"] == "aws_iam_role":
+            for key in ("inline_policy", "managed_policy_arns"):
+                val = after.get(key)
+                if val and not all(isinstance(v, dict) and not v.get("policy") for v in val if v):
+                    iam.append(f"{c['address']}: {key} in the plan")
     rule("identity policies grant no wildcard, IAM-write, PassRole, STS or execution actions", iam)
-    rule("the instance uses only the edge security group", found["attach"])
+    attach = list(found["attach"])
+    for c in changes:
+        if c["type"] != "aws_instance":
+            continue
+        after = c["change"].get("after") or {}
+        ids = after.get("vpc_security_group_ids")
+        if isinstance(ids, list) and len(ids) > 1:
+            attach.append(f"{c['address']}: {len(ids)} security groups")
+        if after.get("security_groups"):
+            attach.append(f"{c['address']}: EC2-Classic style security_groups")
+    rule("the instance uses only the edge security group", attach)
     return results, counts

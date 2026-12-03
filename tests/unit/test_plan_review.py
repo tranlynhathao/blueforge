@@ -21,8 +21,33 @@ def doc(address, actions, principals=False):
     return {"address": address, "mode": "data", "type": "aws_iam_policy_document", "expressions": {"statement": [st]}}
 
 
+OIDC_SUB = "repo:o@1/r@2:environment:aws-lab:job_workflow_ref:o/r/.github/workflows/cloud-verify.yml@refs/heads/main"
+
+
+def trust(address, kind, ids, action, conditions=()):
+    st = {
+        "actions": {"constant_value": [action]},
+        "principals": [{"type": {"constant_value": kind}, "identifiers": ids}],
+        "condition": [
+            {"test": {"constant_value": t}, "variable": {"constant_value": v}, "values": {"constant_value": vals}}
+            for t, v, vals in conditions
+        ],
+    }
+    return {"address": address, "mode": "data", "type": "aws_iam_policy_document", "expressions": {"statement": [st]}}
+
+
+def role(name, doc_name):
+    ref = f"data.aws_iam_policy_document.{doc_name}"
+    return {"address": f"aws_iam_role.{name}", "mode": "managed", "type": "aws_iam_role",
+            "expressions": {"assume_role_policy": {"references": [f"{ref}.json", ref]}}}  # fmt: skip
+
+
 GOOD = {
     "variables": {"account_id": {"value": ACCOUNT}, "region": {"value": REGION}},
+    "prior_state": {"values": {"root_module": {"resources": [
+        {"address": "data.aws_caller_identity.current", "mode": "data", "type": "aws_caller_identity",
+         "values": {"account_id": ACCOUNT}},
+    ]}}},
     "configuration": {
         "provider_config": {"aws": {
             "name": "aws", "full_name": "registry.terraform.io/hashicorp/aws",
@@ -42,6 +67,14 @@ GOOD = {
             {"address": "aws_instance.workload", "mode": "managed", "type": "aws_instance",
              "expressions": {"vpc_security_group_ids": {"references": ["aws_security_group.edge.id",
                                                                        "aws_security_group.edge"]}}},
+            trust("data.aws_iam_policy_document.ec2_assume", "Service",
+                  {"constant_value": ["ec2.amazonaws.com"]}, "sts:AssumeRole"),
+            role("runtime", "ec2_assume"),
+            trust("data.aws_iam_policy_document.verifier_assume", "Federated",
+                  {"references": ["local.github_oidc_arn"]}, "sts:AssumeRoleWithWebIdentity",
+                  [("StringEquals", "token.actions.githubusercontent.com:aud", ["sts.amazonaws.com"]),
+                   ("StringEquals", "token.actions.githubusercontent.com:sub", [OIDC_SUB])]),
+            role("verifier", "verifier_assume"),
         ]},
     },
     "resource_changes": [
@@ -49,7 +82,7 @@ GOOD = {
            {"ip_protocol": "tcp", "from_port": 443, "to_port": 443, "cidr_ipv4": CIDR, "tags_all": TAGS}),
         rc("aws_instance.workload", "aws_instance",
            {"instance_type": "t3a.small", "metadata_options": [{"http_tokens": "required"}],
-            "key_name": None, "tags_all": TAGS}),
+            "key_name": None, "tags_all": TAGS, "region": REGION}),
         rc("aws_kms_alias.lab", "aws_kms_alias", {"name": "alias/blueforge"}),
         rc('aws_vpc_security_group_egress_rule.edge["https"]', "aws_vpc_security_group_egress_rule",
            {"ip_protocol": "tcp", "from_port": 443, "to_port": 443, "cidr_ipv4": "0.0.0.0/0", "tags_all": TAGS}),
@@ -240,3 +273,59 @@ def test_private_ssm_parameter_lookup_fails():
         )
     )
     assert failed(p) == ["data sources only from the read-only allowlist"]
+
+
+REGION_RULE = "every resource in the approved region, credentials for the approved account"
+IAM_RULE = "identity policies grant no wildcard, IAM-write, PassRole, STS or execution actions"
+
+
+def test_resource_planned_in_another_region_fails():
+    p = mutate(lambda p: p["resource_changes"][1]["change"]["after"].update(region="us-east-1"))
+    assert failed(p) == [REGION_RULE]
+    p = mutate(lambda p: p["resource_changes"][1]["change"].update(after_unknown={"region": True}))
+    assert failed(p) == [REGION_RULE]
+
+
+def test_plan_made_with_another_accounts_credentials_fails():
+    p = mutate(lambda p: p["prior_state"]["values"]["root_module"]["resources"][0]["values"].update(account_id="9"))
+    assert failed(p) == [REGION_RULE]
+    p = mutate(lambda p: p.pop("prior_state"))
+    assert failed(p) == [REGION_RULE]
+
+
+@pytest.mark.parametrize("key", ["inline_policy", "managed_policy_arns"])
+def test_policies_carried_on_the_role_fail(key):
+    p = mutate(lambda p: p["configuration"]["root_module"]["resources"][8]["expressions"].update({key: {}}))
+    assert failed(p) == [IAM_RULE]
+
+
+def test_role_with_wider_trust_fails():
+    resources = GOOD["configuration"]["root_module"]["resources"]
+    # any AWS principal
+    p = mutate(
+        lambda p: p["configuration"]["root_module"]["resources"][7]["expressions"]["statement"][0]["principals"][
+            0
+        ].update(type={"constant_value": "AWS"}, identifiers={"constant_value": ["*"]})
+    )
+    assert failed(p) == [IAM_RULE]
+    # OIDC trust without the subject condition, or with a wildcard subject
+    p = mutate(
+        lambda p: p["configuration"]["root_module"]["resources"][9]["expressions"]["statement"][0]["condition"].pop()
+    )
+    assert failed(p) == [IAM_RULE]
+    p = mutate(
+        lambda p: p["configuration"]["root_module"]["resources"][9]["expressions"]["statement"][0]["condition"][
+            1
+        ].update(test={"constant_value": "StringLike"}, values={"constant_value": ["repo:o/*"]})
+    )
+    assert failed(p) == [IAM_RULE]
+    assert resources[8]["address"] == "aws_iam_role.runtime"
+
+
+def test_instance_with_two_groups_in_the_plan_fails():
+    p = mutate(
+        lambda p: p["resource_changes"][1]["change"]["after"].update(
+            vpc_security_group_ids=["sg-edge", "sg-0123456789abcdef0"]
+        )
+    )
+    assert failed(p) == ["the instance uses only the edge security group"]
