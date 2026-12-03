@@ -10,20 +10,17 @@ resource "aws_sns_topic_subscription" "email" {
 }
 
 data "aws_iam_policy_document" "alerts" {
-  # EventBridge may publish only for the lab's security-group rule; the KMS
-  # key cannot carry this condition for EventBridge (kms.tf), the topic can.
+  # EventBridge publishes with the topic policy statement documented in the
+  # EventBridge User Guide ("Amazon SNS permissions"), which has no condition.
+  # An aws:SourceArn condition here is not documented for SNS targets and
+  # could silently drop the alert; the drill checks that the e-mail arrives.
   statement {
-    sid       = "PublishFromLabRule"
+    sid       = "PublishFromEventBridge"
     actions   = ["sns:Publish"]
     resources = [aws_sns_topic.alerts.arn]
     principals {
       type        = "Service"
       identifiers = ["events.amazonaws.com"]
-    }
-    condition {
-      test     = "ArnEquals"
-      variable = "aws:SourceArn"
-      values   = [aws_cloudwatch_event_rule.sg_change.arn]
     }
   }
 

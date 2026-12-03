@@ -63,6 +63,20 @@ data "aws_iam_policy_document" "kms" {
     }
   }
 
+  # The trail bucket uses an S3 Bucket Key and exists before the trail, so
+  # CloudTrail needs kms:Decrypt to create or update the trail (AWS CloudTrail
+  # User Guide, "Configure AWS KMS key policies for CloudTrail"). The statement
+  # follows the documented form, which has no condition.
+  statement {
+    sid       = "CloudTrailDecryptTrail"
+    actions   = ["kms:Decrypt"]
+    resources = ["*"]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudtrail.amazonaws.com"]
+    }
+  }
+
   statement {
     sid       = "CloudWatchLogsEncrypt"
     actions   = ["kms:Encrypt*", "kms:Decrypt*", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:Describe*"]
