@@ -8,6 +8,7 @@
     blueforge runs                             list recorded runs
     blueforge publish --run-id <id> --label .. promote a clean, verified run to evidence/
     blueforge check-evidence                   re-verify every committed evidence run
+    blueforge site [--out DIR]                 build the static evidence website (fails on invalid evidence)
 
 Exit codes: 0 ok, 1 control failed, 2 check error (or NOT_TESTED with
 --strict), 3 invalid specification or usage, 4 evidence integrity failure.
@@ -121,6 +122,20 @@ def cmd_check_evidence(args) -> int:
     return ExitCode.EVIDENCE_INVALID if problems else ExitCode.OK
 
 
+def cmd_site(args) -> int:
+    from .website import SiteError, build_site
+
+    try:
+        out = build_site(REPO_ROOT, args.out, args.repo_url)
+    except SiteError as e:
+        for p in e.problems:
+            _p(p)
+        _p(f"site not built: {len(e.problems)} problem(s)")
+        return ExitCode.EVIDENCE_INVALID
+    print(out)
+    return ExitCode.OK
+
+
 def cmd_runs(args) -> int:
     if not args.runs_dir.is_dir():
         return ExitCode.OK
@@ -162,6 +177,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("check-evidence", help="verify integrity of every committed evidence run").set_defaults(
         fn=cmd_check_evidence
     )
+    st = sub.add_parser("site", help="build the static evidence website from evidence/")
+    st.add_argument("--out", type=Path, default=REPO_ROOT / "site/dist")
+    st.add_argument("--repo-url", help="https://github.com/<owner>/<repo>, to link repository paths")
+    st.set_defaults(fn=cmd_site)
     return p
 
 

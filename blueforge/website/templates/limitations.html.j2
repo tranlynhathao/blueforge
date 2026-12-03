@@ -1,0 +1,15 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<h1>Limitations</h1>
+<div class="prose">{{ body }}</div>
+<h2>Not yet tested</h2>
+<ul>
+{% for s in summary %}{% if s.counts.get("NOT_TESTED") %}<li>{{ s.label }}: {{ s.counts["NOT_TESTED"] }} of {{ s.defined }} in-scope controls have no result.</li>{% endif %}{% endfor %}
+{% for d in drills %}{% if not d.latest %}<li>{{ d.name }}: no run.</li>{% endif %}{% endfor %}
+</ul>
+<h2>Limitations recorded by the drills</h2>
+<ul>
+{% for d in drills %}{% if d.latest %}{% for l in d.latest.drill.limitations %}<li><strong>{{ d.name }}.</strong> {{ l }}</li>{% endfor %}{% endif %}{% endfor %}
+</ul>
+<p class="source">Source: <code>README.md</code> and the drill records.</p>
+{% endblock %}

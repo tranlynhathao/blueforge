@@ -1,0 +1,11 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="prose">{{ body }}</div>
+{% if extra_runs %}
+<h2>Fresh-clone reproduction</h2>
+<p>Runs recorded from a fresh clone of the repository, following the steps above:</p>
+<ul>{% for r in extra_runs %}<li><a class="mono" href="runs/{{ r.run_id }}.html">{{ r.run_id }}</a> — {{ r.label }}</li>{% endfor %}</ul>
+{% endif %}
+<p class="source">Source: {% for s in sources %}<code>{{ s }}</code>{% endfor %}</p>
+{% endblock %}

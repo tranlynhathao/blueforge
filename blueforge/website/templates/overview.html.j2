@@ -1,0 +1,56 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<h1>Overview</h1>
+<p class="lede">BlueForge runs a small payment-style API behind an Nginx and ModSecurity edge, with PostgreSQL on an internal network. A Python runner checks each security control against the running system and records what it observed, with secrets redacted and every evidence file hashed. Detection drills trigger real events and measure how long detection takes.</p>
+<p>Follow any status to the run that produced it; each run page lists the commit, tool versions and evidence files with their SHA-256 digests.</p>
+
+<h2>Status by environment</h2>
+<p class="note">Each environment is a separate claim. A control's status is taken from the latest published run of that environment that evaluated it.</p>
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th scope="col">Environment</th><th scope="col" class="num">Controls in scope</th><th scope="col">Result</th><th scope="col">Latest verify run</th></tr></thead>
+<tbody>
+{% for s in summary %}
+<tr>
+  <th scope="row">{{ s.label }}</th>
+  <td class="num">{{ s.defined }}</td>
+  <td>
+    {% for st in ["PASS", "FAIL", "ERROR", "NOT_TESTED"] if s.counts.get(st) %}
+      <span class="count">{{ st | status }} <span class="n">{{ s.counts[st] }}</span></span>
+    {% endfor %}
+  </td>
+  <td>{% if s.latest %}<a class="mono" href="runs/{{ s.latest.run_id }}.html">{{ s.latest.run_id }}</a><br><span class="muted">commit <code>{{ s.latest.source.commit | short }}</code></span>{% else %}<span class="muted">No run. {% if s.env == "aws" %}The AWS lab has not been deployed; deployment waits for the owner's approval of cost and scope.{% endif %}</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<h2>Detection drills</h2>
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th scope="col">Drill</th><th scope="col">Latest result</th><th scope="col">Measured</th><th scope="col">Run</th></tr></thead>
+<tbody>
+{% for d in drills %}
+<tr>
+  <th scope="row"><a href="drills.html#{{ d.scenario }}">{{ d.name }}</a></th>
+  {% if d.latest %}
+  <td>{{ d.latest.drill.status | status }}</td>
+  <td class="small">{{ d.latest.drill.measurements | compact }}</td>
+  <td><a class="mono" href="runs/{{ d.latest.run.run_id }}.html">{{ d.latest.run.run_id }}</a></td>
+  {% else %}
+  <td>{{ "NOT_TESTED" | status }}</td><td class="muted small" colspan="2">Requires the AWS lab.</td>
+  {% endif %}
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<h2>Continuous integration</h2>
+{% if ci_runs %}
+<p>{{ ci_runs | length }} recorded workflow run(s); see <a href="ci.html">CI</a>.</p>
+{% else %}
+<p>Workflows are defined (<a href="ci.html">CI</a>) but no GitHub Actions run is recorded. CI is reported as not run, not as passing.</p>
+{% endif %}
+{% endblock %}

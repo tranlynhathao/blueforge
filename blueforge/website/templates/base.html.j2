@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>{{ title }} · BlueForge evidence</title>
+<link rel="stylesheet" href="{{ root }}site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="frame">
+<header class="masthead">
+  <a class="wordmark" href="{{ root }}index.html">BlueForge<span class="wordmark-sub">security evidence</span></a>
+  <p class="provenance">Built from commit <code>{{ head | short }}</code> · {{ run_count }} published runs · {{ built }}</p>
+</header>
+<nav class="sidenav" aria-label="Site">
+{% for group, items in nav %}
+  <h2 class="nav-group">{{ group }}</h2>
+  <ul>
+  {% for href, label in items %}
+    <li><a href="{{ root }}{{ href }}"{% if href == page %} aria-current="page"{% endif %}>{{ label }}</a></li>
+  {% endfor %}
+  </ul>
+{% endfor %}
+</nav>
+<main id="main" class="content">
+{% block content %}{% endblock %}
+</main>
+<footer class="colophon">
+  <p>Every result on this site is read from a committed, hash-checked run record. The build fails if a record does not verify or a page cites a run, control or commit that does not exist. Local, Linux-lab and AWS results are reported separately and never combined.</p>
+  <p>Portfolio lab with synthetic data. Not a production system and not a certification of any standard.</p>
+</footer>
+</div>
+</body>
+</html>

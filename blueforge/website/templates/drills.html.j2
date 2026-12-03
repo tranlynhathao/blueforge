@@ -1,0 +1,40 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<h1>Detection drills</h1>
+<p class="lede">A drill causes a real, controlled event and checks that it is blocked or recorded, detected by a rule, and handled by the runbook. Times are offsets from the first step of the drill, as recorded by the runner.</p>
+
+{% for d in drills %}
+<section class="drill" id="{{ d.scenario }}">
+<h2>{{ d.name }}</h2>
+{% if d.latest %}
+{% set x = d.latest.drill %}
+<p>{{ x.status | status }} in <a class="mono" href="runs/{{ d.latest.run.run_id }}.html">{{ d.latest.run.run_id }}</a> (commit <code>{{ d.latest.run.source.commit | short }}</code>){% if d.runs | length > 1 %}; {{ d.runs | length }} published runs of this drill: {% for r in d.runs %}<a class="mono small" href="runs/{{ r.run.run_id }}.html">{{ r.run.run_id[:16] }}</a> {{ r.drill.status | status }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.</p>
+{% if x.objective %}<p><strong>Objective.</strong> {{ x.objective }}</p>{% endif %}
+<ol class="timeline-list">
+{% for ev in d.latest.timeline %}
+<li><span class="t mono">+{{ ev.offset_ms }} ms</span><span class="step">{{ ev.step }}</span><span class="detail">{{ ev.detail | compact }}</span></li>
+{% endfor %}
+</ol>
+<p class="small"><strong>Measured:</strong> {{ x.measurements | compact }}</p>
+{% if x.limitations %}<p class="small muted">Limitations: {{ x.limitations | join(" ") }}</p>{% endif %}
+{% else %}
+<p>{{ "NOT_TESTED" | status }} No run. This drill changes only an isolated canary security group in the AWS lab and is measured through CloudTrail, EventBridge and SNS; it runs after the AWS deployment is approved. A matching event is not counted as a notification unless the notification is received.</p>
+{% endif %}
+</section>
+{% endfor %}
+
+<h2 id="rules">Detection rules</h2>
+<div class="table-wrap"><table class="data">
+<thead><tr><th scope="col">Rule</th><th scope="col">Source</th><th scope="col">Severity</th><th scope="col">Condition</th><th scope="col">Runbook</th></tr></thead>
+<tbody>
+{% for r in detections %}
+<tr>
+  <th scope="row"><span class="mono id">{{ r.id }}</span> {{ r.title }}</th>
+  <td>{{ r.source }}</td>
+  <td class="sev sev-{{ r.severity }}">{{ r.severity }}</td>
+  <td class="small">{% if r.kind == "threshold" %}≥ {{ r.threshold }} in {{ r.window_seconds }} s{% if r.group_by is defined %}, per {{ r.group_by }}{% endif %}{% else %}EventBridge pattern{% endif %}</td>
+  <td>{% if r.response is defined and r.response in page_of %}<a href="{{ page_of[r.response] }}">{{ r.response.split("/")[-1][:6] }}</a>{% else %}—{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<h1>Continuous integration</h1>
+{% if ci_runs %}
+<h2>Recorded runs</h2>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Workflow</th><th scope="col">Commit</th><th scope="col">Conclusion</th></tr></thead><tbody>
+{% for r in ci_runs %}<tr><td><a href="{{ r.url }}">{{ r.workflow }}</a></td><td><code>{{ r.commit | short }}</code></td><td>{{ (r.conclusion == "success") and ("PASS" | status) or ("FAIL" | status) }} {{ r.conclusion }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}
+<p class="lede">{{ "NOT_TESTED" | status }} No workflow run is recorded. The workflows below are defined and pass <code>actionlint</code> and <code>zizmor</code> locally, but they have not run on GitHub, so CI is not reported as passing.</p>
+{% endif %}
+
+{% for w in workflows %}
+<section>
+<h2><code>{{ w.file }}</code></h2>
+<dl class="meta">
+  <div><dt>Triggers</dt><dd>{{ w.triggers | compact }}</dd></div>
+  <div><dt>Default permissions</dt><dd class="mono">{{ w.permissions | compact }}</dd></div>
+  <div><dt>Actions pinned to commit SHAs</dt><dd>{{ "yes" if w.pinned else "no" }}</dd></div>
+</dl>
+{% for j in w.jobs %}
+<h3>{{ j.name }}</h3>
+{% if j.permissions or j.environment %}<p class="small">{% if j.permissions %}Job permissions: <span class="mono">{{ j.permissions | compact }}</span>. {% endif %}{% if j.environment %}Environment: <code>{{ j.environment }}</code>.{% endif %}</p>{% endif %}
+<ol class="steps">{% for s in j.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+{% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

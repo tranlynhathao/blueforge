@@ -1,0 +1,15 @@
+{% extends "base.html.j2" %}
+{% block content %}
+{% if doc.sections | length > 1 %}<h1>{{ title }}</h1>{% endif %}
+{% for s in doc.sections %}
+<article class="prose">{{ s.html }}</article>
+<p class="source">Source: <code>{{ s.source }}</code></p>
+{% endfor %}
+{% if aws_rows is defined %}
+<h2 id="aws-status">AWS control status</h2>
+<p>{% if aws_verified %}Results from the latest published AWS runs.{% else %}No AWS run is published: every AWS control is <strong>not tested</strong>. Local results do not stand in for them.{% endif %}</p>
+<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Control</th><th scope="col">AWS</th></tr></thead><tbody>
+{% for row in aws_rows %}{% set cell = row.cells[2] %}<tr><th scope="row"><a class="mono" href="controls.html#{{ row.control.id }}">{{ row.control.id }}</a> {{ row.control.title }}</th><td>{% if cell.state == "run" %}<a href="runs/{{ cell.run_id }}.html#{{ row.control.id }}">{{ cell.status | status }}</a>{% else %}{{ "NOT_TESTED" | status }}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

@@ -1,6 +1,6 @@
 # BlueForge developer entry points. Everything runs locally; nothing here
 # touches AWS (see infra/terraform and docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md).
-.PHONY: help secrets up down ps verify drills test test-integration lint report clean-runs linux-lab linux-lab-down baseline-lab
+.PHONY: help secrets up down ps verify drills test test-integration lint report clean-runs linux-lab linux-lab-down baseline-lab site
 
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -47,6 +47,9 @@ linux-lab-down:
 baseline-lab: ## Apply the baseline twice (idempotency drill), then verify LNX controls
 	uv run blueforge drill --scenario baseline --environment linux-lab
 	uv run blueforge verify --environment linux-lab
+
+site: ## Build the static evidence website into site/dist (fails on invalid evidence)
+	uv run blueforge site
 
 clean-runs: ## Delete local evidence runs
 	rm -rf runs/

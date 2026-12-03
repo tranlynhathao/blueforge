@@ -1,0 +1,30 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<h1>Control matrix</h1>
+<p class="lede">{{ matrix | length }} controls, each declared for the environments where it can be verified. A cell shows the control's status in the latest published run of that environment that evaluated it, and links to that run.</p>
+<dl class="legend">
+  {% for st in ["PASS", "FAIL", "ERROR", "NOT_TESTED"] %}<div><dt>{{ st | status }}</dt><dd>{% if st == "PASS" %}observed and met{% elif st == "FAIL" %}observed and not met{% elif st == "ERROR" %}check could not complete{% else %}in scope, no run yet or prerequisite missing{% endif %}</dd></div>{% endfor %}
+  <div><dt><span class="oos">·</span></dt><dd>not in scope for this environment</dd></div>
+</dl>
+<div class="table-wrap">
+<table class="data matrix">
+<thead><tr><th scope="col">Control</th><th scope="col">Severity</th>{% for env, label in envs %}<th scope="col" class="env">{{ label }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in matrix %}
+{% set c = row.control %}
+<tr id="{{ c.id }}">
+  <th scope="row"><span class="mono id">{{ c.id }}</span> {{ c.title }}<span class="family">{{ c.family | replace("_", " ") }}</span></th>
+  <td class="sev sev-{{ c.severity }}">{{ c.severity }}</td>
+  {% for cell in row.cells %}
+  <td class="cell">
+    {% if cell.state == "out-of-scope" %}<span class="oos" title="not in scope">·</span>
+    {% elif cell.state == "never" %}{{ "NOT_TESTED" | status }}
+    {% else %}<a href="runs/{{ cell.run_id }}.html#{{ c.id }}" title="{{ cell.summary }}">{{ cell.status | status }}</a>{% endif %}
+  </td>
+  {% endfor %}
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}

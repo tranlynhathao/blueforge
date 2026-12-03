@@ -1,0 +1,20 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<h1>Evidence runs</h1>
+<p class="lede">Every run published to <code>evidence/</code>, newest first, including runs that failed. Failed runs stay: they are the before-state of a finding or a negative test.</p>
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th scope="col">Run</th><th scope="col">Environment</th><th scope="col">Result</th><th scope="col">Description</th></tr></thead>
+<tbody>
+{% for r in index %}
+<tr>
+  <td><a class="mono" href="runs/{{ r.run_id }}.html">{{ r.run_id }}</a><br><span class="muted small">commit <code>{{ r.commit | short }}</code></span></td>
+  <td>{{ r.environment }}</td>
+  <td>{% if r.kind == "drill" %}{{ r.status | status }}{% else %}{% for st in ["PASS", "FAIL", "ERROR", "NOT_TESTED"] if r.counts.get(st) %}<span class="count">{{ st | status }} <span class="n">{{ r.counts[st] }}</span></span>{% endfor %}{% endif %}</td>
+  <td>{{ r.label }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}

@@ -49,6 +49,8 @@ jobs:
         run: uv run blueforge validate
       - name: Published evidence integrity
         run: uv run blueforge check-evidence
+      - name: Evidence website (build fails on invalid evidence or references)
+        run: uv run blueforge site
       - name: Sample API
         working-directory: workloads/sample-api
         run: |
