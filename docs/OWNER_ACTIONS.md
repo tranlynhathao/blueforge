@@ -48,6 +48,22 @@ never long-lived access keys.
    ```
    The ARN must look like `arn:aws:sts::<account>:assumed-role/AWSReservedSSO_BlueForgeDeployer_.../<you>`. It must not end in `:root`, and it must not be an IAM user.
 
+**If IAM Identity Center cannot be enabled**, the fallback is `aws login`
+(AWS CLI 2.32.0 or later) with a non-root IAM identity that signs in to the
+console with MFA. It works, with limits that matter here (AWS SDKs and Tools
+Reference Guide, "Login credentials provider", read 2026-12-03):
+
+| Tool | IAM Identity Center profile | `aws login` profile |
+|---|---|---|
+| AWS CLI | yes | yes |
+| boto3 (the BlueForge runner) | yes | yes, only with the CRT extra (`botocore[crt]`), not installed in this project |
+| Terraform AWS provider (AWS SDK for Go V2) | yes | **no**: the Go V2 SDK is listed as not supporting it. Credentials would have to be exported into the environment for each run (`aws configure export-credentials --profile blueforge --format env`), and those expire after 15 minutes |
+| Prowler (container) | yes: receives the session's role credentials, valid for the permission set's session length | receives credentials that expire after 15 minutes, which can be shorter than a scan |
+
+So IAM Identity Center is the supported path. Use `aws login` only if
+Identity Center is unavailable, and expect to export short-lived credentials
+for Terraform. `aws login` with the root user is never used for BlueForge.
+
 ## 4. Budget alert (no cost: budgets with alerts are free)
 
 Create a monthly cost budget of $15 for the lab account **before** any apply.
@@ -96,7 +112,7 @@ Reply with an explicit approval that names:
 - the plan revision (commit),
 - region `ap-southeast-1`,
 - the $15 budget,
-- the window: apply on or after Dec 6, destroy by Dec 13, hard stop Dec 19,
+- the window: apply on or after Dec 6, destroy by Dec 13 (no extension without a separate approval),
 - that resources may exist until that date.
 
 Budget approval alone is not approval to apply.
@@ -149,7 +165,8 @@ You then decide:
      It records the token's `sub`, `job_workflow_ref`, `ref`, `environment` and `aud` (never the token) in the run artifact. It fails unless `sub` equals the subject that `infra/terraform/iam.tf` builds. The docs define `job_workflow_ref` only for reusable workflows, and `cloud-verify.yml` is not one, so this run is how the claim is confirmed.
    - Environment variable `BF_VERIFIER_ROLE_ARN` (from `terraform output verifier_role_arn`).
    - Environment secrets `BF_AWS_ACCOUNT_ID` and `BF_ALLOWED_HTTPS_CIDRS` (JSON list).
-4. CI counts as passing only after a workflow has actually run on GitHub. The run is then recorded in `evidence/ci-runs.json` with its URL, commit and conclusion; the evidence site rejects entries without a GitHub URL.
+4. **Actions cost in a private repository** (GitHub Docs, "GitHub Actions billing", read 2026-12-03): GitHub Free includes $12 of compute a month (about 2,000 minutes on the standard Linux 2-core runner at $0.006 per minute) and 500 MB of artifact storage. With no payment method on file, usage is blocked when the included amount is used up; nothing is charged. Standard runners are free in public repositories. The actual minutes per CI run are recorded after the first run.
+5. CI counts as passing only after a workflow has actually run on GitHub. The run is then recorded in `evidence/ci-runs.json` with its URL, commit and conclusion; the evidence site rejects entries without a GitHub URL.
 
 ## 9. Hosting the evidence site (no paid hosting without approval)
 

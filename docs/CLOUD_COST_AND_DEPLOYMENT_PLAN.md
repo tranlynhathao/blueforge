@@ -125,13 +125,37 @@ Business customers who register the required B2B tax details are not
 charged. Which case applies depends on the account's billing details, which
 are not known here, so both totals are shown.
 
-**Against the $15 limit.** The projected cost of the approved window is
-≈ $7.67, or ≈ $8.44 with VAT, which is under $15. Time-proportional cost runs
-at about $0.034 per hour, so the limit is reached after about **15 days with
-VAT** or about 16.9 days without. The plan therefore destroys on day 8 and
-treats day 14 as a hard stop. If the window has to grow, use the reduced
-design instead of extending it:
-1. Stop the instance between sessions. This removes EC2 and public IPv4 cost, while EBS, KMS, alarms and log storage continue.
+**Against the $15 limit: dates.** Assumptions: `terraform apply` no earlier
+than **Dec 6 00:00** and `terraform destroy` finished by **Dec 13 23:59**
+(UTC+7, at most 192 h). All volume-bounded lines ($1.08) are counted on day 1,
+so the figures below are upper bounds. Time-proportional cost is
+$25.07 / 730 h ≈ **$0.0343 per hour ≈ $0.82 per day** (≈ $0.91 with VAT).
+
+| End of day | Cumulative, before tax | With 10% VAT |
+|---|---|---|
+| Dec 6 (day 1) | $1.90 | $2.09 |
+| Dec 7 (day 2) | $2.73 | $3.00 |
+| Dec 8 (day 3) | $3.55 | $3.91 |
+| Dec 9 (day 4) | $4.38 | $4.81 |
+| Dec 10 (day 5) | $5.20 | $5.72 |
+| Dec 11 (day 6) | $6.03 | $6.63 |
+| Dec 12 (day 7) | $6.85 | $7.53 |
+| Dec 13 (day 8) | $7.67 | $8.44 |
+
+The approved window ends at ≈ $7.67 (≈ $8.44 with VAT), under $15. If the lab
+were left running past Dec 13, $15 would be reached after ≈ 366 h with
+VAT (**Dec 21, about 05:00**) or ≈ 405 h without (**Dec 22, about 21:00**).
+Those dates are for information only: **Dec 13 is the teardown deadline**, and
+running past it needs a separate approval from the owner, which this plan does
+not assume. Teardown earlier than Dec 13, as soon as the cloud evidence is
+captured, is preferred and lowers the cost by ≈ $0.82 per day saved.
+
+AWS bills in UTC; with UTC+7 local dates, usage on the morning of a local day
+belongs to the previous UTC day. Both days are in December, so the whole
+window falls in one monthly budget.
+
+If more time is needed, use the reduced design instead of extending:
+1. Stop the instance between sessions. EC2 and public IPv4 stop, but EBS, KMS, alarms and storage continue (section 4: ≈ $0.14 per day).
 2. Or deploy only for the measurement days and destroy in between. Terraform recreates the lab in minutes, and a new public IP means a new certificate.
 
 ## 4. Residual costs after shutdown
@@ -150,7 +174,7 @@ design instead of extending it:
 | Owner approves this plan and completes [OWNER_ACTIONS.md](OWNER_ACTIONS.md) steps 1–6 | Dec 5 |
 | `terraform plan` + `blueforge plan-review` (section 6), then `terraform apply`; Ansible baseline; deploy | Dec 6 |
 | Cloud verification, drill C, CloudWatch latency, Prowler | Dec 6–12 |
-| `terraform destroy` and post-destroy verification (section 7) | **Dec 13** at the latest; **Dec 19 is the hard stop** (day 14) |
+| `terraform destroy` and post-destroy verification (section 7) | **Dec 13** at the latest, earlier once the evidence is captured. No extension without a separate owner approval |
 
 Spending controls:
 
@@ -219,7 +243,7 @@ Then, in the console:
 
 See [OWNER_ACTIONS.md](OWNER_ACTIONS.md) for the exact steps. In short:
 
-1. **Approve** section 1, region `ap-southeast-1`, the $15 budget, the window (Dec 6–13, hard stop Dec 19) and the resource lifetime.
+1. **Approve** section 1, region `ap-southeast-1`, the $15 budget, the window (Dec 6–13, destroy by Dec 13) and the resource lifetime. Approving the budget or the estimate is not approval to run `terraform apply`; that is a separate, explicit approval of the reviewed plan.
 2. **Provide** a non-root AWS identity as the SSO profile `blueforge`, after repairing the AWS CLI.
 3. **Provide** the client CIDR(s) allowed on port 443.
 4. **Provide** the alert e-mail address, passed at apply time and not committed.
