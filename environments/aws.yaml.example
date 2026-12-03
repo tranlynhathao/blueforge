@@ -14,6 +14,11 @@ aws:
     events_log_group: /blueforge/events
     alert_queue_url: https://sqs.ap-southeast-1.amazonaws.com/123456789012/blueforge-drill-alerts
     timeout_seconds: 900
+docker:
+  via: ssm                           # docker controls run on the host through SSM Run Command
+  instance_id: i-0123456789abcdef0   # terraform output instance_id
+  output_bucket: blueforge-ansible-example  # terraform output ansible_transfer_bucket
+  workdir: /opt/blueforge
 ansible:
   inventory: aws.yml
   host_kind: ec2
