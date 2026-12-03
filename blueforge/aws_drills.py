@@ -4,7 +4,16 @@ The only change this drill makes is one ingress rule on the canary group
 (TCP port 9 from 192.0.2.0/32, an RFC 5737 documentation address that is
 never routed), which it removes again. The drill refuses to run unless the
 canary group exists, carries the canary tag, has no rules and is attached to
-no network interface, so a public workload can never be affected.
+no network interface, and checks this again immediately before the change.
+The change is made inside try/finally; cleanup revokes whatever ingress the
+canary then has (it had none), retries, and verifies the group is empty.
+NET-101 also fails while the canary has any rule, because Terraform ignores
+the canary's rules so as not to fight the drill.
+
+Every stage is matched on a marker that contains the run ID (the rule's
+description), and all three must report the same CloudTrail event ID, so a
+late alert from an earlier run is not counted. The caller's source address
+is not recorded, only whether it lies in an approved CIDR.
 
 Measured, each against the time the change was made (t0):
   - CloudTrail: the AuthorizeSecurityGroupIngress event is visible through
@@ -18,6 +27,7 @@ Measured, each against the time the change was made (t0):
 from __future__ import annotations
 
 import datetime as dt
+import ipaddress
 import json
 import time
 from typing import Any
@@ -32,6 +42,30 @@ DRILL_PORT = 9  # discard
 
 def _epoch(t: Any) -> float:
     return t.timestamp() if isinstance(t, dt.datetime) else float(t)
+
+
+def _event_id(text: str) -> str | None:
+    """CloudTrail eventID inside an EventBridge event, raw or wrapped in an SNS envelope."""
+    try:
+        body = json.loads(text)
+        if isinstance(body, dict) and isinstance(body.get("Message"), str):
+            body = json.loads(body["Message"])
+        return (body.get("detail") or {}).get("eventID")
+    except (ValueError, AttributeError):
+        return None
+
+
+def _in_cidrs(ip: str | None, cidrs: list[str]) -> bool | None:
+    try:
+        return any(ipaddress.ip_address(ip) in ipaddress.ip_network(c, strict=False) for c in cidrs)
+    except (TypeError, ValueError):
+        return None
+
+
+def _isolated(ec2, gid: str) -> tuple[list[str], list]:
+    enis = ec2.describe_network_interfaces(Filters=[{"Name": "group-id", "Values": [gid]}])["NetworkInterfaces"]
+    group = ec2.describe_security_groups(GroupIds=[gid])["SecurityGroups"][0]
+    return [e["NetworkInterfaceId"] for e in enis], group.get("IpPermissions", [])
 
 
 def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict[str, Any]:
@@ -68,28 +102,33 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
         raise RuntimeError("canary precondition failed (tag, attachment or existing rules); refusing to change it")
     out.observe("canary isolated before the drill", True, "no rules, no attachments", "ok")
 
-    # drain stale messages so only this drill's alert is counted
-    while sqs.receive_message(QueueUrl=queue_url, MaxNumberOfMessages=10, WaitTimeSeconds=1).get("Messages"):
-        pass
+    # drain stale messages (bounded); every stage is also matched on this run's marker
+    for _ in range(50):
+        if not sqs.receive_message(QueueUrl=queue_url, MaxNumberOfMessages=10, WaitTimeSeconds=1).get("Messages"):
+            break
+    marker = f"blueforge drill {store.run_id}"
 
-    # ---- the change
-    t0 = time.time()
-    resp = ec2.authorize_security_group_ingress(
-        GroupId=gid,
-        IpPermissions=[
-            {
-                "IpProtocol": "tcp",
-                "FromPort": DRILL_PORT,
-                "ToPort": DRILL_PORT,
-                "IpRanges": [{"CidrIp": DRILL_CIDR, "Description": f"blueforge drill {store.run_id}"}],
-            }
-        ],
-    )
-    rule_ids = [r["SecurityGroupRuleId"] for r in resp.get("SecurityGroupRules", [])]
-    tl.add("change", f"authorized tcp/{DRILL_PORT} from {DRILL_CIDR} on canary ({len(rule_ids)} rule)")
+    # re-check right before the change: nothing may have been attached meanwhile
+    enis_now, rules_now = _isolated(ec2, gid)
+    if enis_now or rules_now:
+        raise RuntimeError("canary changed before the drill (attachment or rules); refusing to change it")
 
     seen: dict[str, Any] = {}
+    t0 = time.time()
     try:
+        # ---- the change (inside try: a lost response or an interrupt still reaches cleanup)
+        ec2.authorize_security_group_ingress(
+            GroupId=gid,
+            IpPermissions=[
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": DRILL_PORT,
+                    "ToPort": DRILL_PORT,
+                    "IpRanges": [{"CidrIp": DRILL_CIDR, "Description": marker}],
+                }
+            ],
+        )
+        tl.add("change", f"authorized tcp/{DRILL_PORT} from {DRILL_CIDR} on canary")
         deadline = t0 + timeout
         while time.time() < deadline and len(seen) < 3:
             if "cloudtrail" not in seen:
@@ -100,13 +139,16 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
                 )["Events"]
                 for e in ev:
                     detail = json.loads(e["CloudTrailEvent"])
-                    if detail.get("requestParameters", {}).get("groupId") == gid:
+                    if detail.get("requestParameters", {}).get("groupId") == gid and marker in e["CloudTrailEvent"]:
                         seen["cloudtrail"] = {
                             "event_time": _epoch(e["EventTime"]),
                             "seen_after_s": round(time.time() - t0, 1),
                             "event_id": e["EventId"],
                             "actor_arn": detail.get("userIdentity", {}).get("arn"),
-                            "source_ip": detail.get("sourceIPAddress"),
+                            # the caller's address is not recorded, only whether it is approved
+                            "source_ip_in_approved_cidrs": _in_cidrs(
+                                detail.get("sourceIPAddress"), cfg.get("allowed_https_cidrs") or []
+                            ),
                         }
                         tl.add("cloudtrail", f"event visible after {seen['cloudtrail']['seen_after_s']} s")
                         break
@@ -116,8 +158,12 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
                 )
                 for e in found.get("events", []):
                     body = json.loads(e["message"])
-                    if body.get("detail", {}).get("eventName") == "AuthorizeSecurityGroupIngress":
+                    if (
+                        body.get("detail", {}).get("eventName") == "AuthorizeSecurityGroupIngress"
+                        and marker in e["message"]
+                    ):
                         seen["eventbridge"] = {
+                            "event_id": _event_id(e["message"]),
                             "ingested_at": e["ingestionTime"] / 1000,
                             "seen_after_s": round(time.time() - t0, 1),
                             "rule_matched": body.get("resources"),
@@ -132,8 +178,9 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
                     QueueUrl=queue_url, MaxNumberOfMessages=10, WaitTimeSeconds=5, AttributeNames=["SentTimestamp"]
                 ).get("Messages", []):
                     text = m["Body"]
-                    if gid in text and "AuthorizeSecurityGroupIngress" in text:
+                    if gid in text and "AuthorizeSecurityGroupIngress" in text and marker in text:
                         seen["notification"] = {
+                            "event_id": _event_id(text),
                             "sns_sent_at": int(m["Attributes"]["SentTimestamp"]) / 1000,
                             "seen_after_s": round(time.time() - t0, 1),
                             "channel": "SNS -> SQS drill subscription",
@@ -143,13 +190,25 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
             if len(seen) < 3:
                 time.sleep(10)
     finally:
-        # ---- remediation always runs, even if detection timed out
-        if rule_ids:
-            ec2.revoke_security_group_ingress(GroupId=gid, SecurityGroupRuleIds=rule_ids)
+        # ---- remediation always runs, even if detection timed out or the
+        # authorize response was lost: revoke whatever ingress the canary has
+        # (it had none before), with bounded retries, then verify.
+        restored, after = False, {}
+        for attempt in range(3):
+            try:
+                rules = ec2.describe_security_group_rules(Filters=[{"Name": "group-id", "Values": [gid]}])
+                ids = [r["SecurityGroupRuleId"] for r in rules["SecurityGroupRules"] if not r.get("IsEgress")]
+                if ids:
+                    ec2.revoke_security_group_ingress(GroupId=gid, SecurityGroupRuleIds=ids)
+                after = ec2.describe_security_groups(GroupIds=[gid])["SecurityGroups"][0]
+                restored = not after.get("IpPermissions")
+            except Exception as exc:  # noqa: BLE001 - keep retrying cleanup, report below
+                tl.add("remediation-error", type(exc).__name__)
+            if restored:
+                break
+            time.sleep(2 * (attempt + 1))
         t_fix = time.time()
         tl.add("remediation", "drill rule revoked")
-        after = ec2.describe_security_groups(GroupIds=[gid])["SecurityGroups"][0]
-        restored = not after.get("IpPermissions")
         tl.add("verify-restored", "canary has no ingress rules" if restored else "canary still has rules")
         store.write("DRILL-CLOUD-CHANGE", "postcondition.json", {"ingress": after.get("IpPermissions", [])})
 
@@ -169,6 +228,13 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
         (ct_ev.get("actor_arn") or "none").rsplit("/", 1)[-1],
     )
     out.observe("canary restored to no rules", restored, "no rules", "restored" if restored else "not restored")
+    ids = {k: (seen.get(k) or {}).get("event_id") for k in ("cloudtrail", "eventbridge", "notification")}
+    out.observe(
+        "all stages carry the same CloudTrail event",
+        len(seen) == 3 and len(set(ids.values())) == 1 and None not in ids.values(),
+        "one event ID across CloudTrail, EventBridge and SNS",
+        "same" if len(set(ids.values())) == 1 else "differ or missing",
+    )
     out.evidence.append(
         store.write(
             "DRILL-CLOUD-CHANGE",

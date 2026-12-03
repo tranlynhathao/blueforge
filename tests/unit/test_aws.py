@@ -452,3 +452,46 @@ def test_prowler_stays_local_when_docker_runs_through_ssm(aws, monkeypatch):
     except Exception:  # noqa: BLE001, S110 - only the routing decision matters here
         pass
     assert "ssm" not in called and called.get("local", [None])[0] == "docker"
+
+
+def test_cloud_drill_cleans_up_when_the_change_response_is_lost(aws):
+    """The authorize call fails after AWS may have applied it: cleanup still
+    revokes what is on the canary and verifies it is empty."""
+    from botocore.exceptions import ClientError
+
+    from blueforge.aws_drills import drill_cloud_change
+    from blueforge.drills import Timeline
+
+    ctx, sess, store = aws
+    ctx.env["aws"]["drill"] = {"alert_queue_url": "https://sqs.ap-southeast-1.amazonaws.com/1/q"}
+    canary = sg("blueforge-canary", "sg-can", tags={"Project": "blueforge", "Purpose": "detection-drill"})
+    ec2, sqs = sess.stub("ec2"), sess.stub("sqs")
+    ec2.add_response("describe_security_groups", {"SecurityGroups": [canary]})
+    ec2.add_response("describe_security_groups", {"SecurityGroups": []})
+    ec2.add_response("describe_network_interfaces", {"NetworkInterfaces": []})
+    sqs.add_response("receive_message", {})
+    ec2.add_response("describe_network_interfaces", {"NetworkInterfaces": []})  # re-check right before
+    ec2.add_response("describe_security_groups", {"SecurityGroups": [canary]})
+    ec2.add_client_error("authorize_security_group_ingress", service_error_code="InternalError")
+    ec2.add_response(
+        "describe_security_group_rules",
+        {"SecurityGroupRules": [{"SecurityGroupRuleId": "sgr-drill", "GroupId": "sg-can", "IsEgress": False}]},
+    )
+    ec2.add_response(
+        "revoke_security_group_ingress", {"Return": True}, {"GroupId": "sg-can", "SecurityGroupRuleIds": ["sgr-drill"]}
+    )
+    ec2.add_response("describe_security_groups", {"SecurityGroups": [canary]})
+    with pytest.raises(ClientError):
+        drill_cloud_change(ctx, store, Timeline(), CheckOutcome())
+    ec2.assert_no_pending_responses()
+
+
+def test_cloud_drill_reads_the_event_id_from_raw_and_sns_wrapped_events():
+    import json as _json
+
+    from blueforge.aws_drills import _event_id
+
+    raw = _json.dumps({"detail": {"eventID": "e-1", "eventName": "AuthorizeSecurityGroupIngress"}})
+    assert _event_id(raw) == "e-1"
+    assert _event_id(_json.dumps({"Type": "Notification", "Message": raw})) == "e-1"
+    assert _event_id("not json") is None
