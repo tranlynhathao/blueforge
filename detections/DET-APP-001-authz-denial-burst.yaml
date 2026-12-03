@@ -20,4 +20,8 @@ cloudwatch:
   # Used by the Terraform metric filter on the application log group.
   filter_pattern: '{ $.event_type = "authz.denied" }'
   metric_name: AuthzDenied
-  dimension: actor
+  # Known difference: the CloudWatch alarm counts denials across all actors
+  # (no per-actor dimension), so five denials by five different users alert
+  # in AWS but not in the local engine, which groups by actor. The AWS rule
+  # is therefore more sensitive, never less. Per-actor alarms would need a
+  # Metrics Insights query alarm, not built for this lab.

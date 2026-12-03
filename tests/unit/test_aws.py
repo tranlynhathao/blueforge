@@ -218,7 +218,7 @@ def test_iam_simulation_maps_decisions(aws):
     assert [o["ok"] for o in r.observations] == [True, False, False]
 
 
-def test_detection_sync_detects_a_changed_pattern(aws, tmp_path):
+def _stub_detections(aws, tmp_path, pattern, actions_enabled=True, targets=None):
     ctx, sess, _ = aws
     det = tmp_path / "detections"
     det.mkdir()
@@ -237,7 +237,8 @@ def test_detection_sync_detects_a_changed_pattern(aws, tmp_path):
                     "AlarmName": "blueforge-DET-APP-001",
                     "Threshold": 5.0,
                     "Period": 60,
-                    "AlarmActions": ["arn:aws:sns:x"],
+                    "AlarmActions": [f"arn:aws:sns:ap-southeast-1:{ACCOUNT}:blueforge-alerts"],
+                    "ActionsEnabled": actions_enabled,
                     "StateValue": "OK",
                 }
             ]
@@ -249,7 +250,7 @@ def test_detection_sync_detects_a_changed_pattern(aws, tmp_path):
             "metricFilters": [
                 {
                     "filterName": "blueforge-authz_denied",
-                    "filterPattern": '{ $.event_type = "authz.*" }',
+                    "filterPattern": pattern,
                     "logGroupName": "/blueforge/api",
                     "metricTransformations": [
                         {"metricName": "AuthzDenied", "metricNamespace": "BlueForge", "metricValue": "1"}
@@ -263,10 +264,38 @@ def test_detection_sync_detects_a_changed_pattern(aws, tmp_path):
         "describe_rule",
         {"Name": "blueforge-det-cloud-001", "EventPattern": json.dumps({"source": ["aws.ec2"]}), "State": "ENABLED"},
     )
-    ev.add_response("list_targets_by_rule", {"Targets": [{"Id": "1", "Arn": "arn:aws:sns:ap-southeast-1:1:t"}]})
+    if targets is None:
+        targets = [
+            f"arn:aws:sns:ap-southeast-1:{ACCOUNT}:blueforge-alerts",
+            f"arn:aws:logs:ap-southeast-1:{ACCOUNT}:log-group:/blueforge/events:*",
+        ]
+    ev.add_response("list_targets_by_rule", {"Targets": [{"Id": str(i), "Arn": a} for i, a in enumerate(targets)]})
     r = run(aws, "aws_detection_sync", {"name_prefix": "blueforge"})
-    failed = [o["name"] for o in r.observations if not o["ok"]]
+    return r, [o["name"] for o in r.observations if not o["ok"]]
+
+
+GOOD_PATTERN = '{ $.event_type = "authz.denied" }'
+
+
+def test_detection_sync_passes_when_deployed_matches_source(aws, tmp_path):
+    r, failed = _stub_detections(aws, tmp_path, GOOD_PATTERN)
+    assert failed == [] and r.status == Status.PASS
+
+
+def test_detection_sync_detects_a_changed_pattern(aws, tmp_path):
+    r, failed = _stub_detections(aws, tmp_path, '{ $.event_type = "authz.*" }')
     assert r.status == Status.FAIL and failed == ["DET-APP-001: metric filter pattern matches source"]
+
+
+def test_detection_sync_fails_on_disabled_actions_or_foreign_targets(aws, tmp_path):
+    _, failed = _stub_detections(
+        aws, tmp_path, GOOD_PATTERN, actions_enabled=False, targets=["arn:aws:sns:ap-southeast-1:999999999999:other"]
+    )
+    assert failed == [
+        "DET-APP-001: alarm actions enabled and notify the lab alert topic",
+        "DET-CLOUD-001: rule targets the lab sns destination",
+        "DET-CLOUD-001: rule targets the lab logs destination",
+    ]
 
 
 def test_cloudtrail_stale_delivery_fails(aws):

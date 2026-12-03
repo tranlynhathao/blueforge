@@ -620,11 +620,13 @@ class AwsDetectionSync(Check):
                     {"threshold": d["threshold"], "period": d["window_seconds"]},
                     a and {"threshold": a["Threshold"], "period": a["Period"]},
                 )
+                topic = f":{prefix}-alerts"
                 out.observe(
-                    f"{rid}: alarm notifies",
-                    bool(a) and bool(a.get("AlarmActions")),
-                    "alarm action",
-                    a and len(a.get("AlarmActions", [])),
+                    f"{rid}: alarm actions enabled and notify the lab alert topic",
+                    bool(a) and a.get("ActionsEnabled") is True and any(x.endswith(topic) for x in a["AlarmActions"]),
+                    f"ActionsEnabled, action ...{topic}",
+                    a
+                    and {"enabled": a.get("ActionsEnabled"), "actions": [x.split(":")[-1] for x in a["AlarmActions"]]},
                 )
                 deployed["filters"][rid] = f and {"pattern": f["filterPattern"], "group": f["logGroupName"]}
                 deployed["alarms"][rid] = a and {
@@ -645,7 +647,15 @@ class AwsDetectionSync(Check):
                 )
                 out.observe(f"{rid}: EventBridge rule enabled", r.get("State") == "ENABLED", "ENABLED", r.get("State"))
                 targets = ev.list_targets_by_rule(Rule=name)["Targets"]
-                out.observe(f"{rid}: rule has targets", bool(targets), ">= 1", len(targets))
+                arns = [t["Arn"] for t in targets]
+                want = {"sns": f":{prefix}-alerts", "logs": f":log-group:/{prefix}/events"}
+                for svc, suffix in want.items():
+                    out.observe(
+                        f"{rid}: rule targets the lab {svc} destination",
+                        any(x.split(":")[2] == svc and x.rstrip(":*").endswith(suffix) for x in arns),
+                        f"...{suffix}",
+                        [x.split(":", 5)[-1] for x in arns],
+                    )
                 deployed["eventbridge"][rid] = {
                     "state": r.get("State"),
                     "targets": [t["Arn"].split(":")[2] for t in targets],
