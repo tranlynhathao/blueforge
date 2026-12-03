@@ -145,6 +145,56 @@
       },
       "status": "PASS",
       "label": "Fresh clone of 86b8905: drill B repeated"
+    },
+    {
+      "run_id": "20261203T022758Z-verify-linux-lab-0af377",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "linux-lab",
+      "environment_kind": "linux-lab",
+      "started_at": "2026-12-03T02:27:58.196Z",
+      "commit": "ae5494f391a03a9dd3757eb5fc525b68a07f3db5",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 2,
+        "NOT_APPLICABLE": 17,
+        "NOT_TESTED": 0,
+        "PASS": 0
+      },
+      "status": null,
+      "label": "Unhardened Amazon Linux 2023 container: LNX-001 and LNX-002 fail as expected (10 audit items fail)"
+    },
+    {
+      "run_id": "20261203T023053Z-drill-baseline-4a69f5",
+      "kind": "drill",
+      "scenario": "baseline",
+      "environment": "linux-lab",
+      "environment_kind": "linux-lab",
+      "started_at": "2026-12-03T02:30:53.645Z",
+      "commit": "ae5494f391a03a9dd3757eb5fc525b68a07f3db5",
+      "counts": {
+        "PASS": 1
+      },
+      "status": "PASS",
+      "label": "Baseline drill: first apply changes 16 tasks, second apply changes 0 (idempotent), audit passes"
+    },
+    {
+      "run_id": "20261203T023512Z-verify-linux-lab-807d0f",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "linux-lab",
+      "environment_kind": "linux-lab",
+      "started_at": "2026-12-03T02:35:12.568Z",
+      "commit": "ae5494f391a03a9dd3757eb5fc525b68a07f3db5",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 0,
+        "NOT_APPLICABLE": 17,
+        "NOT_TESTED": 0,
+        "PASS": 2
+      },
+      "status": null,
+      "label": "Hardened lab container: LNX-001 and LNX-002 pass (17 file-scope items; 9 runtime/cloud items not applicable)"
     }
   ]
 }
