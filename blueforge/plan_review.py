@@ -438,8 +438,18 @@ def review(
     is infra/terraform/github-oidc.json, the only identity the OIDC trust may
     name."""
     prior = _prior(plan)
+    # A data source Terraform re-reads at apply time ("read" in
+    # resource_changes) may still have the previous apply's rendering in
+    # prior_state; that rendering is stale and must not be trusted.
+    deferred = {
+        c["address"]
+        for c in plan.get("resource_changes", [])
+        if c.get("mode") == "data" and "read" in (c.get("change") or {}).get("actions", [])
+    }
     rendered: dict[str, Any] = {}
     for r in prior:
+        if r.get("address") in deferred:
+            continue
         if r.get("type") == "aws_iam_policy_document" and isinstance((r.get("values") or {}).get("json"), str):
             try:
                 rendered[r["address"]] = json.loads(r["values"]["json"])

@@ -563,3 +563,19 @@ def test_multi_region_trail_fails():
         )
     )
     assert failed(single) == []
+
+
+def test_stale_rendering_of_a_document_read_at_apply_is_not_trusted():
+    # update plan: prior_state still holds the last apply's key policy, but
+    # Terraform re-reads the document at apply time; only the configuration
+    # can be checked, and its account principal cannot be proven (fails closed)
+    def change(p):
+        p["resource_changes"].append(
+            {"address": "data.aws_iam_policy_document.kms", "mode": "data", "type": "aws_iam_policy_document",
+             "change": {"actions": ["read"], "after": None}}
+        )  # fmt: skip
+        _config(p, "data.aws_iam_policy_document.kms")["expressions"]["statement"][0]["principals"] = [
+            {"type": {"constant_value": "AWS"}, "identifiers": {"references": ["local.account_id"]}}
+        ]
+
+    assert failed(mutate(change)) == [IAM_RULE]
