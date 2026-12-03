@@ -43,3 +43,16 @@ than passing it silently.
 | Removal plan | After the first real apply and destroy, derive a deployer policy from the CloudTrail record of that session, add a permission boundary on the roles it creates, and limit `iam:PassRole` to the two BlueForge roles with `iam:PassedToService`. |
 | Owner | Project owner |
 | Review by | Before any second deployment, or 2027-01-31 |
+
+## EXC-004: two service grants without a source condition
+
+| | |
+|---|---|
+| Control | Confused-deputy protection (`aws:SourceArn` / `aws:SourceAccount`) on service-principal grants |
+| Rule | `alerts.tf` lets `events.amazonaws.com` publish to the alert topic, and `kms.tf` lets `cloudtrail.amazonaws.com` call `kms:Decrypt` on the lab key, both without a condition. Every other service grant in the lab carries one. |
+| Reason | Both statements are the forms AWS documents. The EventBridge User Guide's SNS example has no condition, and its earlier edition states "You can't use Condition blocks in Amazon SNS topic policies for EventBridge". The CloudTrail User Guide requires `kms:Decrypt` for a trail whose existing bucket uses an S3 Bucket Key and shows the statement unconditioned. A condition the services do not send would silently stop alert delivery or trail updates. |
+| Compensating controls | The topic is encrypted with the lab key, and only this account's alarms and EventBridge publish to it by design. The trail bucket policy admits only this trail, and its objects are not readable by another account, so a foreign CloudTrail decrypt grant gives access to no ciphertext. Drill C checks that the real alert arrives. |
+| Residual risk | Another account's EventBridge rule could publish spurious messages to the alert topic if it learned the topic ARN (alert noise, no data exposure). |
+| Removal plan | Add the conditions if AWS documents them for these integrations, and confirm with drill C that the alert still arrives. |
+| Owner | Project owner |
+| Review by | Before any second deployment, or 2027-01-31 |
