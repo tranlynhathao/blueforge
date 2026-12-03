@@ -351,7 +351,7 @@ def test_prowler_account_level_findings_block_unless_accepted():
     assert [r["check_id"] for r in blocking] == ["iam_root_mfa_enabled"]
 
 
-def _stub_empty_account(sess, kms_state=None, role_exists=False, volume=False):
+def _stub_empty_account(sess, kms_state=None, role_exists=False, volume=False, orphan_key=False):
     ec2 = sess.stub("ec2")
     ec2.add_response("describe_instances", {"Reservations": []})
     ec2.add_response("describe_volumes", {"Volumes": [{"VolumeId": "vol-1", "State": "available"}] if volume else []})
@@ -385,6 +385,23 @@ def _stub_empty_account(sess, kms_state=None, role_exists=False, volume=False):
     else:
         iam.add_client_error("get_role", service_error_code="NoSuchEntity", http_status_code=404)
     iam.add_client_error("get_role", service_error_code="NoSuchEntity", http_status_code=404)
+    iam.add_client_error("get_instance_profile", service_error_code="NoSuchEntity", http_status_code=404)
+    iam.add_response("list_open_id_connect_providers", {"OpenIDConnectProviderList": []})
+    tagged = [{"ResourceARN": f"arn:aws:kms:ap-southeast-1:{ACCOUNT}:key/{'k' * 36}"}] if kms_state else []
+    if orphan_key:
+        tagged.append({"ResourceARN": f"arn:aws:kms:ap-southeast-1:{ACCOUNT}:key/{'o' * 36}"})
+    sess.stub("resourcegroupstaggingapi").add_response("get_resources", {"ResourceTagMappingList": tagged})
+    if orphan_key:
+        kms.add_response("describe_key", {"KeyMetadata": {"KeyId": "o" * 36, "KeyState": "Enabled"}})
+
+
+def test_leftovers_find_an_enabled_key_whose_alias_was_deleted(aws):
+    from blueforge.aws_teardown import blocking, find_leftovers
+
+    _stub_empty_account(aws[1], orphan_key=True)
+    found = find_leftovers(aws[0])
+    assert [(f["kind"], f["billable"]) for f in blocking(found)] == [("kms-key", True)]
+    aws[1].stub("kms").assert_no_pending_responses()
 
 
 def test_leftovers_clean_account_and_pending_key(aws):
