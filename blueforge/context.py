@@ -105,7 +105,12 @@ class RunContext:
             cmd = ssm.send_command(
                 InstanceIds=[instance],
                 DocumentName="AWS-RunShellScript",
-                Parameters={"commands": [shlex.join(argv)], "workingDirectory": [cfg.get("workdir", "/opt/blueforge")]},
+                Parameters={
+                    "commands": [shlex.join(argv)],
+                    "workingDirectory": [cfg.get("workdir", "/opt/blueforge")],
+                    # the host stops the command itself at the deadline
+                    "executionTimeout": [str(max(30, int(timeout)))],
+                },
                 OutputS3BucketName=bucket,
                 OutputS3KeyPrefix="ssm-output",
                 TimeoutSeconds=max(30, int(timeout)),
@@ -117,14 +122,23 @@ class RunContext:
                 ) from e
             raise
         deadline = _time.time() + timeout + 30
-        while True:
+        inv: dict = {}
+        while _time.time() <= deadline:
             _time.sleep(2)
             try:
                 inv = ssm.get_command_invocation(CommandId=cmd["CommandId"], InstanceId=instance)
             except ssm.exceptions.InvocationDoesNotExist:
                 continue
-            if inv["Status"] not in {"Pending", "InProgress", "Delayed"} or _time.time() > deadline:
+            if inv["Status"] not in {"Pending", "InProgress", "Delayed"}:
                 break
+        else:
+            # deadline passed on every path (including a missing invocation):
+            # cancel so nothing keeps running on the host, then report a timeout
+            try:
+                ssm.cancel_command(CommandId=cmd["CommandId"], InstanceIds=[instance])
+            except Exception:  # noqa: BLE001, S110 - best effort; the timeout is reported either way
+                pass
+            raise subprocess.TimeoutExpired(argv, timeout)
 
         def fetch(stream: str) -> str:
             key = f"ssm-output/{cmd['CommandId']}/{instance}/awsrunShellScript/0.awsrunShellScript/{stream}"

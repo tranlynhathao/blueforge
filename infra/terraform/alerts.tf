@@ -151,13 +151,10 @@ resource "aws_s3_bucket_ownership_controls" "transfer" {
   }
 }
 
-resource "aws_s3_bucket_versioning" "transfer" {
-  bucket = aws_s3_bucket.transfer.id
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
+# Deliberately unversioned: Ansible stages deployment secrets (database
+# passwords, the lab TLS key) here through SSM, and a versioned bucket would
+# keep a readable older copy after the transfer deletes the object. Objects
+# also expire after one day.
 resource "aws_s3_bucket_server_side_encryption_configuration" "transfer" {
   bucket = aws_s3_bucket.transfer.id
   rule {
@@ -177,9 +174,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "transfer" {
     filter {}
     expiration {
       days = 1
-    }
-    noncurrent_version_expiration {
-      noncurrent_days = 1
     }
   }
 }
