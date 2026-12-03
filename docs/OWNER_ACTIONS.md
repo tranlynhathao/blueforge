@@ -163,6 +163,13 @@ You then decide:
      gh workflow run cloud-verify.yml --ref main -f claims_only=true
      ```
      It records the token's `sub`, `job_workflow_ref`, `ref`, `environment` and `aud` (never the token) in the run artifact. It fails unless `sub` equals the subject that `infra/terraform/iam.tf` builds. The docs define `job_workflow_ref` only for reusable workflows, and `cloud-verify.yml` is not one, so this run is how the claim is confirmed.
+     The run computes the expected subject from the token's own IDs, so it does not prove that `terraform.tfvars` holds the same IDs. Compare them before apply:
+     ```sh
+     gh run download <run-id> -n oidc-claims -D "$TMPDIR/claims"
+     jq -r '.repository_owner_id, .repository_id' "$TMPDIR/claims/oidc-claims.json"
+     grep -E 'github_(owner|repository)_id' infra/terraform/terraform.tfvars
+     ```
+     Record such a run in `evidence/ci-runs.json` with workflow `oidc-claims`, not `cloud-verify`: it made no AWS call and is not cloud verification.
    - Environment variable `BF_VERIFIER_ROLE_ARN` (from `terraform output verifier_role_arn`).
    - Environment secrets `BF_AWS_ACCOUNT_ID` and `BF_ALLOWED_HTTPS_CIDRS` (JSON list).
 4. **Actions cost in a private repository** (GitHub Docs, "GitHub Actions billing", read 2026-12-03): GitHub Free includes $12 of compute a month (about 2,000 minutes on the standard Linux 2-core runner at $0.006 per minute) and 500 MB of artifact storage. With no payment method on file, usage is blocked when the included amount is used up; nothing is charged. Standard runners are free in public repositories. The actual minutes per CI run are recorded after the first run.

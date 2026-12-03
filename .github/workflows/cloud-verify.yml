@@ -10,6 +10,7 @@
 #  - the role is read-only; checks that need SSM Run Command, the approved
 #    client CIDR or local Terraform state are not run here
 name: cloud-verify
+run-name: ${{ inputs.claims_only && 'OIDC claims check (no AWS calls)' || 'Cloud verification' }}
 
 on:
   workflow_dispatch:
@@ -105,6 +106,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cloud-verify-run
+          name: ${{ inputs.claims_only && 'oidc-claims' || 'cloud-verify-run' }}
           path: runs/
           retention-days: 30
