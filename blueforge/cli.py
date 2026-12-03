@@ -150,17 +150,18 @@ def cmd_plan_review(args) -> int:
     if args.state:
         results = review_state(json.loads(args.state.read_text()), account_id=account_id, region=region, github=github)
     else:
+        plan = json.loads(args.plan.read_text())
         results, counts = review(
-            json.loads(args.plan.read_text()),
+            plan,
             account_id=account_id,
             region=region,
             cidrs=list(cfg.get("allowed_https_cidrs") or []),
             allow_update=args.allow_update,
             github=github,
         )
-        src = source_problems(REPO_ROOT / "infra/terraform")
+        src = source_problems(REPO_ROOT / "infra/terraform", plan)
         results.append(
-            ("Terraform source: policies are plain document references, no dynamic blocks", not src,
+            ("Terraform source: matches the plan, policies are plain document references, no dynamic blocks", not src,
              "; ".join(src[:10]) or "ok")
         )  # fmt: skip
     for name, ok, detail in results:

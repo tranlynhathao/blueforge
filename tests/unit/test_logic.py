@@ -50,9 +50,14 @@ def test_redactor_patterns(text, label):
 def test_redactor_covers_prefixed_names_and_the_whole_value():
     r = Redactor()
     key = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
-    for text in (f"TF_VAR_aws_secret_access_key={key}", f'"SecretAccessKey": "{key}extra+tail=="'):
+    escaped = key.replace("/", "\\/")  # JSON may escape the slash
+    for text in (
+        f"TF_VAR_aws_secret_access_key={key}",
+        f'"SecretAccessKey": "{key}extra+tail=="',
+        f'{{"SecretAccessKey": "{escaped}"}}',
+    ):
         out = r.redact(text)
-        assert "wJalr" not in out and "tail" not in out and not r.contains_secret(out)
+        assert "wJalr" not in out and "tail" not in out and "EXAMPLEKEY" not in out and not r.contains_secret(out)
 
 
 def test_redactor_known_values_take_priority():

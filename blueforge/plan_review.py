@@ -144,7 +144,10 @@ def _resource_problem(resource: str, actions: list[Any], ctx: dict[str, Any]) ->
         bad = [a for a in actions if not ANY_RESOURCE_ACTION.match(str(a))]
         return f"{', '.join(map(str, bad))} on every resource" if bad else None
     account, partition = ctx.get("account_id"), ctx.get("partition", "aws")
-    in_lab = f":{account}:" in resource or resource.startswith(f"arn:{partition}:s3:::{LAB_NAME}-")
+    fields = resource.split(":", 5)
+    in_lab = (len(fields) == 6 and fields[0] == "arn" and fields[1] == partition and fields[4] == account) or (
+        resource.startswith(f"arn:{partition}:s3:::{LAB_NAME}-")
+    )
     first = min((i for i in (resource.find("*"), resource.find("?")) if i >= 0), default=-1)
     if not in_lab:
         return f"resource {resource} outside the lab"
@@ -303,6 +306,9 @@ def _source_problems(where: str, cond: dict[str, Any], ctx: dict[str, Any]) -> l
             continue
         for key, vals in block.items():
             if key.lower() not in SOURCE_KEYS:
+                continue
+            if "not" in op.lower() or "ifexists" in op.lower():
+                bad.append(f"{where}: {op} on {key} does not limit the grant to this account")
                 continue
             for v in _as_list(vals) or []:
                 v = str(v)
@@ -703,29 +709,67 @@ def review(
     return results, counts
 
 
-POLICY_LINE = re.compile(r"^\s*(policy|assume_role_policy|policy_document)\s*=\s*(.*?)\s*$")
+# A policy argument anywhere on a line (also after "{" in a one-line block).
+POLICY_ARG = re.compile(r"(?<![\w.\"-])(policy|assume_role_policy|policy_document)\s*=(?!=)\s*([^\n]*)")
 DOC_REF = re.compile(r"^data\.aws_iam_policy_document\.[A-Za-z0-9_-]+\.json$")
+BLOCK = re.compile(r'^\s*(resource|data)\s+"([\w-]+)"\s+"([\w-]+)"', re.M)
 
 
-def source_problems(tf_dir: Path) -> list[str]:
+def _strip_comments(text: str) -> str:
+    """Drop /* */ comments (keeping line numbers) and line comments (# and //)
+    that are not inside a string on that line."""
+    text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+    out = []
+    for line in text.split("\n"):
+        quoted, cut = False, len(line)
+        for i, ch in enumerate(line):
+            if ch == '"' and (i == 0 or line[i - 1] != "\\"):
+                quoted = not quoted
+            elif not quoted and (ch == "#" or line.startswith("//", i)):
+                cut = i
+                break
+        out.append(line[:cut])
+    return "\n".join(out)
+
+
+def source_addresses(tf_dir: Path) -> set[str]:
+    """resource and data block addresses declared in the Terraform source."""
+    out = set()
+    for f in sorted(tf_dir.glob("*.tf")):
+        for kind, typ, name in BLOCK.findall(_strip_comments(f.read_text())):
+            out.add(f"{typ}.{name}" if kind == "resource" else f"data.{typ}.{name}")
+    return out
+
+
+def source_problems(tf_dir: Path, plan: dict[str, Any] | None = None) -> list[str]:
     """What the plan JSON cannot show: Terraform omits dynamic blocks from the
     configuration representation, and a function wrapped around a document
     reference (replace(), jsonencode()) looks like the bare reference. In the
     reviewed source every policy argument is exactly
-    data.aws_iam_policy_document.<name>.json and no block is dynamic. Valid
-    only for a plan made from this checkout (docs/OWNER_ACTIONS.md step 6)."""
-    bad = []
+    data.aws_iam_policy_document.<name>.json and no block is dynamic. JSON
+    configuration (*.tf.json) is refused. With the plan, the plan's resource
+    addresses must be exactly those declared here, so the verdict belongs to
+    the source the plan was made from (docs/OWNER_ACTIONS.md step 6). Text in
+    a heredoc that looks like a policy argument fails: that fails closed."""
+    bad = [f"{f.name}: JSON configuration is not reviewed" for f in sorted(tf_dir.glob("*.tf.json"))]
     files = sorted(tf_dir.glob("*.tf"))
     if not files:
-        return [f"no Terraform files in {tf_dir}"]
+        return bad + [f"no Terraform files in {tf_dir}"]
     for f in files:
-        for n, line in enumerate(f.read_text().splitlines(), 1):
-            code = line.split("#", 1)[0]
+        for n, code in enumerate(_strip_comments(f.read_text()).split("\n"), 1):
             if re.search(r"\bdynamic\s+\"", code):
                 bad.append(f"{f.name}:{n}: dynamic block")
-            m = POLICY_LINE.match(code)
-            if m and not DOC_REF.match(m.group(2)):
-                bad.append(f"{f.name}:{n}: {m.group(1)} is not a plain policy document reference")
+            for m in POLICY_ARG.finditer(code):
+                value = m.group(2).strip().rstrip("}").strip()
+                if not DOC_REF.match(value):
+                    bad.append(f"{f.name}:{n}: {m.group(1)} is not a plain policy document reference")
+    if plan is not None:
+        root = (plan.get("configuration") or {}).get("root_module") or {}
+        planned = {r["address"] for r in root.get("resources") or [] if r.get("address")}
+        src = source_addresses(tf_dir)
+        if planned != src:
+            diff = sorted(planned ^ src)
+            bad.append(f"plan configuration differs from this source: {', '.join(diff[:5])}")
     return bad
 
 
@@ -744,14 +788,23 @@ def review_state(
     bad, checked = [], 0
     if root.get("child_modules"):
         bad.append("state has child modules")
+    optional = {"aws_kms_key", "aws_sns_topic", "aws_sqs_queue", "aws_s3_bucket"}
     for r in resources:
         if r.get("mode") != "managed":
             continue
         values = r.get("values") or {}
+        if r.get("type") not in APPROVED_TYPES:
+            bad.append(f"{r['address']}: type {r.get('type')} not approved")
+        if r.get("type") == "aws_iam_role_policy_attachment":
+            arn = str(values.get("policy_arn") or "")
+            if arn.rsplit("/", 1)[-1] not in MANAGED_POLICIES or ":iam::aws:policy/" not in arn:
+                bad.append(f"{r['address']}: managed policy {arn or 'missing'}")
         docs = []
         arg = POLICY_ARGUMENTS.get(r.get("type", ""))
         if arg and values.get(arg):
             docs.append((values[arg], False))
+        elif arg and r.get("type") not in optional:
+            bad.append(f"{r['address']}: no {arg} in the state")
         if r.get("type") == "aws_iam_role":
             docs.append((values.get("assume_role_policy"), True))
             if any(p.get("policy") for p in values.get("inline_policy") or [] if isinstance(p, dict)):

@@ -19,7 +19,7 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
         "aws_secret_access_key",
         re.compile(
             r"(?i)((?:\\?[\"'])?(?:aws_)?secret_?access_?key(?:\\?[\"'])?\s*[=:]\s*(?:\\?[\"'])?)"
-            r"[A-Za-z0-9/+=]{40,}"
+            r"(?:[A-Za-z0-9/+=]|\\/){40,}"
         ),
     ),
     (
@@ -46,7 +46,7 @@ _IPV6_MIXED = re.compile(r"(?<![0-9A-Fa-f:.])(?:[0-9A-Fa-f]{0,4}:){2,7}(?:\d{1,3
 # Role-session names in STS ARNs (often a person's name or e-mail address),
 # wherever they appear, including AWS error messages; the account may
 # already be replaced by its placeholder.
-_SESSION = re.compile(r"(arn:aws[a-z-]*:sts::[^:/\s]+:assumed-role/[\w+=,.@-]+/)[\w+=,.@-]+")
+_SESSION = re.compile(r"(arn:aws[a-z-]*:sts::[^:/\s]+:assumed-role/[\w+=,.@-]+/)[\w+=,.@-]*[\w+=,@-]")
 
 
 def _public_ip(m: re.Match[str]) -> str:

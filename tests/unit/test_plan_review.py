@@ -732,3 +732,75 @@ def test_applied_policies_are_checked_as_aws_received_them():
     assert not ok and "999999999999" in detail
 
     assert [ok for _, ok, _ in run(_state())] == [False]  # nothing to check is not a pass
+
+
+# --- review 5: source scan bound to the plan, state coverage, scope parsing ---
+
+
+def test_source_scan_reads_whole_lines_and_ignores_comments(tmp_path):
+    (tmp_path / "a.tf").write_text(
+        'resource "aws_sqs_queue_policy" "q" { policy = jsonencode({}) }\n'
+        'resource "aws_sns_topic_policy" "t" {\n'
+        "  policy = data.aws_iam_policy_document.alerts.json // reviewed document\n"
+        "  /* policy = jsonencode({})\n"
+        '     dynamic "x" {} */\n'
+        "}\n"
+    )
+    assert [x.split(": ", 1)[0] for x in source_problems(tmp_path)] == ["a.tf:1"]
+
+
+def test_json_configuration_is_refused(tmp_path):
+    (tmp_path / "a.tf").write_text('data "aws_partition" "current" {}\n')
+    (tmp_path / "extra.tf.json").write_text("{}")
+    assert any("JSON configuration" in x for x in source_problems(tmp_path))
+
+
+def test_plan_from_another_source_tree_is_refused(tmp_path):
+    from pathlib import Path
+
+    real = Path(__file__).parents[2] / "infra/terraform"
+    from blueforge.plan_review import source_addresses
+
+    addresses = source_addresses(real)
+    plan = {"configuration": {"root_module": {"resources": [{"address": a} for a in sorted(addresses)]}}}
+    assert source_problems(real, plan) == []
+    plan["configuration"]["root_module"]["resources"].append({"address": "aws_iam_role.extra"})
+    assert [x for x in source_problems(real, plan) if "differs" in x]
+
+
+def test_account_must_be_the_arn_account_field():
+    def change(p):
+        st = _config(p, "data.aws_iam_policy_document.verifier")["expressions"]["statement"][0]
+        st["actions"]["constant_value"] = ["s3:GetObject"]
+        st["resources"] = {"constant_value": [f"arn:aws:s3:::other:{ACCOUNT}:object"]}
+
+    assert failed(mutate(change)) == [IAM_RULE]
+
+
+@pytest.mark.parametrize("operator", ["StringNotEquals", "ArnNotLike", "StringEqualsIfExists"])
+def test_negated_or_optional_source_conditions_fail(operator):
+    def change(p):
+        _, d = _prior_doc(p, "data.aws_iam_policy_document.kms")
+        grant = {"Effect": "Allow", "Action": "kms:Decrypt", "Resource": "*"}
+        d["Statement"].append(
+            grant
+            | {"Principal": {"Service": "sns.amazonaws.com"}, "Condition": {operator: {"aws:SourceAccount": ACCOUNT}}}
+        )
+        _set_prior_doc(p, "data.aws_iam_policy_document.kms", d)
+
+    assert failed(mutate(change)) == [IAM_RULE]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        _res("aws_sqs_queue_policy.q", "aws_sqs_queue_policy", {"policy": ""}),  # required policy missing
+        _res("aws_lambda_function.f", "aws_lambda_function", {}),
+        _res("aws_iam_role_policy_attachment.a", "aws_iam_role_policy_attachment",
+             {"policy_arn": "arn:aws:iam::aws:policy/AdministratorAccess"}),
+    ],
+)  # fmt: skip
+def test_state_review_covers_missing_policies_types_and_attachments(extra):
+    state = _state(_res("aws_kms_key.lab", "aws_kms_key", {"policy": json.dumps(KMS_RENDERED)}), extra)
+    ((_, ok, _),) = review_state(state, account_id=ACCOUNT, region=REGION, github=GITHUB)
+    assert not ok

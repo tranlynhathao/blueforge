@@ -729,6 +729,8 @@ def test_public_addresses_are_redacted_in_aws_evidence(tmp_path):
     err = f"User: arn:aws:sts::{ACCOUNT}:assumed-role/BlueForgeVerifier/someone@example.com is not authorized"
     text = ctx.redactor.redact(err)
     assert "someone" not in text and "assumed-role/BlueForgeVerifier/<session>" in text
+    text = ctx.redactor.redact(f"denied for arn:aws:sts::{ACCOUNT}:assumed-role/R/someone.")
+    assert text.endswith("/<session>.")
 
 
 def test_caller_identity_evidence_drops_the_session_name(aws):

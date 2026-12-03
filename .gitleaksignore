@@ -1,0 +1,7 @@
+# Each entry names one finding by commit, file, rule and line; nothing else is
+# exempted, and the same text in any other commit or file is still reported.
+#
+# A made-up 44-character base64 value used as a test input in d034202 (a
+# checksum field that the redactor was then meant to leave alone); the test was
+# removed in b6dd931. It is not a credential. History is not rewritten.
+d034202eb5bf0ba19b3c4fab8a6d3961cbece095:tests/unit/test_logic.py:generic-api-key:52
