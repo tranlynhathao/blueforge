@@ -444,7 +444,7 @@
       "tree_new": "730d963079884d34f1b12d4b567b841b1c93dc29",
       "tree_equal": false,
       "subject": "Give the cost plan explicit dates and drop the Dec 19 stop",
-      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+      "note": "differs only by the removed raw review record (docs/reviews/)"
     },
     {
       "old": "6fd44494a48b8fad45fde3f73c9691744bf932bc",
@@ -453,7 +453,7 @@
       "tree_new": "2ce5fc367628b05633b2333b8e470145b45b91b4",
       "tree_equal": false,
       "subject": "Check effective region, account and role trust in the plan gate",
-      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+      "note": "differs only by the removed raw review record (docs/reviews/)"
     },
     {
       "old": "d5e88c42cbbf66c490f8ef0d32c87f9d04c3d51c",
@@ -462,7 +462,7 @@
       "tree_new": "96a19101ebe1f87ca3a8de3f4090af9576c6a09b",
       "tree_equal": false,
       "subject": "Follow the documented CloudTrail and EventBridge key and topic grants",
-      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+      "note": "differs only by the removed raw review record (docs/reviews/)"
     },
     {
       "old": "c6e7e66ceb31bd0f4a90f246af458b05a5f8bb0f",
@@ -471,7 +471,7 @@
       "tree_new": "a390ace431c4bf8e3bb09705c496235c6ddebd34",
       "tree_equal": false,
       "subject": "Limit drill cleanup to its own rule and close review gaps",
-      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+      "note": "differs only by the removed raw review record (docs/reviews/)"
     },
     {
       "old": "132606d83e52100de057ecdf6a9a911761540302",
@@ -480,7 +480,7 @@
       "tree_new": "84d4c027316a9c597b1bc7f07f7ff57d154ccc31",
       "tree_equal": false,
       "subject": "Label OIDC claims-only runs apart from cloud verification",
-      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+      "note": "differs only by the removed raw review record (docs/reviews/)"
     },
     {
       "old": "23c6caa610c23e3c147681069b00a5e5503e98cd",
@@ -489,7 +489,7 @@
       "tree_new": "bd1abdb7692c3a8c8f480a1d40464df5b2951984",
       "tree_equal": false,
       "subject": "Record the unconditioned EventBridge and CloudTrail grants as EXC-004",
-      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+      "note": "differs only by the removed raw review record (docs/reviews/)"
     },
     {
       "old": "8dca24090133bb00b8e47f3c6c693182ed2066d3",
@@ -498,7 +498,7 @@
       "tree_new": "e2703ee751c1099ae74a58a80f8b7dd9d113bcda",
       "tree_equal": false,
       "subject": "Resolve run commits through a commit map and fetch full CI history",
-      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+      "note": "differs only by the removed raw review record (docs/reviews/)"
     },
     {
       "old": "4e8b887de73c37c91ac091544388be75698baa92",
@@ -507,7 +507,7 @@
       "tree_new": "03564db008df4ada3ccb8788ffeff2e78199ca90",
       "tree_equal": false,
       "subject": "Restore the drill status check in check-evidence",
-      "note": "differs only by the removed raw review record: docs/reviews/2026-12-03-codex-review-1.md"
+      "note": "differs only by the removed raw review record (docs/reviews/)"
     }
   ]
 }

@@ -8,7 +8,7 @@ money, and it is not run without the owner's explicit approval of
 
 Never paste credentials, secret keys, session tokens or root-account details
 into a chat, an issue or a file in this repository. Each step runs in your own
-terminal, prefixed with `!` if you run it inside the Claude Code session.
+terminal.
 
 ## 1. Repair the AWS CLI (machine only)
 
