@@ -47,11 +47,12 @@ def test_redactor_patterns(text, label):
     assert not r.contains_secret(out)
 
 
-def test_redactor_leaves_a_checksum_field_alone():
-    # a 44-character base64 digest in a field whose name ends like the key name
-    text = '{"hash_of_secret_access_key": "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="}'
+def test_redactor_covers_prefixed_names_and_the_whole_value():
     r = Redactor()
-    assert r.contains_secret(text) == [] and r.redact(text) == text
+    key = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+    for text in (f"TF_VAR_aws_secret_access_key={key}", f'"SecretAccessKey": "{key}extra+tail=="'):
+        out = r.redact(text)
+        assert "wJalr" not in out and "tail" not in out and not r.contains_secret(out)
 
 
 def test_redactor_known_values_take_priority():

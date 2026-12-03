@@ -12,19 +12,20 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("aws_access_key_id", re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
     # environment, INI, JSON, single-quoted and JSON-in-a-string spellings:
     # aws_secret_access_key=..., "SecretAccessKey": "...", \"SecretAccessKey\": \"...\"
-    # The name must start a word (not hash_of_secret_access_key) and the value
-    # must end there, so a longer base64 string is not partly replaced.
+    # Prefixed names (TF_VAR_aws_secret_access_key) match too, and the whole
+    # base64 run is replaced. A false positive (a checksum in a field named
+    # like this) over-redacts or blocks publication, which fails safe.
     (
         "aws_secret_access_key",
         re.compile(
-            r"(?i)((?<![A-Za-z0-9_])(?:\\?[\"'])?(?:aws_)?secret_?access_?key(?:\\?[\"'])?\s*[=:]\s*(?:\\?[\"'])?)"
-            r"[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+=])"
+            r"(?i)((?:\\?[\"'])?(?:aws_)?secret_?access_?key(?:\\?[\"'])?\s*[=:]\s*(?:\\?[\"'])?)"
+            r"[A-Za-z0-9/+=]{40,}"
         ),
     ),
     (
         "aws_session_token",
         re.compile(
-            r"(?i)((?<![A-Za-z0-9_])(?:\\?[\"'])?(?:aws_)?session_?token(?:\\?[\"'])?\s*[=:]\s*(?:\\?[\"'])?)"
+            r"(?i)((?:\\?[\"'])?(?:aws_)?session_?token(?:\\?[\"'])?\s*[=:]\s*(?:\\?[\"'])?)"
             r"[A-Za-z0-9/+=]{100,}"
         ),
     ),
