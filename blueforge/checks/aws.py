@@ -135,8 +135,11 @@ class AwsIdentity(Check):
         ident = identity(ctx)
         arn = ident["Arn"]
         role = caller_role(arn)
-        out.observe("caller is not the root user", not arn.endswith(":root"), "not root", arn.rsplit(":", 1)[-1])
-        out.observe("credentials are temporary (assumed role)", role is not None, "assumed-role", arn.split(":")[5])
+        # The session name of an assumed role is the signed-in user (for IAM
+        # Identity Center often an e-mail address): never recorded.
+        shown = re.sub(r"^(arn:[^:]+:sts::[^:]*:assumed-role/[^/]+)/.+$", r"\1/<session>", arn)
+        out.observe("caller is not the root user", not arn.endswith(":root"), "not root", shown.rsplit(":", 1)[-1])
+        out.observe("credentials are temporary (assumed role)", role is not None, "assumed-role", shown.split(":")[5])
         if "expect_role" in control.params:
             out.observe(
                 "caller is the expected role",
@@ -144,7 +147,9 @@ class AwsIdentity(Check):
                 control.params["expect_role"],
                 role,
             )
-        out.evidence.append(store.write(control.id, "caller-identity.json", {"Arn": arn, "Account": ident["Account"]}))
+        out.evidence.append(
+            store.write(control.id, "caller-identity.json", {"Arn": shown, "Account": ident["Account"]})
+        )
         return out
 
 
@@ -597,6 +602,12 @@ class AwsDetectionSync(Check):
             d = yaml.safe_load(f.read_text())
             rules[d["id"]] = d
         cw, ev, logs = client(ctx, "cloudwatch"), client(ctx, "events"), client(ctx, "logs")
+        cfg = aws_cfg(ctx)
+        # full ARNs in the approved account and region, not name suffixes: a
+        # same-named topic or log group elsewhere must not count
+        where = f"{cfg.get('region', 'ap-southeast-1')}:{cfg['account_id']}"
+        lab_topic = f"arn:aws:sns:{where}:{prefix}-alerts"
+        lab_logs = f"arn:aws:logs:{where}:log-group:/{prefix}/events"
         alarms = {a["AlarmName"]: a for a in cw.describe_alarms(AlarmNamePrefix=prefix)["MetricAlarms"]}
         filters = {f["filterName"]: f for f in logs.describe_metric_filters(filterNamePrefix=prefix)["metricFilters"]}
         deployed = {"alarms": {}, "filters": {}, "eventbridge": {}}
@@ -620,11 +631,10 @@ class AwsDetectionSync(Check):
                     {"threshold": d["threshold"], "period": d["window_seconds"]},
                     a and {"threshold": a["Threshold"], "period": a["Period"]},
                 )
-                topic = f":{prefix}-alerts"
                 out.observe(
-                    f"{rid}: alarm actions enabled and notify the lab alert topic",
-                    bool(a) and a.get("ActionsEnabled") is True and any(x.endswith(topic) for x in a["AlarmActions"]),
-                    f"ActionsEnabled, action ...{topic}",
+                    f"{rid}: alarm actions enabled and notify only the lab alert topic",
+                    bool(a) and a.get("ActionsEnabled") is True and a["AlarmActions"] == [lab_topic],
+                    f"ActionsEnabled, actions [...:{prefix}-alerts]",
                     a
                     and {"enabled": a.get("ActionsEnabled"), "actions": [x.split(":")[-1] for x in a["AlarmActions"]]},
                 )
@@ -647,15 +657,20 @@ class AwsDetectionSync(Check):
                 )
                 out.observe(f"{rid}: EventBridge rule enabled", r.get("State") == "ENABLED", "ENABLED", r.get("State"))
                 targets = ev.list_targets_by_rule(Rule=name)["Targets"]
-                arns = [t["Arn"] for t in targets]
-                want = {"sns": f":{prefix}-alerts", "logs": f":log-group:/{prefix}/events"}
-                for svc, suffix in want.items():
+                arns = [t["Arn"].removesuffix(":*") for t in targets]
+                for svc, want in (("sns", lab_topic), ("logs", lab_logs)):
                     out.observe(
                         f"{rid}: rule targets the lab {svc} destination",
-                        any(x.split(":")[2] == svc and x.rstrip(":*").endswith(suffix) for x in arns),
-                        f"...{suffix}",
+                        want in arns,
+                        "..." + want.split(":", 5)[-1],
                         [x.split(":", 5)[-1] for x in arns],
                     )
+                out.observe(
+                    f"{rid}: rule has no other targets",
+                    sorted(arns) == sorted([lab_topic, lab_logs]),
+                    2,
+                    len(arns),
+                )
                 deployed["eventbridge"][rid] = {
                     "state": r.get("State"),
                     "targets": [t["Arn"].split(":")[2] for t in targets],

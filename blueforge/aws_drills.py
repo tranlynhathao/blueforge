@@ -82,7 +82,7 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
 
     ec2, ct, logs, sqs = client(ctx, "ec2"), client(ctx, "cloudtrail"), client(ctx, "logs"), client(ctx, "sqs")
     actor = identity(ctx)["Arn"]
-    tl.add("actor", caller_role(actor) or actor.rsplit(":", 1)[-1])
+    tl.add("actor", caller_role(actor) or "not an assumed role")
 
     # ---- preconditions: the canary is isolated and clean
     canary = lab_groups(ctx).get(canary_name)
@@ -148,7 +148,10 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
                             "event_time": _epoch(e["EventTime"]),
                             "seen_after_s": round(time.time() - t0, 1),
                             "event_id": e["EventId"],
-                            "actor_arn": detail.get("userIdentity", {}).get("arn"),
+                            # the session name in the ARN is the signed-in user:
+                            # only the role and whether it is the drill caller are kept
+                            "actor_is_drill_caller": detail.get("userIdentity", {}).get("arn") == actor,
+                            "actor_role": caller_role(detail.get("userIdentity", {}).get("arn") or ""),
                             # the caller's address is not recorded, only whether it is approved
                             "source_ip_in_approved_cidrs": _in_cidrs(
                                 detail.get("sourceIPAddress"), cfg.get("allowed_https_cidrs") or []
@@ -190,7 +193,9 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
                             "channel": "SNS -> SQS drill subscription",
                         }
                         tl.add("notification", f"SNS alert received after {seen['notification']['seen_after_s']} s")
-                    sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=m["ReceiptHandle"])
+                        # only the drill's own alert is consumed; any other
+                        # alert stays in the queue for whoever reads it
+                        sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=m["ReceiptHandle"])
             if len(seen) < 3:
                 time.sleep(10)
     finally:
@@ -239,9 +244,9 @@ def drill_cloud_change(ctx, store: EvidenceStore, tl, out: CheckOutcome) -> dict
     ct_ev = seen.get("cloudtrail") or {}
     out.observe(
         "actor attributed in CloudTrail",
-        ct_ev.get("actor_arn") == actor,
-        "drill caller",
-        (ct_ev.get("actor_arn") or "none").rsplit("/", 1)[-1],
+        ct_ev.get("actor_is_drill_caller") is True,
+        f"drill caller ({caller_role(actor) or 'not a role'})",
+        ct_ev.get("actor_role") or "none",
     )
     out.observe(
         "drill rule removed from the canary", restored, "no drill rule", "removed" if restored else "still present"

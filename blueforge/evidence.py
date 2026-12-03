@@ -166,4 +166,22 @@ def verify_run(runs_dir: Path, run_id: str) -> list[str]:
                 problems.append(f"unlisted evidence file: {rel}")
     if run.get("run_id") != run_id:
         problems.append("run.json run_id does not match directory")
+    # drill.json is what the site shows for a drill; it is not in the
+    # manifest, so it must agree with the run's own result and scenario.
+    drill_path = runs_dir / run_id / "drill.json"
+    if run.get("kind") == "drill":
+        if not drill_path.is_file():
+            problems.append("drill run without drill.json")
+        else:
+            drill = json.loads(drill_path.read_text())
+            first = (results.get("results") or [{}])[0]
+            scenario = str(run.get("scenario") or "")
+            if drill.get("status") != first.get("status"):
+                problems.append("drill.json status disagrees with results.json")
+            if drill.get("summary") != first.get("summary"):
+                problems.append("drill.json summary disagrees with results.json")
+            if drill.get("scenario") != scenario or first.get("control_id") != f"DRILL-{scenario.upper()}":
+                problems.append("drill.json scenario disagrees with run.json and results.json")
+    elif drill_path.exists():
+        problems.append("drill.json in a run that is not a drill")
     return problems

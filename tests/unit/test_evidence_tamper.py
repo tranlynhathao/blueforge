@@ -63,3 +63,25 @@ def test_index_drill_status_that_disagrees_with_the_run_is_detected(copy):
 
     edit_json(copy / "evidence/index.json", flip)
     assert any("drill status disagrees" in p for p in verify_published(copy))
+
+
+def test_drill_record_status_that_disagrees_with_the_result_is_detected(copy):
+    # drill.json is not in the manifest, and the site shows its status
+    def flip(drill):
+        drill["status"] = "FAIL" if drill["status"] == "PASS" else "PASS"
+
+    edit_json(copy / "evidence/runs" / DRILL / "drill.json", flip)
+    assert any("drill.json status disagrees" in p for p in verify_published(copy))
+
+
+def test_drill_filed_under_another_scenario_is_detected(copy):
+    edit_json(copy / "evidence/runs" / DRILL / "drill.json", lambda d: d.update(scenario="canary"))
+    assert any("drill.json scenario disagrees" in p for p in verify_published(copy))
+
+    def move(index):
+        entry = next(r for r in index["runs"] if r["run_id"] == DRILL)
+        entry["scenario"] = "canary"
+
+    edit_json(copy / "evidence/runs" / DRILL / "drill.json", lambda d: d.update(scenario="waf"))
+    edit_json(copy / "evidence/index.json", move)
+    assert any("drill scenario disagrees" in p for p in verify_published(copy))

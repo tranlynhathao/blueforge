@@ -292,10 +292,29 @@ def test_detection_sync_fails_on_disabled_actions_or_foreign_targets(aws, tmp_pa
         aws, tmp_path, GOOD_PATTERN, actions_enabled=False, targets=["arn:aws:sns:ap-southeast-1:999999999999:other"]
     )
     assert failed == [
-        "DET-APP-001: alarm actions enabled and notify the lab alert topic",
+        "DET-APP-001: alarm actions enabled and notify only the lab alert topic",
         "DET-CLOUD-001: rule targets the lab sns destination",
         "DET-CLOUD-001: rule targets the lab logs destination",
+        "DET-CLOUD-001: rule has no other targets",
     ]
+
+
+LAB_TARGETS = [
+    f"arn:aws:sns:ap-southeast-1:{ACCOUNT}:blueforge-alerts",
+    f"arn:aws:logs:ap-southeast-1:{ACCOUNT}:log-group:/blueforge/events:*",
+]
+
+
+def test_detection_sync_fails_on_an_extra_target(aws, tmp_path):
+    copy = "arn:aws:sqs:us-east-1:999999999999:copy"
+    _, failed = _stub_detections(aws, tmp_path, GOOD_PATTERN, targets=[*LAB_TARGETS, copy])
+    assert failed == ["DET-CLOUD-001: rule has no other targets"]
+
+
+def test_detection_sync_fails_on_a_same_named_topic_in_another_account(aws, tmp_path):
+    other = "arn:aws:sns:ap-southeast-1:999999999999:blueforge-alerts"
+    _, failed = _stub_detections(aws, tmp_path, GOOD_PATTERN, targets=[other, LAB_TARGETS[1]])
+    assert failed == ["DET-CLOUD-001: rule targets the lab sns destination", "DET-CLOUD-001: rule has no other targets"]
 
 
 def test_cloudtrail_stale_delivery_fails(aws):
@@ -380,7 +399,7 @@ def test_prowler_account_level_findings_block_unless_accepted():
     assert [r["check_id"] for r in blocking] == ["iam_root_mfa_enabled"]
 
 
-def _stub_empty_account(sess, kms_state=None, role_exists=False, volume=False, orphan_key=False):
+def _stub_empty_account(sess, kms_state=None, role_exists=False, volume=False, orphan_key=False, oidc_tags=None):
     ec2 = sess.stub("ec2")
     ec2.add_response("describe_instances", {"Reservations": []})
     ec2.add_response("describe_volumes", {"Volumes": [{"VolumeId": "vol-1", "State": "available"}] if volume else []})
@@ -415,7 +434,14 @@ def _stub_empty_account(sess, kms_state=None, role_exists=False, volume=False, o
         iam.add_client_error("get_role", service_error_code="NoSuchEntity", http_status_code=404)
     iam.add_client_error("get_role", service_error_code="NoSuchEntity", http_status_code=404)
     iam.add_client_error("get_instance_profile", service_error_code="NoSuchEntity", http_status_code=404)
-    iam.add_response("list_open_id_connect_providers", {"OpenIDConnectProviderList": []})
+    if oidc_tags is None:
+        iam.add_response("list_open_id_connect_providers", {"OpenIDConnectProviderList": []})
+    else:
+        provider = f"arn:aws:iam::{ACCOUNT}:oidc-provider/token.actions.githubusercontent.com"
+        iam.add_response("list_open_id_connect_providers", {"OpenIDConnectProviderList": [{"Arn": provider}]})
+        iam.add_response(
+            "list_open_id_connect_provider_tags", {"Tags": [{"Key": k, "Value": v} for k, v in oidc_tags.items()]}
+        )
     tagged = [{"ResourceARN": f"arn:aws:kms:ap-southeast-1:{ACCOUNT}:key/{'k' * 36}"}] if kms_state else []
     if orphan_key:
         tagged.append({"ResourceARN": f"arn:aws:kms:ap-southeast-1:{ACCOUNT}:key/{'o' * 36}"})
@@ -439,6 +465,22 @@ def test_leftovers_clean_account_and_pending_key(aws):
     _stub_empty_account(aws[1], kms_state="PendingDeletion")
     found = find_leftovers(aws[0])
     assert [f["kind"] for f in found] == ["kms-key"] and not blocking(found)
+
+
+def test_leftovers_block_on_an_oidc_provider_the_lab_created(aws):
+    from blueforge.aws_teardown import blocking, find_leftovers
+
+    _stub_empty_account(aws[1], oidc_tags={"Project": "blueforge"})
+    found = find_leftovers(aws[0])
+    assert [f["kind"] for f in blocking(found)] == ["iam-oidc-provider-lab"]
+
+
+def test_leftovers_list_but_keep_an_oidc_provider_that_predates_the_lab(aws):
+    from blueforge.aws_teardown import blocking, find_leftovers
+
+    _stub_empty_account(aws[1], oidc_tags={})
+    found = find_leftovers(aws[0])
+    assert [f["kind"] for f in found] == ["iam-oidc-provider"] and not blocking(found)
 
 
 def test_leftovers_report_volume_enabled_key_and_role(aws):
@@ -575,6 +617,20 @@ def test_public_addresses_are_redacted_in_aws_evidence(tmp_path):
     assert "fe80::1" in text and "12:30:45" in text
     text = ctx.redactor.redact("to 2600:1900:4000:1:2:3:4:: and 2600:1900:4000:1:2:3:4:5 done")
     assert "2600:1900" not in text
+    # mixed notation: neither the IPv6 prefix nor the IPv4 tail survives
+    text = ctx.redactor.redact("from 2a05:d018:1:2:3:4:5.6.7.8 and 2600:1f18:4c1::203.0.113.10, local ::ffff:10.0.0.1")
+    assert "2a05:d018" not in text and "2600:1f18" not in text and "203.0.113.10" not in text
+    assert "::ffff:10.0.0.1" in text
+
+
+def test_caller_identity_evidence_drops_the_session_name(aws):
+    _, sess, store = aws
+    sso = f"arn:aws:sts::{ACCOUNT}:assumed-role/AWSReservedSSO_BlueForgeDeployer_0123/someone@example.com"
+    sess.stub("sts").add_response("get_caller_identity", {"Arn": sso, "Account": ACCOUNT, "UserId": "AROAX:someone"})
+    r = run(aws, "aws_identity", {})
+    files = list(store.root.rglob("caller-identity.json"))
+    text = json.dumps(r.observations) + "".join(f.read_text() for f in files)
+    assert files and "someone" not in text and "<session>" in text
 
 
 def test_ssm_docker_command_times_out_and_is_cancelled(aws, monkeypatch):

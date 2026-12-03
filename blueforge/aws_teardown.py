@@ -93,12 +93,17 @@ def find_leftovers(ctx) -> list[dict[str, Any]]:
         pass
     for prov in iam.list_open_id_connect_providers().get("OpenIDConnectProviderList", []):
         if prov["Arn"].endswith("/token.actions.githubusercontent.com"):
-            add(
-                "iam-oidc-provider",
-                "token.actions.githubusercontent.com",
-                False,
-                "remove only if BlueForge created it (create_github_oidc_provider=true)",
-            )
+            tags = iam.list_open_id_connect_provider_tags(OpenIDConnectProviderArn=prov["Arn"]).get("Tags", [])
+            if {t["Key"]: t["Value"] for t in tags}.get("Project") == PREFIX:
+                # created by this lab (default_tags): destroy should have removed it
+                add("iam-oidc-provider-lab", "token.actions.githubusercontent.com", False, "carries Project=blueforge")
+            else:
+                add(
+                    "iam-oidc-provider",
+                    "token.actions.githubusercontent.com",
+                    False,
+                    "no Project=blueforge tag: predates the lab, left in place",
+                )
 
     # independent sweep by tag
     seen = {f["id"] for f in found}
@@ -121,8 +126,9 @@ def find_leftovers(ctx) -> list[dict[str, Any]]:
 
 def blocking(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Everything except a KMS key in PendingDeletion, which AWS does not bill
-    and which deletes itself at the end of the waiting period, and the GitHub
-    OIDC provider, which is free and may predate the lab (it is still listed)."""
+    and which deletes itself at the end of the waiting period, and a GitHub
+    OIDC provider without the lab's tag, which predates the lab (it is still
+    listed). A provider the lab created and tagged blocks like any leftover."""
     return [
         f
         for f in found

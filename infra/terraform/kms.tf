@@ -95,8 +95,8 @@ data "aws_iam_policy_document" "kms" {
   # The SNS Developer Guide states that aws:SourceAccount, aws:SourceArn and
   # aws:SourceOrgID are not supported in the key policy for EventBridge
   # publishing to an encrypted topic, so this statement has no source
-  # condition. Who may publish is restricted by the topic policy instead
-  # (alerts.tf: only this account's lab rule and alarms).
+  # condition. The topic policy's EventBridge grant is unconditioned too
+  # (alerts.tf); both are listed in EXC-004.
   statement {
     sid       = "EventBridgePublish"
     actions   = ["kms:GenerateDataKey*", "kms:Decrypt"]

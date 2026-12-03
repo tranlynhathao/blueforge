@@ -107,6 +107,8 @@ def verify_published(repo_root: Path) -> list[str]:
             if run.get("kind") == "drill" and results.get("results"):
                 if entry.get("status") != results["results"][0].get("status"):
                     problems.append(f"{d.name}: index.json drill status disagrees with results.json")
+                if entry.get("scenario") != run.get("scenario"):
+                    problems.append(f"{d.name}: index.json drill scenario disagrees with run.json")
         if bad := commit_map.run_commit_problem(repo_root, (run.get("source") or {}).get("commit") or ""):
             problems.append(f"{d.name}: {bad}")
     return problems

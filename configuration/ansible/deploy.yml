@@ -10,13 +10,27 @@
     bf_artifacts: "{{ bf_repo }}/.artifacts/{{ bf_release }}"
     bf_manifest: "{{ lookup('ansible.builtin.file', bf_artifacts ~ '/images.json') | from_json }}"
   pre_tasks:
-    - name: Only an EC2 host receives the workload
+    # The same target check as the baseline, before any secret is copied: an
+    # "ec2" inventory label alone is not trusted.
+    - name: Host facts for the target check
+      ansible.builtin.setup:
+        gather_subset: [min, hardware, virtual]
+
+    - name: Only an EC2 host reached through SSM receives the workload and its secrets
       ansible.builtin.assert:
         that:
           - bf_host_kind == 'ec2'
+          - ansible_connection in ['amazon.aws.aws_ssm', 'community.aws.aws_ssm', 'aws_ssm']
+          - ansible_system_vendor == 'Amazon EC2'
+          - ansible_distribution == 'Amazon' and ansible_distribution_major_version == '2023'
+          - ansible_architecture == 'x86_64'
           - bf_release is match('^[0-9a-f]{12}$')
           - bf_manifest.release == bf_release
           - bf_manifest.platform == 'linux/amd64'
+        fail_msg: >-
+          Inventory says {{ bf_host_kind }} via {{ ansible_connection }}, facts say
+          {{ ansible_system_vendor | default('?') }} / {{ ansible_distribution }}
+          {{ ansible_distribution_major_version }} / {{ ansible_architecture }}.
         quiet: true
 
   tasks:
@@ -80,61 +94,64 @@
         label: "{{ item.item }}"
       when: item.rc != 0 or (item.stdout | trim) != bf_manifest.images[item.item].id
 
-    - name: Staging directory for image tarballs
-      ansible.builtin.file:
-        path: /var/tmp/blueforge
-        state: directory
-        owner: root
-        group: root
-        mode: "0700"
-      when: bf_load | length > 0
+    # Image staging through stack start; the staged tarballs are removed even
+    # when a step fails.
+    - name: Load images and start the stack
+      block:
+        - name: Staging directory for image tarballs
+          ansible.builtin.file:
+            path: /var/tmp/blueforge
+            state: directory
+            owner: root
+            group: root
+            mode: "0700"
+          when: bf_load | length > 0
 
-    - name: Image tarballs
-      when: item in bf_load
-      ansible.builtin.copy:
-        src: "{{ bf_artifacts }}/{{ item }}.tar.gz"
-        dest: "/var/tmp/blueforge/{{ item }}.tar.gz"
-        owner: root
-        group: root
-        mode: "0600"
-      loop: [edge, sample-api]
+        - name: Image tarballs
+          when: item in bf_load
+          ansible.builtin.copy:
+            src: "{{ bf_artifacts }}/{{ item }}.tar.gz"
+            dest: "/var/tmp/blueforge/{{ item }}.tar.gz"
+            owner: root
+            group: root
+            mode: "0600"
+          loop: [edge, sample-api]
 
-    - name: Tarball digests match the build record
-      when: item in bf_load
-      ansible.builtin.stat:
-        path: "/var/tmp/blueforge/{{ item }}.tar.gz"
-        checksum_algorithm: sha256
-      loop: [edge, sample-api]
-      register: bf_tarballs
-      failed_when: bf_tarballs.stat.checksum != bf_manifest.images[item].tarball_sha256
+        - name: Tarball digests match the build record
+          when: item in bf_load
+          ansible.builtin.stat:
+            path: "/var/tmp/blueforge/{{ item }}.tar.gz"
+            checksum_algorithm: sha256
+          loop: [edge, sample-api]
+          register: bf_tarballs
+          failed_when: bf_tarballs.stat.checksum != bf_manifest.images[item].tarball_sha256
 
-    - name: Load images
-      ansible.builtin.command: "docker load -i /var/tmp/blueforge/{{ item }}.tar.gz"
-      loop: [edge, sample-api]
-      when: item in bf_load
-      changed_when: true
+        - name: Load images
+          ansible.builtin.command: "docker load -i /var/tmp/blueforge/{{ item }}.tar.gz"
+          loop: [edge, sample-api]
+          when: item in bf_load
+          changed_when: true
 
-    - name: Loaded image IDs match the build record
-      ansible.builtin.command: "docker image inspect --format {{ '{{.Id}}' }} {{ bf_manifest.images[item].ref }}"
-      loop: [edge, sample-api]
-      register: bf_ids
-      changed_when: false
-      failed_when: bf_ids.stdout | trim != bf_manifest.images[item].id
+        - name: Loaded image IDs match the build record
+          ansible.builtin.command: "docker image inspect --format {{ '{{.Id}}' }} {{ bf_manifest.images[item].ref }}"
+          loop: [edge, sample-api]
+          register: bf_ids
+          changed_when: false
+          failed_when: bf_ids.stdout | trim != bf_manifest.images[item].id
 
-    - name: Start the stack
-      ansible.builtin.command:
-        cmd: docker compose -f compose.yaml -f compose.aws.yaml up -d --wait --remove-orphans
-        chdir: "{{ bf_root }}"
-      environment:
-        BF_RELEASE: "{{ bf_release }}"
-        BF_AWS_REGION: "{{ ansible_aws_ssm_region | default('ap-southeast-1') }}"
-      register: bf_up
-      # compose reports "Created", "Recreated" or "Started" only when it changed something
-      changed_when: bf_up.stderr is search('(Created|Recreated|Started)')
+        - name: Start the stack
+          ansible.builtin.command:
+            cmd: docker compose -f compose.yaml -f compose.aws.yaml up -d --wait --remove-orphans
+            chdir: "{{ bf_root }}"
+          environment:
+            BF_RELEASE: "{{ bf_release }}"
+            BF_AWS_REGION: "{{ ansible_aws_ssm_region | default('ap-southeast-1') }}"
+          register: bf_up
+          # compose reports "Created", "Recreated" or "Started" only when it changed something
+          changed_when: bf_up.stderr is search('(Created|Recreated|Started)')
 
-    - name: Remove tarballs
-      # unconditional: a previous run that loaded images and then failed in
-      # compose left them behind, and this run may have nothing to load
-      ansible.builtin.file:
-        path: /var/tmp/blueforge
-        state: absent
+      always:
+        - name: Remove tarballs
+          ansible.builtin.file:
+            path: /var/tmp/blueforge
+            state: absent

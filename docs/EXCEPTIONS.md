@@ -44,15 +44,15 @@ than passing it silently.
 | Owner | Project owner |
 | Review by | Before any second deployment, or 2027-01-31 |
 
-## EXC-004: two service grants without a source condition
+## EXC-004: three service grants without a source condition
 
 | | |
 |---|---|
 | Control | Confused-deputy protection (`aws:SourceArn` / `aws:SourceAccount`) on service-principal grants |
-| Rule | `alerts.tf` lets `events.amazonaws.com` publish to the alert topic, and `kms.tf` lets `cloudtrail.amazonaws.com` call `kms:Decrypt` on the lab key, both without a condition. Every other service grant in the lab carries one. |
-| Reason | Both statements are the forms AWS documents. The EventBridge User Guide's SNS example has no condition, and its earlier edition states "You can't use Condition blocks in Amazon SNS topic policies for EventBridge". The CloudTrail User Guide requires `kms:Decrypt` for a trail whose existing bucket uses an S3 Bucket Key and shows the statement unconditioned. A condition the services do not send would silently stop alert delivery or trail updates. |
-| Compensating controls | The topic is encrypted with the lab key, and only this account's alarms and EventBridge publish to it by design. The trail bucket policy admits only this trail, and its objects are not readable by another account, so a foreign CloudTrail decrypt grant gives access to no ciphertext. Drill C checks that the real alert arrives. |
-| Residual risk | Another account's EventBridge rule could publish spurious messages to the alert topic if it learned the topic ARN (alert noise, no data exposure). |
+| Rule | Three statements have no source condition: (1) `alerts.tf` `PublishFromEventBridge` lets `events.amazonaws.com` publish to the alert topic; (2) `kms.tf` `EventBridgePublish` lets `events.amazonaws.com` use the lab key (`kms:GenerateDataKey*`, `kms:Decrypt`) for that encrypted topic; (3) `kms.tf` `CloudTrailDecryptTrail` lets `cloudtrail.amazonaws.com` call `kms:Decrypt` on the lab key. Every other service grant in the lab carries a condition. |
+| Reason | All three are the forms AWS documents. The EventBridge User Guide's SNS example has no condition, and its earlier edition states "You can't use Condition blocks in Amazon SNS topic policies for EventBridge". The SNS Developer Guide states that `aws:SourceAccount`, `aws:SourceArn` and `aws:SourceOrgID` are not supported in the key policy for EventBridge publishing to an encrypted topic. The CloudTrail User Guide requires `kms:Decrypt` for a trail whose existing bucket uses an S3 Bucket Key and shows the statement unconditioned. A condition the services do not send would silently stop alert delivery or trail updates. |
+| Compensating controls | The key is used only for this lab's resources; a grant to a service principal lets that service act for a caller only where a resource policy also admits the caller. The trail bucket policy admits only this trail, and its objects are not readable by another account, so a foreign CloudTrail decrypt grant gives access to no ciphertext. The plan gate checks every rendered key and resource policy against an allowlist of service principals and the account's own root. Drill C checks that the real alert arrives. |
+| Residual risk | Another account's EventBridge rule could publish spurious messages to the alert topic if it learned the topic ARN, using the key grant to encrypt them (alert noise, no data exposure). |
 | Removal plan | Add the conditions if AWS documents them for these integrations, and confirm with drill C that the alert still arrives. |
 | Owner | Project owner |
 | Review by | Before any second deployment, or 2027-01-31 |

@@ -10,8 +10,9 @@ from collections.abc import Iterable
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)),
     ("aws_access_key_id", re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
-    ("aws_secret_access_key", re.compile(r"(?i)(aws_secret_access_key\s*[=:]\s*)[A-Za-z0-9/+]{40}")),
-    ("aws_session_token", re.compile(r"(?i)(aws_session_token\s*[=:]\s*)[A-Za-z0-9/+=]{100,}")),
+    # environment, INI and JSON spellings: aws_secret_access_key=..., "SecretAccessKey": "..."
+    ("aws_secret_access_key", re.compile(r"(?i)(\"?(?:aws_)?secret_?access_?key\"?\s*[=:]\s*\"?)[A-Za-z0-9/+]{40}")),
+    ("aws_session_token", re.compile(r"(?i)(\"?(?:aws_)?session_?token\"?\s*[=:]\s*\"?)[A-Za-z0-9/+=]{100,}")),
     ("bearer_token", re.compile(r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/=-]{8,}")),
     ("authorization_header", re.compile(r"(?i)(\"?authorization\"?\s*[:=]\s*\"?)[^\"\r\n]{4,}")),
     ("password_assignment", re.compile(r"(?i)(\b(?:password|passwd|pwd)\s*[=:]\s*)[^\s\"',;]{3,}")),
@@ -22,7 +23,10 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 # Boundaries exclude only digit continuations, so "54.1.2.3." at the end of a
 # sentence is still caught; IPv6 candidates are checked by ipaddress.
 _IPV4 = re.compile(r"(?<!\d)(?<!\d\.)(?:\d{1,3}\.){3}\d{1,3}(?!\d)(?!\.\d)")
-_IPV6 = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{0,4}:){2,8}[0-9A-Fa-f]{0,4}(?![0-9A-Fa-f:])")
+_IPV6 = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{0,4}:){2,8}[0-9A-Fa-f]{0,4}(?![0-9A-Fa-f:])(?!\.\d)")
+# IPv6 with an embedded IPv4 tail (2600:1f18::203.0.113.10); checked first,
+# as one address, so neither half survives on its own.
+_IPV6_MIXED = re.compile(r"(?<![0-9A-Fa-f:.])(?:[0-9A-Fa-f]{0,4}:){2,7}(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 
 
 def _public_ip(m: re.Match[str]) -> str:
@@ -76,6 +80,7 @@ class Redactor:
             # Cloud evidence: any globally routable IPv4 address (an operator's
             # address, an instance's public IP) is replaced; private, loopback
             # and RFC 5737 documentation addresses stay readable.
+            text = _IPV6_MIXED.sub(_public_ip, text)
             text = _IPV4.sub(_public_ip, text)
             text = _IPV6.sub(_public_ip, text)
         return text

@@ -162,7 +162,7 @@ def test_publish_refuses_dirty_and_secret_bearing_runs(tmp_path, fake):
         publish(c, tmp_path / "runs", s.run_id, "x")
 
     s2 = _recorded_run(tmp_path, fake, dirty=False)
-    leaked = s2.root / "drill.json"
+    leaked = s2.root / "notes.json"
     leaked.write_text('{"note": "AKIAIOSFODNN7EXAMPLE"}')  # outside evidence/: caught by the secret scan
     with pytest.raises(PublishError, match="secret pattern"):
         publish(c, tmp_path / "runs", s2.run_id, "x")

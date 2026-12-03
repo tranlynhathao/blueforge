@@ -28,6 +28,10 @@ FIX = REPO / "tests" / "fixtures"
         ("key AKIAIOSFODNN7EXAMPLE used", "aws_access_key_id"),
         ("password=hunter2hunter2", "password_assignment"),
         ("-----BEGIN EC PRIVATE KEY-----\nMHcCAQEE\n-----END EC PRIVATE KEY-----", "private_key"),
+        # STS/boto3 JSON spelling of temporary credentials
+        ('{"SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"}', "aws_secret_access_key"),
+        ('{"SessionToken": "' + "IQoJb3JpZ2luX2VjE" + "A" * 120 + '"}', "aws_session_token"),
+        ("aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", "aws_secret_access_key"),
     ],
 )
 def test_redactor_patterns(text, label):
