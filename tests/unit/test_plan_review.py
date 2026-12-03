@@ -1,6 +1,7 @@
 """Plan review rules, on synthetic plan JSON shaped like `terraform show -json`."""
 
 import copy
+import json
 
 import pytest
 
@@ -44,11 +45,41 @@ def role(name, doc_name):
             "expressions": {"assume_role_policy": {"references": [f"{ref}.json", ref]}}}  # fmt: skip
 
 
+GITHUB = {"repository": "o/r", "owner_id": "1", "repository_id": "2", "actor_id": "1",
+          "workflow_path": ".github/workflows/cloud-verify.yml", "ref": "refs/heads/main"}  # fmt: skip
+ROOT = f"arn:aws:iam::{ACCOUNT}:root"
+OIDC_ARN = f"arn:aws:iam::{ACCOUNT}:oidc-provider/{GH}"
+KMS_RENDERED = {"Statement": [
+    {"Sid": "AccountAdministration", "Effect": "Allow", "Action": "kms:*", "Resource": "*",
+     "Principal": {"AWS": ROOT}},
+    {"Sid": "CloudTrailDecryptTrail", "Effect": "Allow", "Action": "kms:Decrypt", "Resource": "*",
+     "Principal": {"Service": "cloudtrail.amazonaws.com"}},
+    {"Sid": "CloudWatchLogsEncrypt", "Effect": "Allow", "Action": ["kms:Encrypt*", "kms:Decrypt*"], "Resource": "*",
+     "Principal": {"Service": f"logs.{REGION}.amazonaws.com"}},
+]}  # fmt: skip
+TRUST_RENDERED = {"Statement": [
+    {"Effect": "Allow", "Action": "sts:AssumeRoleWithWebIdentity", "Principal": {"Federated": OIDC_ARN},
+     "Condition": {"StringEquals": {f"{GH}:aud": "sts.amazonaws.com", f"{GH}:sub": OIDC_SUB,
+                                    f"{GH}:repository_id": "2", f"{GH}:repository_owner_id": "1",
+                                    f"{GH}:ref": "refs/heads/main", f"{GH}:job_workflow_ref": WORKFLOW_REF,
+                                    f"{GH}:actor_id": "1"}}},
+]}  # fmt: skip
+
+
+def rendered(address, document):
+    return {"address": address, "mode": "data", "type": "aws_iam_policy_document",
+            "values": {"json": json.dumps(document)}}  # fmt: skip
+
+
 GOOD = {
     "variables": {"account_id": {"value": ACCOUNT}, "region": {"value": REGION}},
     "prior_state": {"values": {"root_module": {"resources": [
         {"address": "data.aws_caller_identity.current", "mode": "data", "type": "aws_caller_identity",
          "values": {"account_id": ACCOUNT}},
+        {"address": "data.aws_partition.current", "mode": "data", "type": "aws_partition",
+         "values": {"partition": "aws"}},
+        rendered("data.aws_iam_policy_document.kms", KMS_RENDERED),
+        rendered("data.aws_iam_policy_document.verifier_assume", TRUST_RENDERED),
     ]}}},
     "configuration": {
         "provider_config": {"aws": {
@@ -68,7 +99,9 @@ GOOD = {
              "expressions": {"name": {"constant_value": "/aws/service/ami-amazon-linux-latest/x"}}},
             {"address": "aws_instance.workload", "mode": "managed", "type": "aws_instance",
              "expressions": {"vpc_security_group_ids": {"references": ["aws_security_group.edge.id",
-                                                                       "aws_security_group.edge"]}}},
+                                                                       "aws_security_group.edge"]},
+                             "iam_instance_profile": {"references": ["aws_iam_instance_profile.runtime.name",
+                                                                     "aws_iam_instance_profile.runtime"]}}},
             trust("data.aws_iam_policy_document.ec2_assume", "Service",
                   {"constant_value": ["ec2.amazonaws.com"]}, "sts:AssumeRole"),
             role("runtime", "ec2_assume"),
@@ -82,6 +115,15 @@ GOOD = {
                    ("StringEquals", f"{GH}:job_workflow_ref", [WORKFLOW_REF]),
                    ("StringEquals", f"{GH}:actor_id", ["1"])]),
             role("verifier", "verifier_assume"),
+            {"address": "aws_iam_instance_profile.runtime", "mode": "managed", "type": "aws_iam_instance_profile",
+             "expressions": {"role": {"references": ["aws_iam_role.runtime.name", "aws_iam_role.runtime"]}}},
+            {"address": "aws_vpc_security_group_ingress_rule.https", "mode": "managed",
+             "type": "aws_vpc_security_group_ingress_rule",
+             "expressions": {"security_group_id": {"references": ["aws_security_group.edge.id",
+                                                                  "aws_security_group.edge"]}}},
+            {"address": "aws_kms_key.lab", "mode": "managed", "type": "aws_kms_key",
+             "expressions": {"policy": {"references": ["data.aws_iam_policy_document.kms.json",
+                                                       "data.aws_iam_policy_document.kms"]}}},
         ]},
     },
     "resource_changes": [
@@ -100,6 +142,7 @@ GOOD = {
 
 
 def failed(plan, **kw):
+    kw.setdefault("github", GITHUB)
     results, _ = review(plan, account_id=ACCOUNT, region=REGION, cidrs=[CIDR], **kw)
     return [name for name, ok, _ in results if not ok]
 
@@ -116,12 +159,12 @@ def mutate(fn):
 
 def test_ssh_rule_fails():
     p = mutate(lambda p: p["resource_changes"][0]["change"]["after"].update(from_port=22, to_port=22))
-    assert failed(p) == ["ingress only TCP 443 from approved CIDRs"]
+    assert failed(p) == [INGRESS_RULE]
 
 
 def test_internet_wide_https_fails():
     p = mutate(lambda p: p["resource_changes"][0]["change"]["after"].update(cidr_ipv4="0.0.0.0/0"))
-    assert failed(p) == ["ingress only TCP 443 from approved CIDRs"]
+    assert failed(p) == [INGRESS_RULE]
 
 
 def test_unapproved_resource_type_fails():
@@ -153,13 +196,13 @@ def test_wrong_region_and_missing_tags_fail():
 
 
 def test_world_open_cidr_in_the_approved_list_fails():
-    results, _ = review(GOOD, account_id=ACCOUNT, region=REGION, cidrs=[CIDR, "0.0.0.0/0"])
-    assert [n for n, ok, _ in results if not ok] == ["ingress only TCP 443 from approved CIDRs"]
+    results, _ = review(GOOD, account_id=ACCOUNT, region=REGION, cidrs=[CIDR, "0.0.0.0/0"], github=GITHUB)
+    assert [n for n, ok, _ in results if not ok] == [INGRESS_RULE]
 
 
 def test_rule_values_unknown_until_apply_fail():
     p = mutate(lambda p: p["resource_changes"][0]["change"].update(after_unknown={"cidr_ipv4": True}))
-    assert failed(p) == ["ingress only TCP 443 from approved CIDRs"]
+    assert failed(p) == [INGRESS_RULE]
 
 
 def test_egress_beyond_the_exception_fails():
@@ -214,11 +257,11 @@ def test_privileged_identity_grants_fail(action):
             "constant_value"
         ].append(action)
     )
-    assert failed(p) == ["identity policies grant no wildcard, IAM-write, PassRole, STS or execution actions"]
+    assert failed(p) == [IAM_RULE]
 
 
 def test_unlisted_managed_policy_and_inline_admin_fail():
-    rule = "identity policies grant no wildcard, IAM-write, PassRole, STS or execution actions"
+    rule = IAM_RULE
     p = mutate(
         lambda p: p["resource_changes"][4]["change"]["after"].update(
             policy_arn="arn:aws:iam::aws:policy/AdministratorAccess"
@@ -243,7 +286,7 @@ def test_instance_with_another_group_fails():
             "references"
         ].append("aws_security_group.canary.id")
     )
-    assert failed(p) == ["the instance uses only the edge security group"]
+    assert failed(p) == [ATTACH_RULE]
 
 
 def test_the_real_runtime_and_verifier_grants_pass_the_gate():
@@ -270,7 +313,7 @@ def test_role_policy_not_from_a_reviewed_document_fails():
             policy={"references": ["local.handwritten_policy"]}
         )
     )
-    assert failed(p) == ["identity policies grant no wildcard, IAM-write, PassRole, STS or execution actions"]
+    assert failed(p) == [IAM_RULE]
 
 
 def test_private_ssm_parameter_lookup_fails():
@@ -283,7 +326,9 @@ def test_private_ssm_parameter_lookup_fails():
 
 
 REGION_RULE = "every resource in the approved region, credentials for the approved account"
-IAM_RULE = "identity policies grant no wildcard, IAM-write, PassRole, STS or execution actions"
+IAM_RULE = "policies: no wildcard, IAM-write, PassRole, STS or execution actions; only approved principals"
+INGRESS_RULE = "ingress only TCP 443 from approved CIDRs, rules only on the edge group"
+ATTACH_RULE = "the instance uses only the edge security group and the runtime instance profile"
 
 
 def test_resource_planned_in_another_region_fails():
@@ -296,8 +341,10 @@ def test_resource_planned_in_another_region_fails():
 def test_plan_made_with_another_accounts_credentials_fails():
     p = mutate(lambda p: p["prior_state"]["values"]["root_module"]["resources"][0]["values"].update(account_id="9"))
     assert failed(p) == [REGION_RULE]
+    # without prior_state no policy document was rendered either, so the
+    # account principal of the key policy cannot be proven (fails closed)
     p = mutate(lambda p: p.pop("prior_state"))
-    assert failed(p) == [REGION_RULE]
+    assert failed(p) == [REGION_RULE, IAM_RULE]
 
 
 @pytest.mark.parametrize("key", ["inline_policy", "managed_policy_arns"])
@@ -362,4 +409,157 @@ def test_instance_with_two_groups_in_the_plan_fails():
             vpc_security_group_ids=["sg-edge", "sg-0123456789abcdef0"]
         )
     )
-    assert failed(p) == ["the instance uses only the edge security group"]
+    assert failed(p) == [ATTACH_RULE]
+
+
+# --- review 3: rendered policies, principals, profile, rule targets ----------
+
+
+def _prior_doc(p, address):
+    res = p["prior_state"]["values"]["root_module"]["resources"]
+    entry = next(r for r in res if r["address"] == address)
+    return entry, json.loads(entry["values"]["json"])
+
+
+def _set_prior_doc(p, address, document):
+    entry, _ = _prior_doc(p, address)
+    entry["values"]["json"] = json.dumps(document)
+
+
+def _config(p, address):
+    return next(r for r in p["configuration"]["root_module"]["resources"] if r["address"] == address)
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("repository_id", "999"),  # another repository
+        ("actor_id", "7"),  # another person can dispatch
+        ("ref", "refs/heads/dev"),
+        ("job_workflow_ref", "o/r/.github/workflows/ci.yml@refs/heads/main"),
+    ],
+)
+def test_rendered_trust_that_differs_from_github_oidc_json_fails(key, value):
+    def change(p):
+        _, d = _prior_doc(p, "data.aws_iam_policy_document.verifier_assume")
+        d["Statement"][0]["Condition"]["StringEquals"][f"{GH}:{key}"] = value
+        _set_prior_doc(p, "data.aws_iam_policy_document.verifier_assume", d)
+
+    assert failed(mutate(change)) == [IAM_RULE]
+
+
+def test_rendered_trust_without_an_approved_identity_fails():
+    assert failed(GOOD, github=None) == [IAM_RULE]
+
+
+def test_config_trust_missing_a_claim_condition_fails():
+    p = mutate(lambda p: _config(p, "data.aws_iam_policy_document.verifier_assume")["expressions"]["statement"][0][
+        "condition"].pop())  # fmt: skip
+    assert failed(p) == [IAM_RULE]
+
+
+@pytest.mark.parametrize(
+    "principal",
+    [
+        {"AWS": "arn:aws:iam::999999999999:root"},  # cross-account key access
+        {"AWS": "*"},
+        {"Service": "lambda.amazonaws.com"},
+        "*",
+    ],
+)
+def test_resource_policy_with_another_principal_fails(principal):
+    def change(p):
+        _, d = _prior_doc(p, "data.aws_iam_policy_document.kms")
+        d["Statement"].append({"Effect": "Allow", "Action": "kms:Decrypt", "Resource": "*", "Principal": principal})
+        _set_prior_doc(p, "data.aws_iam_policy_document.kms", d)
+
+    assert failed(mutate(change)) == [IAM_RULE]
+
+
+def test_unrendered_policy_with_an_account_principal_fails_closed():
+    def change(p):
+        res = p["prior_state"]["values"]["root_module"]["resources"]
+        res[:] = [r for r in res if r["address"] != "data.aws_iam_policy_document.kms"]
+        _config(p, "data.aws_iam_policy_document.kms")["expressions"]["statement"][0]["principals"] = [
+            {"type": {"constant_value": "AWS"}, "identifiers": {"references": ["local.account_id"]}}
+        ]
+
+    assert failed(mutate(change)) == [IAM_RULE]
+
+
+def test_key_policy_not_from_a_policy_document_fails():
+    p = mutate(lambda p: _config(p, "aws_kms_key.lab")["expressions"].update(policy={"constant_value": "{}"}))
+    assert failed(p) == [IAM_RULE]
+
+
+@pytest.mark.parametrize("action", ["s3:GetObject", "kms:Decrypt", "logs:GetLogEvents"])
+def test_data_read_on_every_resource_fails(action):
+    def change(p):
+        st = _config(p, "data.aws_iam_policy_document.verifier")["expressions"]["statement"][0]
+        st["actions"]["constant_value"].append(action)
+        st["resources"] = {"constant_value": ["*"]}
+
+    assert failed(mutate(change)) == [IAM_RULE]
+
+
+def test_metadata_reads_on_every_resource_pass():
+    def change(p):
+        st = _config(p, "data.aws_iam_policy_document.verifier")["expressions"]["statement"][0]
+        st["actions"]["constant_value"] = [
+            "ec2:DescribeInstances",
+            "sns:GetTopicAttributes",
+            "events:ListTargetsByRule",
+        ]
+        st["resources"] = {"constant_value": ["*"]}
+
+    assert failed(mutate(change)) == []
+
+
+@pytest.mark.parametrize("action", ["s3:Get*", "s3:*Object", "kms:Re?ncrypt"])
+def test_partial_action_wildcards_fail(action):
+    p = mutate(lambda p: _config(p, "data.aws_iam_policy_document.runtime")["expressions"]["statement"][0][
+        "actions"]["constant_value"].append(action))  # fmt: skip
+    assert failed(p) == [IAM_RULE]
+
+
+def test_instance_with_another_instance_profile_fails():
+    p = mutate(lambda p: _config(p, "aws_instance.workload")["expressions"].update(
+        iam_instance_profile={"constant_value": "existing-admin-profile"}))  # fmt: skip
+    assert failed(p) == [ATTACH_RULE]
+
+
+def test_instance_profile_for_another_role_fails():
+    p = mutate(lambda p: _config(p, "aws_iam_instance_profile.runtime")["expressions"].update(
+        role={"constant_value": "existing-admin-role"}))  # fmt: skip
+    assert failed(p) == [IAM_RULE]
+
+
+def test_ingress_rule_on_another_group_fails():
+    p = mutate(lambda p: _config(p, "aws_vpc_security_group_ingress_rule.https")["expressions"].update(
+        security_group_id={"constant_value": "sg-0123456789abcdef0"}))  # fmt: skip
+    assert failed(p) == [INGRESS_RULE]
+
+
+def test_inline_group_rules_unknown_until_apply_fail():
+    def change(p):
+        p["resource_changes"].append(
+            rc("aws_security_group.edge", "aws_security_group", {"tags_all": TAGS, "region": REGION})
+        )
+        p["resource_changes"][-1]["change"]["after_unknown"] = {"ingress": True}
+
+    assert failed(mutate(change)) == [INGRESS_RULE]
+
+
+def test_multi_region_trail_fails():
+    def change(p):
+        p["resource_changes"].append(
+            rc("aws_cloudtrail.lab", "aws_cloudtrail", {"is_multi_region_trail": True, "tags_all": TAGS})
+        )
+
+    assert failed(mutate(change)) == [REGION_RULE]
+    single = mutate(
+        lambda p: p["resource_changes"].append(
+            rc("aws_cloudtrail.lab", "aws_cloudtrail", {"is_multi_region_trail": False, "tags_all": TAGS})
+        )
+    )
+    assert failed(single) == []

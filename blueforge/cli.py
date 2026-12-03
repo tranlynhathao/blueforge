@@ -150,6 +150,7 @@ def cmd_plan_review(args) -> int:
         region=cfg.get("region", "ap-southeast-1"),
         cidrs=list(cfg.get("allowed_https_cidrs") or []),
         allow_update=args.allow_update,
+        github=json.loads((REPO_ROOT / "infra/terraform/github-oidc.json").read_text()),
     )
     for name, ok, detail in results:
         print(ctx.redactor.redact(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}"))

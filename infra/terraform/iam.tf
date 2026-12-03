@@ -94,7 +94,10 @@ locals {
     split("/", local.github.repository)[0], local.github.owner_id,
     split("/", local.github.repository)[1], local.github.repository_id,
   local.github.ref)
-  github_oidc_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:${local.partition}:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"
+  # Built from the account, not taken from the provider resource, so the
+  # role's trust policy is fully known in the plan and blueforge plan-review
+  # can compare it with github-oidc.json before apply.
+  github_oidc_arn = "arn:${local.partition}:iam::${local.account_id}:oidc-provider/token.actions.githubusercontent.com"
 }
 
 data "aws_iam_policy_document" "verifier_assume" {
@@ -153,6 +156,8 @@ resource "aws_iam_role" "verifier" {
   name                 = "${local.name}-verifier"
   assume_role_policy   = data.aws_iam_policy_document.verifier_assume.json
   max_session_duration = 3600
+  # The trust names the provider by ARN; create the provider first.
+  depends_on = [aws_iam_openid_connect_provider.github]
 }
 
 # Read-only: everything the AWS controls need to observe, nothing that changes
