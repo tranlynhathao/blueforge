@@ -626,11 +626,40 @@ class AwsDetectionSync(Check):
         return out
 
 
+def evaluate_prowler(
+    findings: list[dict[str, Any]], fail_on: list[str], accepted: list[dict[str, str]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Reduce Prowler OCSF results to FAIL rows and the blocking subset.
+
+    Every FAIL at a listed severity blocks, including account-level findings
+    (root MFA, password policy) that are not BlueForge resources. Whether a
+    finding concerns a BlueForge resource is recorded for triage only."""
+    acc = {a["check_id"]: a["reason"] for a in accepted}
+    sev = {s.lower() for s in fail_on}
+    rows = []
+    for f in findings:
+        if f.get("status_code") != "FAIL":
+            continue
+        res_list = f.get("resources") or [{}]
+        check_id = (f.get("metadata") or {}).get("event_code") or (f.get("finding_info") or {}).get("uid", "?")
+        rows.append(
+            {
+                "check_id": check_id,
+                "severity": str(f.get("severity", "")).lower(),
+                "title": (f.get("finding_info") or {}).get("title"),
+                "resource": res_list[0].get("uid"),
+                "lab_resource": any("blueforge" in json.dumps(r).lower() for r in res_list),
+                "accepted_reason": acc.get(check_id),
+            }
+        )
+    return rows, [r for r in rows if r["severity"] in sev and not r["accepted_reason"]]
+
+
 @register
 class ProwlerScan(Check):
     """VUL-101: Prowler (official container image) against the lab account,
-    limited to the selected services. FAIL results on BlueForge resources at
-    the listed severities fail the control unless accepted with a reason.
+    limited to the selected services. Every FAIL result at the listed
+    severities fails the control unless accepted with a reason.
     (observed by Prowler)"""
 
     type = "prowler_scan"
@@ -705,28 +734,9 @@ class ProwlerScan(Check):
             if not files:
                 raise RuntimeError(f"prowler wrote no OCSF output (rc={res.returncode}): {res.stderr[-300:]}")
             findings = json.loads(files[0].read_text())
-        accepted = {a["check_id"]: a["reason"] for a in control.params.get("accepted", [])}
-        fail_on = {s.lower() for s in control.params["fail_on"]}
-        rows = []
-        for f in findings:
-            if f.get("status_code") != "FAIL":
-                continue
-            res_list = f.get("resources") or [{}]
-            rows.append(
-                {
-                    "check_id": (f.get("metadata") or {}).get("event_code")
-                    or f.get("finding_info", {}).get("uid", "?"),
-                    "severity": str(f.get("severity", "")).lower(),
-                    "title": (f.get("finding_info") or {}).get("title"),
-                    "resource": res_list[0].get("uid"),
-                    "lab_resource": any("blueforge" in json.dumps(r).lower() for r in res_list),
-                }
-            )
-        for r in rows:
-            r["accepted_reason"] = accepted.get(r["check_id"])
-        blocking = [r for r in rows if r["severity"] in fail_on and r["lab_resource"] and not r["accepted_reason"]]
+        rows, blocking = evaluate_prowler(findings, control.params["fail_on"], control.params.get("accepted", []))
         out.observe(
-            f"no unaccepted {sorted(fail_on)} findings on BlueForge resources",
+            f"no unaccepted {sorted(control.params['fail_on'])} findings",
             not blocking,
             0,
             [f"{r['check_id']} {r['resource']}" for r in blocking],

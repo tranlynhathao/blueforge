@@ -324,3 +324,28 @@ def test_account_and_cidr_are_redacted(tmp_path):
     ctx = load_environment("aws", tmp_path)
     text = ctx.redactor.redact(f"arn:aws:iam::{ACCOUNT}:role/x from 203.0.113.10/32 and 203.0.113.10")
     assert ACCOUNT not in text and "203.0.113.10" not in text
+
+
+def test_prowler_account_level_findings_block_unless_accepted():
+    from blueforge.checks.aws import evaluate_prowler
+
+    findings = [
+        {
+            "status_code": "FAIL",
+            "severity": "Critical",
+            "metadata": {"event_code": "iam_root_mfa_enabled"},
+            "resources": [{"uid": "arn:aws:iam::1:root"}],
+        },
+        {
+            "status_code": "FAIL",
+            "severity": "High",
+            "metadata": {"event_code": "ec2_sg_open"},
+            "resources": [{"uid": "sg-1", "name": "blueforge-edge"}],
+        },
+        {"status_code": "PASS", "severity": "High", "metadata": {"event_code": "x"}},
+        {"status_code": "FAIL", "severity": "Low", "metadata": {"event_code": "y"}, "resources": [{"uid": "r"}]},
+    ]
+    rows, blocking = evaluate_prowler(findings, ["critical", "high"], [])
+    assert len(rows) == 3 and {r["check_id"] for r in blocking} == {"iam_root_mfa_enabled", "ec2_sg_open"}
+    _, blocking = evaluate_prowler(findings, ["critical", "high"], [{"check_id": "ec2_sg_open", "reason": "r"}])
+    assert [r["check_id"] for r in blocking] == ["iam_root_mfa_enabled"]
