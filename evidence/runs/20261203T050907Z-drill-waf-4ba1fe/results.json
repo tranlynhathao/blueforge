@@ -1,0 +1,137 @@
+{
+  "counts": {
+    "PASS": 1
+  },
+  "results": [
+    {
+      "control_id": "DRILL-WAF",
+      "evidence": [
+        {
+          "path": "evidence/DRILL-WAF/attack-requests.json",
+          "sha256": "688ebba5957fb0c09cf5223755dc333012eb5d46d74f11a36ae077e4464142d7"
+        },
+        {
+          "path": "evidence/DRILL-WAF/audit-records.json",
+          "sha256": "f09c33a0103da51c840189c7bb39862d5a79949adb63dca8ff48f88098b781cf"
+        },
+        {
+          "path": "evidence/DRILL-WAF/edge-access.json",
+          "sha256": "a086c3cd501f8c02a7404ad884863dea453e436d418e1ae8e8b44b68fb33d4e1"
+        },
+        {
+          "path": "evidence/DRILL-WAF/alerts.json",
+          "sha256": "02dbc3b56be98a1c55b926a05c9721c60fb82e5b6c804f4887099a2b0109b901"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-03T05:09:08.919Z",
+      "observations": [
+        {
+          "expected": 200,
+          "name": "baseline legitimate request succeeds",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": 403,
+          "name": "sqli: blocked at edge",
+          "note": "",
+          "observed": 403,
+          "ok": true
+        },
+        {
+          "expected": "rule IDs",
+          "name": "sqli: audit record with rule IDs",
+          "note": "",
+          "observed": [
+            "942100",
+            "942190",
+            "942200",
+            "942260",
+            "942270",
+            "942360",
+            "942361",
+            "942362",
+            "942480",
+            "949110"
+          ],
+          "ok": true
+        },
+        {
+          "expected": 403,
+          "name": "xss: blocked at edge",
+          "note": "",
+          "observed": 403,
+          "ok": true
+        },
+        {
+          "expected": "rule IDs",
+          "name": "xss: audit record with rule IDs",
+          "note": "",
+          "observed": [
+            "941100",
+            "941110",
+            "941160",
+            "941180",
+            "941320",
+            "941390",
+            "942131",
+            "949110"
+          ],
+          "ok": true
+        },
+        {
+          "expected": 403,
+          "name": "path-traversal: blocked at edge",
+          "note": "",
+          "observed": 403,
+          "ok": true
+        },
+        {
+          "expected": "rule IDs",
+          "name": "path-traversal: audit record with rule IDs",
+          "note": "",
+          "observed": [
+            "930100",
+            "930110",
+            "930120",
+            "932160",
+            "932236",
+            "949110"
+          ],
+          "ok": true
+        },
+        {
+          "expected": ">= 1 alert",
+          "name": "DET-WAF-001 raised an alert",
+          "note": "",
+          "observed": 1,
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "blocked requests never reached the API",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": 200,
+          "name": "legitimate traffic unaffected after drill",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "high",
+      "started_at": "2026-12-03T05:09:08.482Z",
+      "status": "PASS",
+      "summary": "all drill assertions held",
+      "title": "Detection drill: waf"
+    }
+  ],
+  "run_id": "20261203T050907Z-drill-waf-4ba1fe"
+}

@@ -1,0 +1,189 @@
+$ trivy config --quiet --format table infra/terraform
+# commit 25571a959144, 2026-12-03T05:10:50Z
+
+Report Summary
+
+┌───────────────┬───────────┬───────────────────┐
+│    Target     │   Type    │ Misconfigurations │
+├───────────────┼───────────┼───────────────────┤
+│ .             │ terraform │         0         │
+├───────────────┼───────────┼───────────────────┤
+│ alerts.tf     │ terraform │         2         │
+├───────────────┼───────────┼───────────────────┤
+│ cloudtrail.tf │ terraform │         3         │
+├───────────────┼───────────┼───────────────────┤
+│ network.tf    │ terraform │         3         │
+└───────────────┴───────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+alerts.tf (terraform)
+=====================
+Tests: 2 (SUCCESSES: 0, FAILURES: 2)
+Failures: 2 (UNKNOWN: 0, LOW: 1, MEDIUM: 1, HIGH: 0, CRITICAL: 0)
+
+AWS-0089 (LOW): Bucket has logging disabled
+════════════════════════════════════════
+Ensures S3 bucket logging is enabled for S3 buckets
+
+See https://avd.aquasec.com/misconfig/aws-0089
+────────────────────────────────────────
+ alerts.tf:131-134
+────────────────────────────────────────
+ 131 ┌ resource "aws_s3_bucket" "transfer" {
+ 132 │   bucket_prefix = "${local.name}-ansible-"
+ 133 │   force_destroy = true
+ 134 └ }
+────────────────────────────────────────
+
+
+AWS-0090 (MEDIUM): Bucket does not have versioning enabled
+════════════════════════════════════════
+Versioning in Amazon S3 is a means of keeping multiple variants of an object in the same bucket.
+
+You can use the S3 Versioning feature to preserve, retrieve, and restore every version of every object stored in your buckets.
+
+With versioning you can recover more easily from both unintended user actions and application failures.
+
+When you enable versioning, also keep in mind the potential costs of storing noncurrent versions of objects. To help manage those costs, consider setting up an S3 Lifecycle configuration.
+
+
+See https://avd.aquasec.com/misconfig/aws-0090
+────────────────────────────────────────
+ alerts.tf:131-134
+────────────────────────────────────────
+ 131 ┌ resource "aws_s3_bucket" "transfer" {
+ 132 │   bucket_prefix = "${local.name}-ansible-"
+ 133 │   force_destroy = true
+ 134 └ }
+────────────────────────────────────────
+
+
+
+cloudtrail.tf (terraform)
+=========================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (UNKNOWN: 0, LOW: 2, MEDIUM: 1, HIGH: 0, CRITICAL: 0)
+
+AWS-0014 (MEDIUM): Trail is not enabled across all regions.
+════════════════════════════════════════
+Activity could be happening in your account in a different region. When creating Cloudtrail in the AWS Management Console the trail is configured by default to be multi-region, this isn't the case with the Terraform resource. Cloudtrail should cover the full AWS account to ensure you can track changes in regions you are not actively operating in.
+
+
+See https://avd.aquasec.com/misconfig/aws-0014
+────────────────────────────────────────
+ cloudtrail.tf:116
+   via cloudtrail.tf:108-124 (aws_cloudtrail.lab)
+────────────────────────────────────────
+ 108   resource "aws_cloudtrail" "lab" {
+ ...   
+ 116 [   is_multi_region_trail = false
+ ...   
+ 124   }
+────────────────────────────────────────
+
+
+AWS-0089 (LOW): Bucket has logging disabled
+════════════════════════════════════════
+Ensures S3 bucket logging is enabled for S3 buckets
+
+See https://avd.aquasec.com/misconfig/aws-0089
+────────────────────────────────────────
+ cloudtrail.tf:1-4
+────────────────────────────────────────
+   1 ┌ resource "aws_s3_bucket" "trail" {
+   2 │   bucket_prefix = "${local.name}-trail-"
+   3 │   force_destroy = true # teardown must not leave the bucket behind (cost plan, section 4)
+   4 └ }
+────────────────────────────────────────
+
+
+AWS-0162 (LOW): Trail does not have CloudWatch logging configured
+════════════════════════════════════════
+Realtime log analysis is not available without enabling CloudWatch logging.
+
+CloudTrail is a web service that records AWS API calls made in a given account. The recorded information includes the identity of the API caller, the time of the API call, the source IP address of the API caller, the request parameters, and the response elements returned by the AWS service.
+
+CloudTrail uses Amazon S3 for log file storage and delivery, so log files are stored durably. In addition to capturing CloudTrail logs in a specified Amazon S3 bucket for long-term analysis, you can perform real-time analysis by configuring CloudTrail to send logs to CloudWatch Logs.
+
+For a trail that is enabled in all Regions in an account, CloudTrail sends log files from all those Regions to a CloudWatch Logs log group.
+
+
+See https://avd.aquasec.com/misconfig/aws-0162
+────────────────────────────────────────
+ cloudtrail.tf:108-124
+────────────────────────────────────────
+ 108 ┌ resource "aws_cloudtrail" "lab" {
+ 109 │   name                          = local.name
+ 110 │   s3_bucket_name                = aws_s3_bucket.trail.id
+ 111 │   kms_key_id                    = aws_kms_key.lab.arn
+ 112 │   enable_log_file_validation    = true
+ 113 │   include_global_service_events = true
+ 114 │   # Single region keeps the trail inside the approved region and the cost
+ 115 │   # plan. A production account would use a multi-region organization trail.
+ 116 └   is_multi_region_trail = false
+ ...   
+────────────────────────────────────────
+
+
+
+network.tf (terraform)
+======================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (UNKNOWN: 0, LOW: 0, MEDIUM: 1, HIGH: 0, CRITICAL: 2)
+
+AWS-0104 (CRITICAL): Security group rule allows unrestricted egress to any IP address.
+════════════════════════════════════════
+Opening up ports to connect out to the public internet is generally to be avoided. You should restrict access to IP addresses or ranges that are explicitly required where possible.
+
+
+See https://avd.aquasec.com/misconfig/aws-0104
+────────────────────────────────────────
+ network.tf:76
+   via network.tf:66-77 (aws_vpc_security_group_egress_rule.egress["http"])
+────────────────────────────────────────
+  66   resource "aws_vpc_security_group_egress_rule" "egress" {
+  ..   
+  76 [   cidr_ipv4         = "0.0.0.0/0"
+  77   }
+────────────────────────────────────────
+
+
+AWS-0104 (CRITICAL): Security group rule allows unrestricted egress to any IP address.
+════════════════════════════════════════
+Opening up ports to connect out to the public internet is generally to be avoided. You should restrict access to IP addresses or ranges that are explicitly required where possible.
+
+
+See https://avd.aquasec.com/misconfig/aws-0104
+────────────────────────────────────────
+ network.tf:76
+   via network.tf:66-77 (aws_vpc_security_group_egress_rule.egress["https"])
+────────────────────────────────────────
+  66   resource "aws_vpc_security_group_egress_rule" "egress" {
+  ..   
+  76 [   cidr_ipv4         = "0.0.0.0/0"
+  77   }
+────────────────────────────────────────
+
+
+AWS-0178 (MEDIUM): VPC does not have VPC Flow Logs enabled.
+════════════════════════════════════════
+VPC Flow Logs provide visibility into network traffic that traverses the VPC and can be used to detect anomalous traffic or insight during security workflows.
+
+
+See https://avd.aquasec.com/misconfig/aws-0178
+────────────────────────────────────────
+ network.tf:5-10
+────────────────────────────────────────
+   5 ┌ resource "aws_vpc" "lab" {
+   6 │   cidr_block           = "10.42.0.0/24"
+   7 │   enable_dns_support   = true
+   8 │   enable_dns_hostnames = true
+   9 │   tags                 = { Name = local.name }
+  10 └ }
+────────────────────────────────────────
+
+
+# exit code 0

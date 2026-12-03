@@ -1,0 +1,8 @@
+{
+  "files": {
+    "evidence/LNX-001/check-mode.json": "4604dc9b16f2309834996dd5f97733448938a23606338b43ce98feb432e51767",
+    "evidence/LNX-002/host-audit.json": "d2fdc72df1d8de9dd1568be20e563fdd5900fa096a7d59e62c79df2346521a55",
+    "evidence/LNX-002/not-applicable.json": "b1c76c85c8605c9c74a78b30613a2680808f53de353cadab5f5e355f779a4683"
+  },
+  "run_id": "20261203T051608Z-verify-linux-lab-4585bf"
+}

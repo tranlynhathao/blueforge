@@ -1,0 +1,10 @@
+pytest-unit            # exit code 0
+pytest-integration     # exit code 0
+go-test                # exit code 0
+terraform-validate     # exit code 0
+trivy-terraform        # exit code 0
+actionlint             # exit code 0
+zizmor                 # exit code 0
+ansible-lint           # exit code 0
+check-evidence         # exit code 0
+controls-validate      # exit code 0

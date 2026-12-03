@@ -309,6 +309,102 @@
       },
       "status": null,
       "label": "Regression after review fixes: hardened container passes 17 of 17 baseline items"
+    },
+    {
+      "run_id": "20261203T050840Z-verify-local-0b4b6b",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-03T05:08:40.367Z",
+      "commit": "25571a959144322916f5345d2a062a0adc261b4b",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 0,
+        "NOT_APPLICABLE": 17,
+        "NOT_TESTED": 0,
+        "PASS": 16
+      },
+      "status": null,
+      "label": "Regression on 25571a9 after both review rounds and the history rewrite: 16 of 16 local controls pass"
+    },
+    {
+      "run_id": "20261203T050907Z-drill-waf-4ba1fe",
+      "kind": "drill",
+      "scenario": "waf",
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-03T05:09:07.451Z",
+      "commit": "25571a959144322916f5345d2a062a0adc261b4b",
+      "counts": {
+        "PASS": 1
+      },
+      "status": "PASS",
+      "label": "Regression on 25571a9: drill A"
+    },
+    {
+      "run_id": "20261203T050909Z-drill-authz-87e88b",
+      "kind": "drill",
+      "scenario": "authz",
+      "environment": "local",
+      "environment_kind": "local",
+      "started_at": "2026-12-03T05:09:09.030Z",
+      "commit": "25571a959144322916f5345d2a062a0adc261b4b",
+      "counts": {
+        "PASS": 1
+      },
+      "status": "PASS",
+      "label": "Regression on 25571a9: drill B"
+    },
+    {
+      "run_id": "20261203T051133Z-verify-linux-lab-d47d96",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "linux-lab",
+      "environment_kind": "linux-lab",
+      "started_at": "2026-12-03T05:11:33.302Z",
+      "commit": "25571a959144322916f5345d2a062a0adc261b4b",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 2,
+        "NOT_APPLICABLE": 31,
+        "NOT_TESTED": 0,
+        "PASS": 0
+      },
+      "status": null,
+      "label": "Regression on 25571a9: unhardened AL2023 container fails the baseline (10 failing items)"
+    },
+    {
+      "run_id": "20261203T051254Z-drill-baseline-1f87cc",
+      "kind": "drill",
+      "scenario": "baseline",
+      "environment": "linux-lab",
+      "environment_kind": "linux-lab",
+      "started_at": "2026-12-03T05:12:54.678Z",
+      "commit": "25571a959144322916f5345d2a062a0adc261b4b",
+      "counts": {
+        "PASS": 1
+      },
+      "status": "PASS",
+      "label": "Regression on 25571a9: baseline applied twice (16 changed, then 0), exit codes and host coverage asserted"
+    },
+    {
+      "run_id": "20261203T051608Z-verify-linux-lab-4585bf",
+      "kind": "verify",
+      "scenario": null,
+      "environment": "linux-lab",
+      "environment_kind": "linux-lab",
+      "started_at": "2026-12-03T05:16:08.235Z",
+      "commit": "25571a959144322916f5345d2a062a0adc261b4b",
+      "counts": {
+        "ERROR": 0,
+        "FAIL": 0,
+        "NOT_APPLICABLE": 31,
+        "NOT_TESTED": 0,
+        "PASS": 2
+      },
+      "status": null,
+      "label": "Regression on 25571a9: hardened container passes every baseline item"
     }
   ]
 }

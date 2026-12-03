@@ -1,0 +1,7 @@
+$ docker run --rm -v <repo>:/repo -w /repo rhysd/actionlint:1.7.12 -no-color
+# commit 25571a959144, 2026-12-03T05:10:51Z
+Unable to find image 'rhysd/actionlint:1.7.12' locally
+1.7.12: Pulling from rhysd/actionlint
+Digest: sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+Status: Downloaded newer image for rhysd/actionlint:1.7.12
+# exit code 0

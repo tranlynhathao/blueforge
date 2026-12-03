@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlueForge run 20261203T050909Z-drill-authz-87e88b</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#57606a; --line:#d0d7de; --bg:#ffffff; --pass:#1a7f37; --fail:#cf222e;
+          --err:#9a6700; --nt:#6e7781; --na:#8c959f; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg);
+         margin: 0 auto; max-width: 1080px; padding: 32px 24px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 18px; margin: 32px 0 8px; }
+  .muted { color: var(--muted); } code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; }
+  .PASS { background: var(--pass); } .FAIL { background: var(--fail); } .ERROR { background: var(--err); }
+  .NOT_TESTED { background: var(--nt); } .NOT_APPLICABLE { background: var(--na); }
+  .meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 16px 0; }
+  .meta div:nth-child(odd) { color: var(--muted); }
+  .counts span { margin-right: 12px; }
+  details { margin: 4px 0 12px; } summary { cursor: pointer; color: var(--muted); }
+  .obs-fail { color: var(--fail); } .integrity-bad { border: 2px solid var(--fail); padding: 8px 12px; }
+  .integrity-ok { border: 1px solid var(--line); padding: 8px 12px; }
+</style>
+</head>
+<body>
+<h1>BlueForge drill run</h1>
+<div class="muted mono">20261203T050909Z-drill-authz-87e88b</div>
+
+<div class="meta">
+  <div>Environment</div><div>local (local)</div>
+  <div>Started / finished (UTC)</div><div>2026-12-03T05:09:09.030Z / 2026-12-03T05:09:23.297Z</div>
+  <div>Source revision</div><div class="mono">25571a959144322916f5345d2a062a0adc261b4b</div>
+  <div>Control spec sha256</div><div class="mono">7a593edd2c7ef361bc57f0c9d6f9317db1d58cb56f0c44b809aeb93165be7b7e</div>
+  <div>Runner</div><div>blueforge 0.1.0 on Darwin/arm64, Python 3.15.0</div>
+  <div>Tools</div><div class="mono">docker: 29.8.2<br>gitleaks: 8.30.1<br>nmap: Nmap version 7.991 ( https://nmap.org )<br>openssl: OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)<br>prowler: not installed<br>terraform: 1.17.1<br>trivy: Version: 0.76.2</div>
+</div>
+
+<div class="integrity-ok">
+  Evidence integrity verified: every referenced file exists and matches its recorded SHA-256.
+</div>
+
+<h2>Summary</h2>
+<div class="counts"><span><span class="badge PASS">PASS</span> 1</span></div>
+
+<h2>Drill: authz</h2>
+<p>Synthetic BOLA enumeration by one actor is denied by the API, detected by DET-APP-001 from structured logs, investigated by request ID, and contained by revoking the token.</p>
+<table>
+  <tr><th>Time (UTC)</th><th>Step</th><th>Detail</th></tr>
+  <tr><td class="mono">2026-12-03T05:09:09.230Z</td><td>synthetic enumeration started</td><td>usr_mallory requests 6 foreign account IDs; usr_bob reads own account</td></tr>
+  <tr><td class="mono">2026-12-03T05:09:09.291Z</td><td>enumeration finished</td><td>{&#34;attacker_request_ids&#34;: [&#34;ae6aedb444a33b3a68fbe5596e1e942e&#34;, &#34;9892a3bd269ecc66ccb00761e4c42240&#34;, &#34;127c3166503b033b58cc41165ddaa783&#34;, &#34;dd594771957107e7a8a731723c548123&#34;, &#34;ac5b195d66eeb755973563b0ed1d8247&#34;, &#34;2cb1bb49d9f451926054aef7f2ab20cf&#34;]}</td></tr>
+  <tr><td class="mono">2026-12-03T05:09:09.657Z</td><td>alert raised</td><td>{&#34;actor&#34;: &#34;usr_mallory&#34;, &#34;count&#34;: 5, &#34;fired_at_event&#34;: &#34;2026-12-03T05:09:09.279077+00:00&#34;, &#34;first_event&#34;: &#34;2026-12-03T05:09:09.251651+00:00&#34;, &#34;reasons&#34;: [&#34;account_not_found&#34;, &#34;not_owner&#34;], &#34;request_ids&#34;: [&#34;ae6aedb444a33b3a68fbe5596e1e942e&#34;, &#34;9892a3bd269ecc66ccb00761e4c42240&#34;, &#34;127c3166503b033b58cc41165ddaa783&#34;, &#34;dd594771957107e7a8a731723c548123&#34;, &#34;ac5b195d66eeb755973563b0ed1d8247&#34;], &#34;rule_id&#34;: &#34;DET-APP-001&#34;, &#34;severity&#34;: &#34;medium&#34;, &#34;title&#34;: &#34;Repeated object-level authorization denials by one actor&#34;}</td></tr>
+  <tr><td class="mono">2026-12-03T05:09:09.657Z</td><td>investigation</td><td>{&#34;allowed_count&#34;: 0, &#34;reasons&#34;: [&#34;account_not_found&#34;, &#34;not_owner&#34;], &#34;targets&#34;: [&#34;acc_admin01&#34;, &#34;acc_alice01&#34;, &#34;acc_alice02&#34;, &#34;acc_bob01&#34;, &#34;acc_bob02&#34;, &#34;acc_zz9999&#34;]}</td></tr>
+  <tr><td class="mono">2026-12-03T05:09:16.525Z</td><td>containment: usr_mallory token revoked and API reloaded</td><td></td></tr>
+  <tr><td class="mono">2026-12-03T05:09:16.583Z</td><td>containment verified</td><td>{&#34;bob_status&#34;: 200, &#34;mallory_status&#34;: 401}</td></tr>
+  <tr><td class="mono">2026-12-03T05:09:23.293Z</td><td>lab restored</td><td>{&#34;mallory_status&#34;: 200}</td></tr>
+</table>
+<h3>Outcome: <span class="badge PASS">PASS</span></h3>
+<p>all drill assertions held</p>
+<p class="mono">{&#34;first_request_to_alert_seconds&#34;: 0.43, &#34;note&#34;: &#34;local evaluation of the rule over Docker logs&#34;}</p><h3>Limitations</h3><ul><li>Local token revocation requires an API restart; a production design would use short-lived tokens and a revocation list checked per request.</li><li>Detection runs in the BlueForge engine locally; the AWS deployment evaluates the same pattern with a CloudWatch metric filter and alarm, measured separately.</li></ul>
+<h2>Controls</h2>
+<table>
+  <tr><th>Control</th><th>Status</th><th>Summary</th></tr>
+  <tr>
+    <td><strong class="mono">DRILL-AUTHZ</strong><br>Detection drill: authz<br><span class="muted">detection · high</span></td>
+    <td><span class="badge PASS">PASS</span></td>
+    <td>all drill assertions held
+      <details><summary>6 observations</summary>
+        <table>          <tr class=""><td>✓</td><td>foreign-account requests denied (404, no existence leak)</td>
+          <td class="mono">expected 404<br>observed [404]</td></tr>
+          <tr class=""><td>✓</td><td>DET-APP-001 fired for usr_mallory</td>
+          <td class="mono">expected alert<br>observed 1</td></tr>
+          <tr class=""><td>✓</td><td>investigation: no foreign object was returned</td>
+          <td class="mono">expected []<br>observed []</td></tr>
+          <tr class=""><td>✓</td><td>containment: revoked token rejected</td>
+          <td class="mono">expected 401<br>observed 401</td></tr>
+          <tr class=""><td>✓</td><td>containment: other actors unaffected</td>
+          <td class="mono">expected 200<br>observed 200</td></tr>
+          <tr class=""><td>✓</td><td>lab restored to baseline</td>
+          <td class="mono">expected 200<br>observed 200</td></tr>
+</table>
+      </details>
+<div class="mono muted"><a href="evidence/DRILL-AUTHZ/api-events.jsonl">evidence/DRILL-AUTHZ/api-events.jsonl</a> sha256:821c587af4cd<br><a href="evidence/DRILL-AUTHZ/alerts.json">evidence/DRILL-AUTHZ/alerts.json</a> sha256:ae1b1e56f17c<br><a href="evidence/DRILL-AUTHZ/containment.json">evidence/DRILL-AUTHZ/containment.json</a> sha256:eae2071d90e0<br></div>    </td>
+  </tr>
+</table>
+<p class="muted">Generated from recorded results only; no check was re-executed to produce this page. Synthetic data; local lab environment unless stated otherwise.</p>
+</body>
+</html>

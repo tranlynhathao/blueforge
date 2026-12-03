@@ -1,0 +1,97 @@
+{
+  "http_code": 403,
+  "interrupted": true,
+  "method": "GET",
+  "rules": [
+    {
+      "data": "Matched Data: 1'='1 found within ARGS:q: 1' OR '1'='1",
+      "message": "Remote Command Execution: Unix Command Injection evasion attempt detected",
+      "rule_id": "932240",
+      "severity": "2",
+      "tags": [
+        "attack-rce",
+        "paranoia-level/2"
+      ]
+    },
+    {
+      "data": "Matched Data: s&sos found within ARGS:q: 1' OR '1'='1",
+      "message": "SQL Injection Attack Detected via libinjection",
+      "rule_id": "942100",
+      "severity": "2",
+      "tags": [
+        "attack-sqli",
+        "paranoia-level/1"
+      ]
+    },
+    {
+      "data": "Matched Data:  '1'='1 found within ARGS:q: 1",
+      "message": "SQL Injection Attack: SQL Boolean-based attack detected",
+      "rule_id": "942130",
+      "severity": "2",
+      "tags": [
+        "attack-sqli",
+        "paranoia-level/2"
+      ]
+    },
+    {
+      "data": "Matched Data: '=' found within ARGS:q: 1' OR '1'='1",
+      "message": "Detects basic SQL authentication bypass attempts 1/3",
+      "rule_id": "942180",
+      "severity": "2",
+      "tags": [
+        "attack-sqli",
+        "paranoia-level/2"
+      ]
+    },
+    {
+      "data": "Matched Data: ' OR '1 found within ARGS:q: 1' OR '1'='1",
+      "message": "Detects classic SQL injection probings 1/3",
+      "rule_id": "942330",
+      "severity": "2",
+      "tags": [
+        "attack-sqli",
+        "paranoia-level/2"
+      ]
+    },
+    {
+      "data": "Matched Data: ' OR '1'='1 found within ARGS:q: 1' OR '1'='1",
+      "message": "Detects classic SQL injection probings 2/3",
+      "rule_id": "942370",
+      "severity": "2",
+      "tags": [
+        "attack-sqli",
+        "paranoia-level/2"
+      ]
+    },
+    {
+      "data": "Matched Data: ' OR '1'= found within ARGS:q: 1' OR '1'='1",
+      "message": "SQL Injection Attack using (X)OR",
+      "rule_id": "942390",
+      "severity": "2",
+      "tags": [
+        "attack-sqli",
+        "paranoia-level/2"
+      ]
+    },
+    {
+      "data": "Matched Data: '= found within ARGS:q: 1' OR '1'='1",
+      "message": "Detects basic SQL authentication bypass attempts 4.0/4",
+      "rule_id": "942520",
+      "severity": "2",
+      "tags": [
+        "attack-sqli",
+        "paranoia-level/2"
+      ]
+    },
+    {
+      "data": "",
+      "message": "Inbound Anomaly Score Exceeded (Total Score: 40)",
+      "rule_id": "949110",
+      "severity": "0",
+      "tags": []
+    }
+  ],
+  "time_stamp": "Thu Dec  3 05:08:51 2026",
+  "unique_id": "51e3a21713071d035b6af2b4ee1e8d26",
+  "uri": "/api/v1/accounts/acc_alice01?q=1%27%20OR%20%271%27=%271"
+}

@@ -1,0 +1,31 @@
+{
+  "blueforge_version": "0.1.0",
+  "control_spec_sha256": "7a593edd2c7ef361bc57f0c9d6f9317db1d58cb56f0c44b809aeb93165be7b7e",
+  "environment": "local",
+  "environment_kind": "local",
+  "finished_at": "2026-12-03T05:09:23.297Z",
+  "kind": "drill",
+  "platform": {
+    "machine": "arm64",
+    "python": "3.15.0",
+    "system": "Darwin"
+  },
+  "run_id": "20261203T050909Z-drill-authz-87e88b",
+  "scenario": "authz",
+  "source": {
+    "branch": "release",
+    "commit": "25571a959144322916f5345d2a062a0adc261b4b",
+    "dirty": false,
+    "dirty_files": []
+  },
+  "started_at": "2026-12-03T05:09:09.030Z",
+  "tools": {
+    "docker": "29.8.2",
+    "gitleaks": "8.30.1",
+    "nmap": "Nmap version 7.991 ( https://nmap.org )",
+    "openssl": "OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)",
+    "prowler": null,
+    "terraform": "1.17.1",
+    "trivy": "Version: 0.76.2"
+  }
+}

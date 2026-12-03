@@ -1,0 +1,22 @@
+$ bash -c cd configuration/ansible && uvx -p 3.13 ansible-lint baseline.yml audit.yml deploy.yml
+# commit 25571a959144, 2026-12-03T05:10:55Z
+~/.cache/uv/archive-v0/8VnQwaQXlu4mxxi7/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: oneline has been deprecated. Use another callback plugin, or vendor and/or move the oneline callback to a collection. This feature will be removed from ansible-core version 2.23.
+Origin: <unknown>
+
+oneline
+
+[DEPRECATION WARNING]: tree has been deprecated. Use another callback plugin, or vendor and/or move the tree callback to a collection. This feature will be removed from ansible-core version 2.23.
+Origin: <unknown>
+
+tree
+
+WARNING  ~/.cache/uv/archive-v0/8VnQwaQXlu4mxxi7/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17 CryptographyDeprecationWarning DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+WARNING  ~/.cache/uv/archive-v0/8VnQwaQXlu4mxxi7/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17 CryptographyDeprecationWarning DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+WARNING  ~/.cache/uv/archive-v0/8VnQwaQXlu4mxxi7/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17 CryptographyDeprecationWarning DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+WARNING  ~/.cache/uv/archive-v0/8VnQwaQXlu4mxxi7/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17 CryptographyDeprecationWarning DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+
+Passed: 0 failure(s), 0 warning(s) in 15 files processed of 15 encountered. Profile 'production' was required, and it passed.
+# exit code 0
