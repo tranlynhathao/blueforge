@@ -703,7 +703,7 @@ def test_terraform_source_check(tmp_path):
         "  assume_role_policy = data.aws_iam_policy_document.y.json # comment\n"
         "}\n"
     )
-    assert [x.split(": ", 1)[0] for x in source_problems(tmp_path)] == ["a.tf:2", "a.tf:5"]
+    assert [x.split(": ", 1)[0] for x in source_problems(tmp_path) if x.startswith("a.tf")] == ["a.tf:2", "a.tf:5"]
 
 
 def _state(*resources):
@@ -746,7 +746,7 @@ def test_source_scan_reads_whole_lines_and_ignores_comments(tmp_path):
         '     dynamic "x" {} */\n'
         "}\n"
     )
-    assert [x.split(": ", 1)[0] for x in source_problems(tmp_path)] == ["a.tf:1"]
+    assert [x.split(": ", 1)[0] for x in source_problems(tmp_path) if x.startswith("a.tf")] == ["a.tf:1"]
 
 
 def test_json_configuration_is_refused(tmp_path):
@@ -804,3 +804,151 @@ def test_state_review_covers_missing_policies_types_and_attachments(extra):
     state = _state(_res("aws_kms_key.lab", "aws_kms_key", {"policy": json.dumps(KMS_RENDERED)}), extra)
     ((_, ok, _),) = review_state(state, account_id=ACCOUNT, region=REGION, github=GITHUB)
     assert not ok
+
+
+# --- review 6: deployment blockers ---
+
+
+@pytest.mark.parametrize("operator", ["ForAllValues:StringEquals", "ForAnyValue:StringEquals", "Null"])
+def test_set_operators_on_source_conditions_fail(operator):
+    def change(p):
+        _, d = _prior_doc(p, "data.aws_iam_policy_document.kms")
+        grant = {"Effect": "Allow", "Action": "kms:Decrypt", "Resource": "*"}
+        d["Statement"].append(
+            grant
+            | {"Principal": {"Service": "sns.amazonaws.com"}, "Condition": {operator: {"aws:SourceAccount": ACCOUNT}}}
+        )
+        _set_prior_doc(p, "data.aws_iam_policy_document.kms", d)
+
+    assert failed(mutate(change)) == [IAM_RULE]
+
+
+@pytest.mark.parametrize(
+    "refs,ok",
+    [
+        (["aws_s3_bucket.transfer.arn", "aws_s3_bucket.transfer"], False),  # not a resource of this configuration
+        (["var.other_bucket"], False),
+        (["data.aws_s3_bucket.someone.arn"], False),
+        (["aws_kms_key.lab.arn", "aws_kms_key.lab", "local.account_id"], True),
+    ],
+)
+def test_unrendered_identity_policy_resources_come_from_the_lab(refs, ok):
+    def change(p):
+        st = _config(p, "data.aws_iam_policy_document.runtime")["expressions"]["statement"][0]
+        st["resources"] = {"references": refs}
+
+    assert failed(mutate(change)) == ([] if ok else [IAM_RULE])
+
+
+@pytest.mark.parametrize(
+    "test,values,ok",
+    [
+        ("ArnEquals", {"references": ["aws_kms_key.lab.arn", "aws_kms_key.lab"]}, True),
+        ("ArnEquals", {"references": ["var.foreign_rule_arn"]}, False),
+        ("ForAllValues:StringEquals", {"references": ["local.account_id"]}, False),
+        ("StringEquals", {"constant_value": ["999999999999"]}, False),
+    ],
+)
+def test_unrendered_service_grant_conditions_stay_in_the_lab(test, values, ok):
+    def change(p):
+        st = _config(p, "data.aws_iam_policy_document.kms")["expressions"]["statement"][0]
+        st["principals"] = [
+            {"type": {"constant_value": "Service"}, "identifiers": {"constant_value": ["sns.amazonaws.com"]}}
+        ]
+        st["condition"] = [
+            {"test": {"constant_value": test}, "variable": {"constant_value": "aws:SourceArn"}, "values": values}
+        ]
+        _prior_doc(p, "data.aws_iam_policy_document.kms")  # rendered copy removed below
+        root = p["prior_state"]["values"]["root_module"]["resources"]
+        root[:] = [r for r in root if r.get("address") != "data.aws_iam_policy_document.kms"]
+
+    assert failed(mutate(change)) == ([] if ok else [IAM_RULE])
+
+
+def test_lab_locals_must_keep_their_definitions(tmp_path):
+    from pathlib import Path
+
+    real = Path(__file__).parents[2] / "infra/terraform"
+    for f in real.glob("*.tf"):
+        (tmp_path / f.name).write_text(f.read_text())
+    assert source_problems(tmp_path) == []
+    main = tmp_path / "main.tf"
+    main.write_text(
+        main.read_text().replace(
+            "account_id = data.aws_caller_identity.current.account_id", 'account_id = "999999999999"'
+        )
+    )
+    assert [x for x in source_problems(tmp_path) if x.startswith("local.account_id")]
+
+
+SG_ID = "sg-edge"
+
+
+def _exposure_state(*extra):
+    return _state(
+        _res("aws_kms_key.lab", "aws_kms_key", {"policy": json.dumps(KMS_RENDERED)}),
+        _res("aws_security_group.edge", "aws_security_group", {"id": SG_ID, "ingress": [], "egress": []}),
+        _res("aws_vpc_security_group_ingress_rule.https", "aws_vpc_security_group_ingress_rule",
+             {"security_group_id": SG_ID, "ip_protocol": "tcp", "from_port": 443, "to_port": 443, "cidr_ipv4": CIDR}),
+        _res("aws_instance.workload", "aws_instance",
+             {"instance_type": "t3a.small", "metadata_options": [{"http_tokens": "required"}], "key_name": "",
+              "vpc_security_group_ids": [SG_ID]}),
+        *extra,
+    )  # fmt: skip
+
+
+def _state_ok(state, **kw):
+    ((_, ok, detail),) = review_state(state, account_id=ACCOUNT, region=REGION, github=GITHUB, cidrs=[CIDR], **kw)
+    return ok, detail
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        _res("aws_vpc_security_group_ingress_rule.ssh", "aws_vpc_security_group_ingress_rule",
+             {"security_group_id": SG_ID, "ip_protocol": "tcp", "from_port": 22, "to_port": 22,
+              "cidr_ipv4": "0.0.0.0/0"}),
+        _res("aws_security_group.canary", "aws_security_group",
+             {"id": "sg-c", "ingress": [{"protocol": "tcp", "from_port": 443, "to_port": 443,
+                                         "cidr_blocks": [CIDR]}], "egress": []}),
+        _res("aws_iam_role.runtime", "aws_iam_role",
+             {"assume_role_policy": json.dumps({"Statement": [{"Effect": "Allow", "Action": "sts:AssumeRole",
+                                                               "Principal": {"Service": "ec2.amazonaws.com"}}]}),
+              "managed_policy_arns": ["arn:aws:iam::aws:policy/AdministratorAccess"]}),
+    ],
+)  # fmt: skip
+def test_state_review_covers_exposure_and_role_attachments(extra):
+    assert _state_ok(_exposure_state())[0]
+    ok, _ = _state_ok(_exposure_state(extra))
+    assert not ok
+
+
+def test_state_review_requires_every_source_resource():
+    state = _exposure_state()
+    addresses = {r["address"] for r in state["values"]["root_module"]["resources"]}
+    assert _state_ok(state, expected=addresses)[0]
+    ok, detail = _state_ok(state, expected=addresses | {"aws_sqs_queue_policy.drill_alerts"})
+    assert not ok and "missing from the state" in detail
+
+
+def test_default_topic_policy_read_at_creation_is_not_a_false_rejection():
+    topic = "arn:aws:sns:ap-southeast-1:111122223333:blueforge-alerts"
+    default = {
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Principal": {"AWS": "*"},
+                "Action": "SNS:Publish",
+                "Resource": topic,
+                "Condition": {"StringEquals": {"AWS:SourceOwner": ACCOUNT}},
+            }
+        ]
+    }
+    reviewed = {"Statement": [{"Effect": "Allow", "Principal": {"Service": "events.amazonaws.com"},
+                               "Action": "sns:Publish", "Resource": topic}]}  # fmt: skip
+    topic_res = _res("aws_sns_topic.alerts", "aws_sns_topic", {"arn": topic, "policy": json.dumps(default)})
+    assert not _state_ok(_exposure_state(topic_res))[0]  # no policy resource: the default is what AWS holds
+    policy_res = _res(
+        "aws_sns_topic_policy.alerts", "aws_sns_topic_policy", {"arn": topic, "policy": json.dumps(reviewed)}
+    )
+    assert _state_ok(_exposure_state(topic_res, policy_res))[0]

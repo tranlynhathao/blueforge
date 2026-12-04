@@ -295,6 +295,9 @@ def expected_oidc_conditions(github: dict[str, str]) -> dict[str, str]:
 
 
 SOURCE_KEYS = {"aws:sourceaccount", "aws:sourcearn", "aws:sourceowner"}
+# Plain single-value operators only: Not* inverts the grant, IfExists and the
+# ForAllValues: set prefix are true when the request carries no such key.
+SOURCE_OPS = {"stringequals", "stringlike", "arnequals", "arnlike"}
 
 
 def _source_problems(where: str, cond: dict[str, Any], ctx: dict[str, Any]) -> list[str]:
@@ -307,7 +310,7 @@ def _source_problems(where: str, cond: dict[str, Any], ctx: dict[str, Any]) -> l
         for key, vals in block.items():
             if key.lower() not in SOURCE_KEYS:
                 continue
-            if "not" in op.lower() or "ifexists" in op.lower():
+            if op.lower() not in SOURCE_OPS:
                 bad.append(f"{where}: {op} on {key} does not limit the grant to this account")
                 continue
             for v in _as_list(vals) or []:
@@ -375,6 +378,57 @@ def _config_principal_problems(doc: dict[str, Any]) -> list[str]:
     return bad
 
 
+# Values an unrendered policy may be built from. The three locals are checked
+# against their definitions in the source (source_problems); var.account_id
+# and var.region are compared with the environment by review().
+LAB_VALUE_REFS = {"var.account_id", "var.region", "local.account_id", "local.partition", "local.name"}
+LAB_LOCALS = {
+    "name": f'"{LAB_NAME}"',
+    "account_id": "data.aws_caller_identity.current.account_id",
+    "partition": "data.aws_partition.current.partition",
+}
+
+
+def _lab_ref(ref: str, managed: set[str]) -> bool:
+    """ref is a value of this configuration's own lab resources or approved
+    inputs, not a variable or data source that could name anything."""
+    if ref in LAB_VALUE_REFS or ref.split(".")[0] in ("each", "count"):
+        return True
+    if ref.startswith(("data.aws_caller_identity.current", "data.aws_partition.current")):
+        return True
+    return any(_is_ref(ref, a) for a in managed)
+
+
+def _config_scope_problems(doc: dict[str, Any], ctx: dict[str, Any]) -> list[str]:
+    """A policy document rendered only at apply time: resource ARNs and
+    confused-deputy condition values that are not constants must be built
+    only from lab resources and approved inputs; anything else fails closed.
+    The rendered result is checked again after apply (review_state)."""
+    where, bad, managed = doc["address"], [], ctx.get("managed", set())
+    for st in (doc.get("expressions") or {}).get("statement") or []:
+        if str((st.get("effect") or {}).get("constant_value", "Allow")).lower() == "deny":
+            continue
+        res = st.get("resources") or {}
+        if res and "constant_value" not in res:
+            bad += [f"{where}: resource built from {r}" for r in _refs(res) if not _lab_ref(r, managed)]
+        for c in st.get("condition") or []:
+            var = (c.get("variable") or {}).get("constant_value")
+            if var is None:
+                bad.append(f"{where}: condition key not known at plan time")
+                continue
+            if str(var).lower() not in SOURCE_KEYS:
+                continue
+            test = (c.get("test") or {}).get("constant_value")
+            if str(test).lower() not in SOURCE_OPS:
+                bad.append(f"{where}: {test} on {var} does not limit the grant to this account")
+            vals = c.get("values") or {}
+            if "constant_value" in vals:
+                bad += _source_problems(where, {"StringEquals": {var: vals["constant_value"]}}, ctx)
+            else:
+                bad += [f"{where}: {var} built from {r}" for r in _refs(vals) if not _lab_ref(r, managed)]
+    return bad
+
+
 def _rendered_problems(where: str, doc: dict[str, Any], ctx: dict[str, Any], *, trust: bool = False) -> list[str]:
     bad = []
     for st in _json_statements(doc):
@@ -419,6 +473,7 @@ def _config_problems(plan: dict[str, Any], ctx: dict[str, Any]) -> dict[str, lis
         if x.startswith("data.aws_iam_policy_document.")
     }
     ctx["trust_docs"] = trust_docs
+    ctx["managed"] = {r["address"] for r in resources if r.get("mode") == "managed" and r.get("address")}
 
     for r in resources:
         if r.get("type") in ("aws_security_group", "aws_default_security_group"):
@@ -447,6 +502,7 @@ def _config_problems(plan: dict[str, Any], ctx: dict[str, Any]) -> dict[str, lis
                 found["iam"] += _rendered_problems(r["address"], rendered, ctx, trust=r["address"] in trust_docs)
                 continue
             found["iam"] += _config_principal_problems(r)
+            found["iam"] += _config_scope_problems(r, ctx)
             plain = [
                 st
                 for st, raw in zip(_config_statements(r), ex.get("statement") or [], strict=True)
@@ -741,6 +797,23 @@ def source_addresses(tf_dir: Path) -> set[str]:
     return out
 
 
+def _locals(text: str) -> dict[str, list[str]]:
+    """Top-level assignments inside locals blocks: name -> [expression]."""
+    out: dict[str, list[str]] = {}
+    depth, inside = 0, False
+    for line in text.split("\n"):
+        if depth == 0 and re.match(r"\s*locals\s*\{", line):
+            inside = True
+        elif inside and depth == 1:
+            m = re.match(r"\s*(\w+)\s*=\s*(.*?)\s*$", line)
+            if m:
+                out.setdefault(m.group(1), []).append(m.group(2))
+        depth += line.count("{") - line.count("}")
+        if depth <= 0:
+            depth, inside = 0, False
+    return out
+
+
 def source_problems(tf_dir: Path, plan: dict[str, Any] | None = None) -> list[str]:
     """What the plan JSON cannot show: Terraform omits dynamic blocks from the
     configuration representation, and a function wrapped around a document
@@ -763,6 +836,13 @@ def source_problems(tf_dir: Path, plan: dict[str, Any] | None = None) -> list[st
                 value = m.group(2).strip().rstrip("}").strip()
                 if not DOC_REF.match(value):
                     bad.append(f"{f.name}:{n}: {m.group(1)} is not a plain policy document reference")
+    defined: dict[str, list[str]] = {}
+    for f in files:
+        for k, v in _locals(_strip_comments(f.read_text())).items():
+            defined.setdefault(k, []).extend(v)
+    for k, want in LAB_LOCALS.items():
+        if defined.get(k) != [want]:
+            bad.append(f"local.{k} must be defined once as {want} (found {defined.get(k)})")
     if plan is not None:
         root = (plan.get("configuration") or {}).get("root_module") or {}
         planned = {r["address"] for r in root.get("resources") or [] if r.get("address")}
@@ -773,12 +853,85 @@ def source_problems(tf_dir: Path, plan: dict[str, Any] | None = None) -> list[st
     return bad
 
 
+def _state_exposure(resources: list[dict[str, Any]], cidrs: list[str]) -> list[str]:
+    """Network and instance settings as applied: the same limits review()
+    checks in the plan, so a rule or setting that was unknown before apply
+    cannot slip through."""
+    bad = []
+    edge = [r for r in resources if r.get("address") == "aws_security_group.edge"]
+    edge_id = ((edge[0].get("values") or {}).get("id")) if edge else None
+
+    def ingress_ok(proto: Any, lo: Any, hi: Any, v4: list[Any], others: list[Any]) -> bool:
+        return (str(proto), lo, hi) == ("tcp", 443, 443) and bool(v4) and set(v4) <= set(cidrs) and not any(others)
+
+    def egress_ok(proto: Any, lo: Any, hi: Any) -> bool:
+        return str(proto) == "tcp" and lo in EGRESS_TCP_PORTS and hi == lo
+
+    for r in resources:
+        if r.get("mode") != "managed":
+            continue
+        a, t, v = r["address"], r.get("type"), r.get("values") or {}
+        if t == "aws_vpc_security_group_ingress_rule":
+            if not ingress_ok(
+                v.get("ip_protocol"),
+                v.get("from_port"),
+                v.get("to_port"),
+                [v.get("cidr_ipv4")],
+                [v.get("cidr_ipv6"), v.get("prefix_list_id"), v.get("referenced_security_group_id")],
+            ):
+                bad.append(f"{a}: ingress {v.get('ip_protocol')} {v.get('from_port')}-{v.get('to_port')}"
+                           f" from {v.get('cidr_ipv4') or v.get('cidr_ipv6') or 'a group or prefix list'}")  # fmt: skip
+        if t in ("aws_vpc_security_group_ingress_rule", "aws_vpc_security_group_egress_rule"):
+            if v.get("security_group_id") != edge_id or edge_id is None:
+                bad.append(f"{a}: rule on {v.get('security_group_id')}, not the edge group")
+        if t == "aws_vpc_security_group_egress_rule" and not egress_ok(
+            v.get("ip_protocol"), v.get("from_port"), v.get("to_port")
+        ):
+            bad.append(f"{a}: egress {v.get('ip_protocol')} {v.get('from_port')}-{v.get('to_port')}")
+        if t == "aws_default_security_group" and (v.get("ingress") or v.get("egress")):
+            bad.append(f"{a}: default group keeps rules")
+        if t == "aws_security_group":
+            # Inline rules are read back from AWS; on the edge group they may
+            # mirror the separate rule resources, and must meet the same limits.
+            for x in v.get("ingress") or []:
+                if a != "aws_security_group.edge" or not ingress_ok(
+                    x.get("protocol"), x.get("from_port"), x.get("to_port"), x.get("cidr_blocks") or [],
+                    [x.get("ipv6_cidr_blocks"), x.get("prefix_list_ids"), x.get("security_groups"), x.get("self")],
+                ):  # fmt: skip
+                    bad.append(f"{a}: ingress {x.get('protocol')} {x.get('from_port')}-{x.get('to_port')}")
+            for x in v.get("egress") or []:
+                if a != "aws_security_group.edge" or not egress_ok(
+                    x.get("protocol"), x.get("from_port"), x.get("to_port")
+                ):
+                    bad.append(f"{a}: egress {x.get('protocol')} {x.get('from_port')}-{x.get('to_port')}")
+        if t == "aws_instance":
+            if v.get("instance_type") not in INSTANCE_TYPES or v.get("key_name"):
+                bad.append(f"{a}: {v.get('instance_type')}, key pair {v.get('key_name') or 'none'}")
+            if ((v.get("metadata_options") or [{}])[0] or {}).get("http_tokens") != "required":
+                bad.append(f"{a}: IMDSv2 not required")
+            if v.get("vpc_security_group_ids") != [edge_id] or edge_id is None:
+                bad.append(f"{a}: groups {v.get('vpc_security_group_ids')}")
+        if t == "aws_iam_role":
+            for arn in v.get("managed_policy_arns") or []:
+                if str(arn).rsplit("/", 1)[-1] not in MANAGED_POLICIES or ":iam::aws:policy/" not in str(arn):
+                    bad.append(f"{a}: managed policy {arn}")
+    return bad
+
+
 def review_state(
-    state: dict[str, Any], *, account_id: str, region: str, github: dict[str, str] | None
+    state: dict[str, Any],
+    *,
+    account_id: str,
+    region: str,
+    github: dict[str, str] | None,
+    cidrs: list[str] | None = None,
+    expected: set[str] | None = None,
 ) -> list[tuple[str, bool, str]]:
     """After apply (terraform show -json of the state): every policy as AWS
     received it, rendered, including those that were only known at apply
-    time. A failure here means the lab is destroyed, not repaired in place."""
+    time, plus network exposure, the instance settings and, with `expected`
+    (the source's addresses), the resource set. A failure here means the lab
+    is destroyed, not repaired in place."""
     root = (state.get("values") or {}).get("root_module") or {}
     resources = root.get("resources") or []
     partition = next(
@@ -788,6 +941,21 @@ def review_state(
     bad, checked = [], 0
     if root.get("child_modules"):
         bad.append("state has child modules")
+    if expected is not None:
+        got = {re.sub(r"\[.*\]$", "", str(r.get("address"))) for r in resources}
+        bad += [f"{a}: in the source, missing from the state" for a in sorted(expected - got)]
+        bad += [f"{a}: in the state, not in the source" for a in sorted(got - expected)]
+    bad += _state_exposure(resources, list(cidrs or []))
+    # A topic, queue or bucket with its own policy resource: that resource is
+    # the policy AWS holds. The parent's attribute can still carry the default
+    # read at creation (an SNS topic's default policy names every principal).
+    links = {"aws_sns_topic_policy": "arn", "aws_sqs_queue_policy": "queue_url", "aws_s3_bucket_policy": "bucket"}
+    governed = {
+        (r.get("values") or {}).get(links[r["type"]])
+        for r in resources
+        if r.get("type") in links and r.get("mode") == "managed"
+    } - {None, ""}
+    own_key = {"aws_sns_topic": "arn", "aws_sqs_queue": "url", "aws_s3_bucket": "bucket"}
     optional = {"aws_kms_key", "aws_sns_topic", "aws_sqs_queue", "aws_s3_bucket"}
     for r in resources:
         if r.get("mode") != "managed":
@@ -801,6 +969,9 @@ def review_state(
                 bad.append(f"{r['address']}: managed policy {arn or 'missing'}")
         docs = []
         arg = POLICY_ARGUMENTS.get(r.get("type", ""))
+        key = own_key.get(r.get("type", ""))
+        if key and values.get(key) in governed:
+            arg = None  # checked through its policy resource
         if arg and values.get(arg):
             docs.append((values[arg], False))
         elif arg and r.get("type") not in optional:
@@ -823,8 +994,9 @@ def review_state(
         bad.append("no policy found in the state")
     return [
         (
-            f"applied policies ({checked}): no wildcard, IAM-write, PassRole, STS or execution actions;"
-            " only approved principals",
+            f"applied state ({checked} policies): no wildcard, IAM-write, PassRole, STS or execution actions;"
+            " only approved principals; ingress only TCP 443 from approved CIDRs; instance settings;"
+            " resource set equals the source",
             not bad,
             "; ".join(bad[:10]) if bad else "ok",
         )

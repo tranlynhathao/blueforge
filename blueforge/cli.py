@@ -148,7 +148,16 @@ def cmd_plan_review(args) -> int:
     account_id, region = str(cfg.get("account_id")), cfg.get("region", "ap-southeast-1")
     counts = None
     if args.state:
-        results = review_state(json.loads(args.state.read_text()), account_id=account_id, region=region, github=github)
+        from .plan_review import source_addresses
+
+        results = review_state(
+            json.loads(args.state.read_text()),
+            account_id=account_id,
+            region=region,
+            github=github,
+            cidrs=list(cfg.get("allowed_https_cidrs") or []),
+            expected=source_addresses(REPO_ROOT / "infra/terraform"),
+        )
     else:
         plan = json.loads(args.plan.read_text())
         results, counts = review(
@@ -160,6 +169,19 @@ def cmd_plan_review(args) -> int:
             github=github,
         )
         src = source_problems(REPO_ROOT / "infra/terraform", plan)
+        # The verdict belongs to a committed source: the approval names this commit.
+        import subprocess
+
+        git = ["git", "-C", str(REPO_ROOT)]
+        dirty = subprocess.run([*git, "status", "--porcelain", "--", "infra/terraform", "detections"],
+                               capture_output=True, text=True, check=False)  # fmt: skip
+        head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
+        if dirty.returncode or head.returncode:
+            src.append("not a git checkout: the source cannot be tied to a commit")
+        elif dirty.stdout.strip():
+            src.append("uncommitted changes in infra/terraform or detections: " + dirty.stdout.split()[-1])
+        else:
+            print(f"source commit: {head.stdout.strip()}")
         results.append(
             ("Terraform source: matches the plan, policies are plain document references, no dynamic blocks", not src,
              "; ".join(src[:10]) or "ok")
