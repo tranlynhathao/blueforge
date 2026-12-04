@@ -97,7 +97,7 @@ how a check decides and are not cloud evidence.
 | Item | Status | Note |
 |---|---|---|
 | Workflows lint clean | **PASS** at `a45b123`: actionlint 0 errors, zizmor 0 findings (2 documented ignores: repository secrets in the manual cloud workflow, no environments available) | `docs/verification/a45b123c3f9e/actionlint.txt`, `zizmor.txt`. Lint is not a CI pass |
-| CI run on GitHub | **PASS** at `a45b123`: all four jobs (lint and unit tests, full-history gitleaks, Ansible baseline in AL2023, local stack with strict verification, drills and negative tests) | [run 47128829797](https://github.com/tranlynhathao/blueforge/actions/runs/47128829797). The run on `b6dd931` failed (a made-up test value in history, now exempted by exact fingerprint; a Galaxy download timeout). Every run, including the failure at `57686a3` and the cancellation at `223aa57`, is in [`evidence/ci-runs.json`](../evidence/ci-runs.json) |
+| CI run on GitHub | **PASS** at `b7c65e5` ([run 47271578247](https://github.com/tranlynhathao/blueforge/actions/runs/47271578247)), and before it at `a45b123`: all four jobs (lint and unit tests, full-history gitleaks, Ansible baseline in AL2023, local stack with strict verification, drills and negative tests) | [run 47128829797](https://github.com/tranlynhathao/blueforge/actions/runs/47128829797). The run on `b6dd931` failed (a made-up test value in history, now exempted by exact fingerprint; a Galaxy download timeout). Every run, including the failure at `57686a3` and the cancellation at `223aa57`, is in [`evidence/ci-runs.json`](../evidence/ci-runs.json) |
 | Cloud verification workflow | **NOT_TESTED** | Needs the deployed lab |
 
 ## 8. Independent review

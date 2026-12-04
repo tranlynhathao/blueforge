@@ -54,5 +54,19 @@
     "commit": "a45b123c3f9ebdf5a36bc736c31ea5dff5cbe292",
     "conclusion": "success",
     "note": "All four jobs passed after the review 3-5 fixes: lint and unit tests, full-history secret scan (with the one pinned exemption), the local stack with strict verification, drills and negative tests, and the Ansible baseline in an AL2023 container (job time 8.0 min in total)."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47271488443",
+    "commit": "f1212f3525b27f58bf0f1fc19543f808e9d55652",
+    "conclusion": "cancelled",
+    "note": "Superseded by the push of b7c65e5 about a minute later (concurrency group); only the secret scan had finished, and it passed."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47271578247",
+    "commit": "b7c65e511d50b86e788a28d5bd8f56dd28bac016",
+    "conclusion": "success",
+    "note": "All four jobs passed after the review 6 fixes (plan and state gate) and the single-session cost plan."
   }
 ]
