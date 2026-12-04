@@ -51,7 +51,7 @@ how a check decides and are not cloud evidence.
 | AWS CLI | **PASS** | Repaired with owner approval on 2026-12-03: `aws-cli/2.43.2` (Homebrew), arm64 |
 | Session Manager plugin | **PASS** | Installed by the owner; checked on 2026-12-03: `session-manager-plugin 1.2.896.0`, arm64, self-check "installed successfully" |
 | Non-root SSO profile `blueforge`, budget, approved CIDR, alert e-mail | **BLOCKED** | [OWNER_ACTIONS.md](OWNER_ACTIONS.md) steps 3–5 |
-| Cost plan | **PASS** (document) | Dec 6–13 window, ≈ $7.67 (≈ $8.44 with 10% VAT), daily cumulative table, Dec 13 deadline. [CLOUD_COST_AND_DEPLOYMENT_PLAN.md](CLOUD_COST_AND_DEPLOYMENT_PLAN.md) |
+| Cost plan | **PASS** (document) | One session of at most 8 hours on one day between Dec 6 and Dec 13, destroyed the same day; upper bound ≈ $1.35 (≈ $1.49 with 10% VAT); stop rules for blocked steps; $15 budget as an alert only. [CLOUD_COST_AND_DEPLOYMENT_PLAN.md](CLOUD_COST_AND_DEPLOYMENT_PLAN.md) |
 | Terraform static checks | **PASS** at `a45b123` | `docs/verification/a45b123c3f9e/terraform-validate.txt`, `trivy-terraform.txt`. Trivy: two CRITICAL AWS-0104 accepted as EXC-002; open LOW/MEDIUM listed there |
 | Plan review gate | **PASS** on synthetic plans (unit tests, modelled on the provider schema); **NOT_TESTED** on a real plan | `blueforge plan-review --plan`; also checks the Terraform source |
 | Policies as applied | **NOT_TESTED** | `blueforge plan-review --state` right after apply; a failure means destroy ([OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 7) |
@@ -102,9 +102,10 @@ how a check decides and are not cloud evidence.
 
 ## 8. Independent review
 
-Five read-only review sessions run by an AI model, not by a person, on
-`92a82fd`, `d92c3c4`, `5cea8fb` (the release candidate), `a3d313e` and
-`b6dd931`. This is not an independent human audit. Each round found gaps that
+Six read-only review sessions run by an AI model, not by a person, on
+`92a82fd`, `d92c3c4`, `5cea8fb` (the release candidate), `a3d313e`,
+`b6dd931` and `0c59b33` (a short pre-deployment check limited to deployment
+blockers). This is not an independent human audit. Each round found gaps that
 the previous fixes left, mostly in the plan gate. Every High finding is fixed,
 except that policies Terraform renders only at apply time are verified right
 after apply rather than before it (R4-H1). Every finding, its status (fixed,
@@ -117,7 +118,8 @@ is still open: [REVIEW_FINDINGS.md](REVIEW_FINDINGS.md).
 | Review 2 findings handled | **PASS**: fixed, or accepted as EXC-004; open items listed |
 | Review 3 (release candidate `5cea8fb`) findings handled | **PASS**: 2 High fixed; Medium and Low fixed, or accepted with the residual stated; the drill C race deferred |
 | Review 4 (fixes, `a3d313e`) findings handled | **PARTIAL**: fixed, except the new High (apply-time policies), which is closed only after apply by the state check |
-| Review 5 (fixes, `b6dd931`) findings handled | **PASS**: 2 High, 2 Medium, 2 Low fixed (`0c59b33`, `a45b123`), with tests; two residuals accepted. `0c59b33` itself was not reviewed again |
+| Review 5 (fixes, `b6dd931`) findings handled | **PASS**: 2 High, 2 Medium, 2 Low fixed (`0c59b33`, `a45b123`), with tests; two residuals accepted |
+| Review 6 (pre-deployment, `0c59b33`) findings handled | **PASS**: 4 blocking fixed with tests in `e886901` (unrendered policy references, set operators on source conditions, state check coverage, SNS default policy); 1 non-blocking accepted. The fixes were not reviewed again; the real plan and state are checked by the gate itself before and after apply |
 
 ## 9. Public repository
 

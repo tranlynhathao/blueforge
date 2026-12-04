@@ -2,4 +2,5 @@
 account_id          = "123456789012"
 allowed_https_cidrs = ["203.0.113.10/32"]
 alert_email         = "alerts@example.com"
+expires_on          = "2026-12-06"   # the session date: everything is destroyed that day
 # The GitHub identity trusted by the verifier role is committed in github-oidc.json.

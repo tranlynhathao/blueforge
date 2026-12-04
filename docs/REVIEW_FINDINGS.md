@@ -23,8 +23,9 @@ output is kept privately by the owner.
 | 3 | `5cea8fb` | Final re-review of the release candidate: plan gate, IAM trust and permissions (including the new OIDC claim conditions), KMS and SNS policies, evidence integrity and tamper tests, CI permissions, redaction, cleanup safety; every earlier Medium and Low finding classified as fixed, accepted, deferred or unresolved |
 | 4 | `a3d313e` | Focused re-review of the fixes for review 3 |
 | 5 | `b6dd931` | Focused re-review of the fixes for review 4 |
+| 6 | `0c59b33` | Short pre-deployment check of the fixes for review 5, limited to deployment blockers: silent bypass of the plan or state gate, false rejection of the real configuration, redaction regressions |
 
-Reviews 3 to 5 each ran on a separate clone checked out at the named commit,
+Reviews 3 to 6 each ran on a separate clone checked out at the named commit,
 so later commits could not change what was reviewed. Commit hashes of reviews
 1 and 2 are those after the history rewrite described in the README;
 [`evidence/commit-map.json`](../evidence/commit-map.json) links them to the hashes that were current during the review.
@@ -134,7 +135,7 @@ Review 5 rated 10 of the review-4 items fixed and 4 partly fixed, and found
 2 High, 2 Medium and 2 Low issues in the new checks. It also checked every
 real policy document and resource ARN in `infra/terraform` against the new
 rules and found no false rejection. Fixes are in `0c59b33`, each with a test
-that fails without it. No further review was run on `0c59b33`.
+that fails without it; review 6 checked them.
 
 | # | Severity | Finding | Handling | Status |
 |---|---|---|---|---|
@@ -152,7 +153,23 @@ and the Ansible lint job timed out downloading a collection. The value is not
 a credential. Rather than rewrite pushed history, `.gitleaksignore` exempts
 that one finding by commit, file, rule and line.
 
-## 6. Open after all reviews
+## 6. Review 6: pre-deployment check and handling
+
+Review 6 was the last review before the single AWS session, limited to what
+would block a safe deployment. It found 4 blocking and 1 non-blocking issue.
+Fixes are in `e886901`, each with a test that fails on the
+previous gate (15 of the 17 new test cases; the other 2 are the passing
+controls).
+
+| # | Severity | Finding | Handling | Status |
+|---|---|---|---|---|
+| R6-B1 | Blocking | A policy document rendered only at apply time had resource ARNs and source-condition values that are references, not constants; the gate skipped them, so a reference to something outside the lab could reach apply. A plan from other code with the same addresses got the checkout's verdict | References in such documents must name this configuration's own resources, `var.account_id`, `var.region` or the locals `name`, `account_id`, `partition`, whose definitions the source check pins. `plan-review --plan` fails when `infra/terraform` or `detections` has uncommitted changes and prints the commit the approval names | fixed; residual below |
+| R6-B2 | Blocking | `ForAllValues:StringEquals` on `aws:SourceAccount` passed; AWS evaluates it as true when the request has no such key | Source keys accept only `StringEquals`, `StringLike`, `ArnEquals`, `ArnLike`, in rendered and unrendered documents | fixed |
+| R6-B3 | Blocking | The state check after apply checked policies only: it passed public SSH ingress, `AdministratorAccess` in a role's `managed_policy_arns`, and a missing policy resource | It also checks every ingress and egress rule (separate and inline), the default and canary groups, the instance (type, IMDSv2, no key pair, only the edge group), role managed-policy ARNs, and that the state's resource addresses equal the source's | fixed |
+| R6-B4 | Blocking | The SNS topic's own `policy` attribute can hold the AWS default policy (every principal, limited by `AWS:SourceOwner`) read at creation, before the topic-policy resource replaces it: the state check would reject a correct lab and force a destroy | A topic, queue or bucket that has its own policy resource is checked through that resource, which is the policy AWS holds; without one, its attribute is still checked | fixed; real state unverified until apply |
+| R6-N1 | Non-blocking | An STS session name made only of full stops survives redaction | Accepted: such a name is not a credential and is not used by this lab | accepted |
+
+## 7. Open after all reviews
 
 - Run records (`run.json`, `results.json`, `drill.json`) are hash-checked for consistency but not signed by a trusted runner identity; anyone who can commit can produce a consistent forged run. Provenance rests on the git history.
 - IAM simulations (IAM-201/202) accept an implicit deny and do not supply condition context.
@@ -160,6 +177,7 @@ that one finding by commit, file, rule and line.
 - A hard stop of the process during drill C can leave the drill rule; NET-101 then fails until it is removed.
 - Drill C checks that the canary is isolated and then changes it in a separate call; something attached in between would see the drill rule for up to the drill's duration. The canary is used by nothing else (deferred from review 3).
 - Policies rendered only at apply time are verified after apply, not before (R4-H1).
+- The plan is tied to a commit by the clean-checkout check, not cryptographically: a plan made in another directory and reviewed here would still get this checkout's verdict. Plan and review are run by the same operator in one sequence (OWNER_ACTIONS step 6), and the state check after apply covers what the plan could not show.
 - The plan gate has been tested on synthetic plans only. A real first-apply plan may be rejected where the gate cannot prove a value; it fails closed, and the fix is then made before apply.
 - Teardown has no fallback to recorded resource IDs for a key that has lost both alias and tag.
 - The instance group list on first apply (R2-N3) and Ansible's selection of a stale EC2 instance over SSM are not detectable before apply.

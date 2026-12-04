@@ -4,23 +4,27 @@ Everything that only the owner can do, in order. Steps 1–5 create no billable
 resource. Step 7 (`terraform apply`) is the first step that costs money, and
 it is not run without the owner's explicit approval of the gate in step 6.
 
+The AWS stage is **one session of at most 8 hours, destroyed the same day**
+(cost plan, sections 3 and 5): upper bound ≈ $1.35 before tax, ≈ $1.49 with
+VAT. Anything not verified inside the session stays `NOT_TESTED`.
+
 Never paste credentials, secret keys, session tokens or root-account details
 into a chat, an issue or a file in this repository. Each step runs in your own
 terminal.
 
 ## Checklist
 
-| # | Action | Who | State on 2026-12-03 |
+| # | Action | Who | State on 2026-12-04 |
 |---|---|---|---|
 | 1 | AWS CLI and Session Manager plugin | owner | done: `aws-cli/2.43.2`, `session-manager-plugin 1.2.896.0` |
 | 2 | IAM Identity Center permission set and profile `blueforge` (step 3) | owner | open |
 | 3 | $15 budget with alerts (step 4) | owner | open |
-| 4 | HTTPS client CIDR and alert address in `terraform.tfvars` (step 5) | owner | open |
+| 4 | HTTPS client CIDR, alert address and session date in `terraform.tfvars` (step 5) | owner | open |
 | 5 | OIDC claims-only run, no AWS call (step 8) | operator | see `evidence/ci-runs.json` |
 | 6 | Plan, plan review, approval request (step 6) | operator, then owner | open; needs 2–4 |
-| 7 | Apply, deploy, verify, drills, Prowler (step 7) | operator | needs the approval in 6 |
+| 7 | One session: apply, deploy, verify, drill C, Prowler, evidence export (step 7) | operator | needs the approval in 6 |
 | 8 | Repository variable and secrets for the cloud workflow (step 8) | owner | after apply |
-| 9 | Teardown by Dec 13 and leftover check | operator, owner confirms | after 7 |
+| 9 | Teardown the same day, at most 8 h after apply, and leftover check | operator, owner confirms | end of 7 |
 | 10 | Public visibility and site hosting (step 9) | owner | separate decision |
 
 ## 1–2. AWS CLI and Session Manager plugin (machine only)
@@ -106,8 +110,8 @@ The console (Billing → Budgets → Create budget → Cost budget) does the sam
 Both values go only into git-ignored files on your machine:
 
 ```sh
-cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars   # edit: account_id, allowed_https_cidrs, alert_email
-cp environments/aws.yaml.example environments/aws.yaml                         # filled after apply from terraform output
+cp infra/terraform/terraform.tfvars.example infra/terraform/terraform.tfvars   # edit: account_id, allowed_https_cidrs, alert_email, expires_on
+cp environments/aws.yaml.example environments/aws.yaml                         # account_id, region, profile, CIDR now; instance, bucket and IP after apply
 ```
 
 ## 6. Plan and approval gate
@@ -120,6 +124,9 @@ cd infra/terraform && AWS_PROFILE=blueforge terraform init && AWS_PROFILE=bluefo
 terraform show -json blueforge.tfplan > blueforge.tfplan.json && shasum -a 256 blueforge.tfplan
 cd ../.. && uv run blueforge plan-review --plan infra/terraform/blueforge.tfplan.json -e aws   # must pass
 ```
+
+`plan-review` refuses a source with uncommitted changes in `infra/terraform`
+or `detections`, and prints the commit the plan was made from.
 
 The plan is made from a clean checkout of the release commit: the review also
 checks the Terraform source (no `dynamic` blocks, every policy a plain policy
@@ -140,36 +147,44 @@ Reply with an explicit approval that names:
 - the commit and the plan hash,
 - region `ap-southeast-1`,
 - the $15 budget,
-- the window: apply on or after Dec 6, destroy by Dec 13 (no extension without a separate approval),
-- that resources may exist until that date.
+- the session date (one day between Dec 6 and Dec 13) and that the resources exist for at most 8 hours, destroyed the same day,
+- that no second session or extension is approved by this reply.
 
 Budget approval alone is not approval to apply. A new plan (another commit,
 CIDR or address) needs a new approval.
 
-## 7. After approval (run by the operator with your profile)
+## 7. The session (run by the operator with your profile, after approval)
+
+Before apply, on the same day, with the SSO session active:
+
+```sh
+uv run blueforge aws-leftovers -e aws     # baseline: must find nothing, so teardown is checked against a clean start
+```
+
+The teardown commands (cost plan, section 7) are ready before anything is
+created, and the stop rules of cost plan section 5 apply: a step blocked for
+45 minutes is abandoned and marked `NOT_TESTED`; teardown starts at the latest
+6 h 30 min after apply.
 
 ```sh
 cd infra/terraform && AWS_PROFILE=blueforge terraform apply blueforge.tfplan   # the approved plan file only; the paid step
-```
-
-Immediately afterwards, before anything is deployed to the instance:
-
-```sh
 AWS_PROFILE=blueforge terraform show -json > blueforge.state.json   # contains account details: never committed, deleted after
 cd ../.. && uv run blueforge plan-review --state infra/terraform/blueforge.state.json -e aws   # must pass
 ```
 
-If it fails, nothing is deployed and the lab is destroyed at once
-(`terraform destroy`), not repaired in place.
+If the state check fails, nothing is deployed and the lab is destroyed at
+once (`terraform destroy`), not repaired in place.
 
 Then:
-1. `scripts/gen-aws-secrets.sh <public_ip>`.
-2. `scripts/build-release-images.sh`.
-3. Ansible: `baseline.yml`, then `deploy.yml -e bf_release=<commit>`.
-4. `blueforge verify -e aws`.
-5. Drills.
-6. Prowler.
-7. Teardown and `blueforge aws-leftovers` (cost plan, section 7).
+1. `scripts/gen-aws-secrets.sh <public_ip>` and `scripts/build-release-images.sh`.
+2. `uv run blueforge drill -s baseline -e aws`: the Ansible baseline twice; the second run must change nothing.
+3. Ansible `deploy.yml -e bf_release=<commit>`.
+4. `uv run blueforge verify -e aws` (includes the external port scan, TLS with the lab CA, WAF at the edge, IAM simulation, SSM, CloudTrail, log delivery, Prowler).
+5. Set the variable and secrets of step 8 and dispatch `cloud-verify.yml` (OIDC role assumption from GitHub).
+6. `uv run blueforge drill -s cloud-change -e aws`; you confirm that the SNS e-mail arrived (confirm the subscription link first).
+7. Screenshots of the console views listed in cost plan section 7 and of the running site; `blueforge publish` for the runs.
+8. `terraform destroy`, `terraform state list` (empty), `blueforge aws-leftovers -e aws` (exit 0), delete `blueforge.state.json`, the plan files and the repository secrets.
+9. The next day: Billing → Bills and Cost Explorer show the actual cost; it is recorded in `docs/FINAL_ACCEPTANCE.md`.
 
 ## 8. GitHub repository and the cloud workflow
 

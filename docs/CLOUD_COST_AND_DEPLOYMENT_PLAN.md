@@ -2,6 +2,12 @@
 
 **Status: awaiting owner approval. No AWS resource has been created.**
 
+**Deployment model (owner decision, 2026-12-04): one session of at most 8
+hours, then destroy the same day.** BlueForge is a personal portfolio lab,
+not a production system. Target spend is USD 1–2; the $15 budget is only a
+safety alert. Controls that cannot be verified inside the session are marked
+`NOT_TESTED`, not chased by extending the deployment.
+
 This plan is the gate for every AWS action in the project (see AGENTS.md).
 Approving it approves the resources, region, budget, CIDR and time window
 below, nothing more. The concrete owner steps are in
@@ -73,51 +79,58 @@ figures are those the sources state.
 
 ## 3. Estimate
 
-Usage assumptions:
-- The instance runs continuously while deployed.
+Usage assumptions (upper bounds; a single session uses far less):
+- The instance runs from `terraform apply` to `terraform destroy`, at most **8 hours**; the hard limit used for the bound is 12 hours.
 - At most 1 GB of logs is ingested in total, across all four log groups.
-- At most 2 GB is sent to the Internet: HTTPS responses to the owner's test traffic and drill traffic. Images and secrets go **to** the instance, and inbound transfer is not charged.
+- At most 2 GB is sent to the Internet: HTTPS responses to the owner's test traffic and drill traffic. Inbound transfer is not charged.
 - 2 metric filters and 2 alarms, budgeted as 3 of each.
-- About 9,000 CloudTrail PUTs a month (one delivery every ~5 minutes).
 - At most 20,000 KMS requests and 100,000 SQS requests.
 
 Two kinds of line:
-- **Time-proportional** lines scale with hours deployed: 730 h for a month, 192 h for the 8-day window.
-- **Volume-bounded** lines are capped by the usage assumptions. They are the same in both columns because the cap is a total, not a rate.
+- **Time-proportional** lines scale with hours deployed. EC2, public IPv4 and EBS bill per second or hour; the KMS key and CloudWatch custom metrics are prorated hourly. Alarms are treated the same way; if they were billed for a whole month they would add at most $0.30.
+- **Volume-bounded** lines are capped by the usage assumptions. The cap is a total, so it is counted in full even for a short session.
 
-| Line | Kind | Per month (730 h) | 8-day window (192 h) |
+| Line | Kind | Per month (730 h), for reference | One session, 8 h |
 |---|---|---|---|
-| EC2 `t3a.small` ($0.0236 × h) | time | $17.23 | $4.53 |
-| Public IPv4 ($0.005 × h) | time | $3.65 | $0.96 |
-| EBS 20 GiB gp3 ($1.92 / month) | time | $1.92 | $0.50 |
-| CloudWatch metrics (3) and alarms (3) ($1.20 / month) | time | $1.20 | $0.32 |
-| KMS key ($1.00 / month) + requests (≤ 20,000: $0.06) | time + volume | $1.06 | $0.32 |
-| S3: trail logs (≤ 1 GB, PUTs) and transfer bucket | time + volume | $0.07 | $0.02 |
+| EC2 `t3a.small` ($0.0236 × h) | time | $17.23 | $0.19 |
+| Public IPv4 ($0.005 × h) | time | $3.65 | $0.04 |
+| EBS 20 GiB gp3 ($1.92 / month) | time | $1.92 | $0.02 |
+| CloudWatch metrics (3) and alarms (3) ($1.20 / month) | time | $1.20 | $0.01 |
+| KMS key ($1.00 / month, prorated) | time | $1.00 | $0.01 |
+| S3: trail logs and transfer bucket | time + volume | $0.07 | < $0.01 |
+| KMS requests (≤ 20,000) | volume | $0.06 | $0.06 |
 | CloudWatch Logs (≤ 1 GB ingested and stored) | volume | $0.73 | $0.73 |
 | Data transfer out (≤ 2 GB) | volume | $0.24 | $0.24 |
 | SQS (≤ 100,000 requests) | volume | $0.04 | $0.04 |
 | CloudTrail management events, first copy | — | $0.00 | $0.00 |
 | EventBridge, SNS | volume | < $0.01 | < $0.01 |
-| **Total before tax** | | **≈ $26.15** | **≈ $7.67** |
-| VAT 10% if charged (see below) | | ≈ $2.62 | ≈ $0.77 |
-| **Total with VAT** | | **≈ $28.77** | **≈ $8.44** |
+| **Total before tax (upper bound)** | | **≈ $26.15** | **≈ $1.35** |
+| VAT 10% if charged (see below) | | ≈ $2.62 | ≈ $0.14 |
+| **Total with VAT (upper bound)** | | **≈ $28.77** | **≈ $1.49** |
 
-**Reconciliation.** The 8-day column equals the monthly time-proportional
-lines × 192/730, plus the same volume-bounded lines:
+**Reconciliation.**
 
 ```
-time-proportional:  17.23 + 3.65 + 1.92 + 1.20 + 1.00 + 0.07 = 25.07 per 730 h
-  × 192/730                                                  =  6.59
-volume-bounded:     0.73 + 0.24 + 0.04 + 0.06 (KMS requests) + 0.01 =  1.08
-8-day total                                                  ≈  7.67
+time-proportional:  17.23 + 3.65 + 1.92 + 1.20 + 1.00 + 0.07 = 25.07 per 730 h  ≈ $0.0343 per hour
+  × 8 h                                                      =  0.27
+volume-bounded:     0.73 + 0.24 + 0.04 + 0.06 + 0.01         =  1.08
+one session (8 h)                                            ≈  1.35
 ```
 
-The earlier version of this plan showed EBS as $0.51 for 8 days.
-$1.92 × 192/730 is $0.505, which rounds to $0.50; the total also lacked
-SQS and data transfer, which this version adds.
+| Session length | Before tax | With 10% VAT |
+|---|---|---|
+| 6 h | $1.29 | $1.41 |
+| 8 h (planned maximum) | $1.35 | $1.49 |
+| 12 h (hard limit, overrun) | $1.49 | $1.64 |
 
-**Fallback.** With `t3.small` the totals are ≈ $28.19 per month or ≈ $8.21
-for 8 days before tax.
+Most of the bound is the volume caps. A session that ingests about 0.1 GB of
+logs and sends about 0.2 GB costs about **$0.40**. Even a session left
+running for a full extra day adds only ≈ $0.82 (≈ $0.91 with VAT), so the
+target of USD 1–2 holds with a wide margin; the reason to destroy on the same
+day is discipline and exposure, not the budget.
+
+**Fallback.** With `t3.small` ($0.0264 / hour) the 8-hour bound is ≈ $1.37
+before tax.
 
 **Tax.** AWS's Vietnam tax page says AWS charges 10% VAT, added on top of the
 price (tax-exclusive), to affected customers in Vietnam since 2025-07-01.
@@ -125,38 +138,10 @@ Business customers who register the required B2B tax details are not
 charged. Which case applies depends on the account's billing details, which
 are not known here, so both totals are shown.
 
-**Against the $15 limit: dates.** Assumptions: `terraform apply` no earlier
-than **Dec 6 00:00** and `terraform destroy` finished by **Dec 13 23:59**
-(UTC+7, at most 192 h). All volume-bounded lines ($1.08) are counted on day 1,
-so the figures below are upper bounds. Time-proportional cost is
-$25.07 / 730 h ≈ **$0.0343 per hour ≈ $0.82 per day** (≈ $0.91 with VAT).
-
-| End of day | Cumulative, before tax | With 10% VAT |
-|---|---|---|
-| Dec 6 (day 1) | $1.90 | $2.09 |
-| Dec 7 (day 2) | $2.73 | $3.00 |
-| Dec 8 (day 3) | $3.55 | $3.91 |
-| Dec 9 (day 4) | $4.38 | $4.81 |
-| Dec 10 (day 5) | $5.20 | $5.72 |
-| Dec 11 (day 6) | $6.03 | $6.63 |
-| Dec 12 (day 7) | $6.85 | $7.53 |
-| Dec 13 (day 8) | $7.67 | $8.44 |
-
-The approved window ends at ≈ $7.67 (≈ $8.44 with VAT), under $15. If the lab
-were left running past Dec 13, $15 would be reached after ≈ 366 h with
-VAT (**Dec 21, about 05:00**) or ≈ 405 h without (**Dec 22, about 21:00**).
-Those dates are for information only: **Dec 13 is the teardown deadline**, and
-running past it needs a separate approval from the owner, which this plan does
-not assume. Teardown earlier than Dec 13, as soon as the cloud evidence is
-captured, is preferred and lowers the cost by ≈ $0.82 per day saved.
-
-AWS bills in UTC; with UTC+7 local dates, usage on the morning of a local day
-belongs to the previous UTC day. Both days are in December, so the whole
-window falls in one monthly budget.
-
-If more time is needed, use the reduced design instead of extending:
-1. Stop the instance between sessions. EC2 and public IPv4 stop, but EBS, KMS, alarms and storage continue (section 4: ≈ $0.14 per day).
-2. Or deploy only for the measurement days and destroy in between. Terraform recreates the lab in minutes, and a new public IP means a new certificate.
+**Minimum charges.** EC2 Linux on-demand is billed per second with a
+60-second minimum. CloudWatch Logs storage, S3 storage and KMS are prorated,
+and the KMS key is not charged once it is scheduled for deletion
+(section 2). No line in this plan has a monthly minimum.
 
 ## 4. Residual costs after shutdown
 
@@ -169,18 +154,36 @@ If more time is needed, use the reduced design instead of extending:
 
 ## 5. Window and spending controls
 
-| Step | Date (2026) |
-|---|---|
-| Owner approves this plan and completes [OWNER_ACTIONS.md](OWNER_ACTIONS.md) steps 1–6 | Dec 5 |
-| `terraform plan` + `blueforge plan-review` (section 6), then `terraform apply`; Ansible baseline; deploy | Dec 6 |
-| Cloud verification, drill C, CloudWatch latency, Prowler | Dec 6–12 |
-| `terraform destroy` and post-destroy verification (section 7) | **Dec 13** at the latest, earlier once the evidence is captured. No extension without a separate owner approval |
+One session on a day the owner chooses between Dec 6 and Dec 13, 2026,
+started in the morning (UTC+7) so that teardown is finished the same evening.
+Nothing runs overnight. `T` is the time `terraform apply` completes.
+
+| Time | Step | Leaves `NOT_TESTED` if not done |
+|---|---|---|
+| before `T` | Budget in place, `aws-leftovers` baseline (expected: nothing found), plan + `plan-review`, owner approval of the plan hash | — (no apply without it) |
+| `T` + 0:15 | `plan-review --state` on the applied state; failure → destroy at once | everything |
+| `T` + 1:30 | `blueforge drill -s baseline -e aws` (Ansible baseline applied twice; the second run must change nothing), then `deploy.yml` | LNX-102, host and container controls |
+| `T` + 3:00 | `blueforge verify -e aws` (IAM simulation and DryRun denials, SSM, security groups, external port scan, TLS and WAF at the edge, CloudTrail, log delivery, detection sync, drift, Prowler as VUL-101); then `cloud-verify.yml` through GitHub OIDC | the failing or blocked controls |
+| `T` + 4:30 | Drill C, `blueforge drill -s cloud-change -e aws` (CloudTrail → EventBridge → SNS → SQS, canary group only); the owner confirms the e-mail arrived | DET-CLOUD-001 |
+| `T` + 6:00 | Screenshots, `blueforge publish`, export of sanitized evidence | — |
+| `T` + 6:30 | **Destroy starts** (section 7), `aws-leftovers` | — |
+| `T` + 8:00 | **Hard stop**: destroy must have started, whatever is still open | — |
+
+Drills A (WAF) and B (enumeration) read the local stack's logs and run only
+locally; on AWS the WAF and application detections are covered by the edge
+controls, LOG-102 and DET-101 inside `verify -e aws`.
+
+Stop rules:
+1. A step that is blocked for more than **45 minutes** is abandoned: its controls stay `NOT_TESTED` with the reason, and the session moves on.
+2. At `T` + 6:30, or earlier if the remaining steps are blocked, evidence is exported as it stands and teardown starts. The session is not extended to make a control pass.
+3. If `plan-review --state` fails, or anything unexpected becomes reachable from the Internet, destroy first and investigate afterwards.
+4. A second session needs a new plan, a new approval and the same budget check. It is not assumed.
 
 Spending controls:
 
-1. **AWS Budgets** monthly cost budget of **$15**, created by the owner before `terraform apply`. Alerts by e-mail at actual 33% ($5), 67% ($10) and 100%, and at forecast 100%. Exact commands are in OWNER_ACTIONS.md.
-2. **A budget alert is not a spending cap.** AWS states that Budgets information is updated up to three times a day, typically 8–12 hours apart. It also states that costs "may continue to increase" after a notification. Nothing stops or deletes resources automatically. The spending control is the fixed teardown date; the alerts are a backstop.
-3. Tags `Project=blueforge` and `ExpiresOn` on every taggable resource. They can be activated as cost allocation tags for Cost Explorer, but activation is not retroactive and takes up to a day, so the budget is account-level.
+1. **AWS Budgets** monthly cost budget of **$15**, created by the owner before `terraform apply`, as a safety alert only. Alerts by e-mail at actual 33% ($5), 67% ($10) and 100%, and at forecast 100%. Exact commands are in OWNER_ACTIONS.md.
+2. **A budget alert is not a spending cap.** AWS states that Budgets information is updated up to three times a day, typically 8–12 hours apart, so during a single session the budget will usually not have refreshed at all. The spending control is the same-day teardown; the alerts are a backstop for a teardown that failed.
+3. Tags `Project=blueforge` and `ExpiresOn` (set to the session date) on every taggable resource. Activating them as cost allocation tags is not needed for one session.
 4. Nothing in the plan has a fixed cost that persists after destroy: no reserved instances, savings plans, domains or Marketplace products.
 
 ## 6. Plan review checklist (before `terraform apply`)
@@ -251,7 +254,7 @@ Then, in the console:
 
 See [OWNER_ACTIONS.md](OWNER_ACTIONS.md) for the exact steps. In short:
 
-1. **Approve** section 1, region `ap-southeast-1`, the $15 budget, the window (Dec 6–13, destroy by Dec 13) and the resource lifetime. Approving the budget or the estimate is not approval to run `terraform apply`; that is a separate, explicit approval of the reviewed plan.
+1. **Approve** section 1, region `ap-southeast-1`, the $15 budget as an alert, and one session of at most 8 hours on a named day between Dec 6 and Dec 13, destroyed the same day. Approving the budget or the estimate is not approval to run `terraform apply`; that is a separate, explicit approval of the reviewed plan.
 2. **Provide** a non-root AWS identity as the SSO profile `blueforge`, after repairing the AWS CLI.
 3. **Provide** the client CIDR(s) allowed on port 443.
 4. **Provide** the alert e-mail address, passed at apply time and not committed.
