@@ -828,6 +828,7 @@ def test_set_operators_on_source_conditions_fail(operator):
     [
         (["aws_s3_bucket.transfer.arn", "aws_s3_bucket.transfer"], False),  # not a resource of this configuration
         (["var.other_bucket"], False),
+        (["each.value"], False),  # a for_each value is not resolved by the gate
         (["data.aws_s3_bucket.someone.arn"], False),
         (["aws_kms_key.lab.arn", "aws_kms_key.lab", "local.account_id"], True),
     ],

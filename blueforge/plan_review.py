@@ -392,7 +392,7 @@ LAB_LOCALS = {
 def _lab_ref(ref: str, managed: set[str]) -> bool:
     """ref is a value of this configuration's own lab resources or approved
     inputs, not a variable or data source that could name anything."""
-    if ref in LAB_VALUE_REFS or ref.split(".")[0] in ("each", "count"):
+    if ref in LAB_VALUE_REFS:  # each.* and count.* are not resolved here: they fail
         return True
     if ref.startswith(("data.aws_caller_identity.current", "data.aws_partition.current")):
         return True
