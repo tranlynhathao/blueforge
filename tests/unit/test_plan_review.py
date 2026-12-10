@@ -893,7 +893,7 @@ def _exposure_state(*extra):
              {"security_group_id": SG_ID, "ip_protocol": "tcp", "from_port": 443, "to_port": 443, "cidr_ipv4": CIDR}),
         _res("aws_instance.workload", "aws_instance",
              {"instance_type": "t3a.small", "metadata_options": [{"http_tokens": "required"}], "key_name": "",
-              "vpc_security_group_ids": [SG_ID]}),
+              "vpc_security_group_ids": [SG_ID], "iam_instance_profile": "blueforge-runtime"}),
         *extra,
     )  # fmt: skip
 
@@ -955,3 +955,64 @@ def test_default_topic_policy_read_at_creation_is_not_a_false_rejection():
         "aws_sns_topic_policy.alerts", "aws_sns_topic_policy", {"arn": topic, "policy": json.dumps(reviewed)}
     )
     assert _state_ok(_exposure_state(topic_res, policy_res))[0]
+
+
+def test_refreshed_role_listing_its_own_policy_resource_is_not_a_false_rejection():
+    ec2_trust = json.dumps(
+        {"Statement": [{"Effect": "Allow", "Action": "sts:AssumeRole", "Principal": {"Service": "ec2.amazonaws.com"}}]}
+    )
+    grant = json.dumps(
+        {
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Action": "logs:PutLogEvents",
+                    "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/blueforge/api:*",
+                }
+            ]
+        }
+    )
+    inline = [{"name": "logs-and-transfer", "policy": grant}]
+    role = _res(
+        "aws_iam_role.runtime",
+        "aws_iam_role",
+        {"name": "blueforge-runtime", "assume_role_policy": ec2_trust, "inline_policy": inline},
+    )
+    policy = _res(
+        "aws_iam_role_policy.runtime",
+        "aws_iam_role_policy",
+        {"role": "blueforge-runtime", "name": "logs-and-transfer", "policy": grant},
+    )
+    assert _state_ok(_exposure_state(role, policy))[0]
+    assert not _state_ok(_exposure_state(role))[0]  # an inline policy with no reviewed resource still fails
+
+
+# --- review 7 ---
+
+
+def test_managed_policy_only_on_the_runtime_role():
+    def change(p):
+        p["configuration"]["root_module"]["resources"].append(
+            {"address": "aws_iam_role_policy_attachment.verifier_ssm", "mode": "managed",
+             "type": "aws_iam_role_policy_attachment",
+             "expressions": {"role": {"references": ["aws_iam_role.verifier.name", "aws_iam_role.verifier"]}}}
+        )  # fmt: skip
+
+    assert failed(mutate(change)) == [IAM_RULE]
+    ssm = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+    ok_att = _res("aws_iam_role_policy_attachment.runtime_ssm", "aws_iam_role_policy_attachment",
+                  {"policy_arn": ssm, "role": "blueforge-runtime"})  # fmt: skip
+    bad_att = _res("aws_iam_role_policy_attachment.verifier_ssm", "aws_iam_role_policy_attachment",
+                   {"policy_arn": ssm, "role": "blueforge-verifier"})  # fmt: skip
+    assert _state_ok(_exposure_state(ok_att))[0]
+    assert not _state_ok(_exposure_state(bad_att))[0]
+
+
+def test_state_review_refuses_a_world_open_approved_cidr_and_another_profile():
+    ((_, ok, detail),) = review_state(_exposure_state(), account_id=ACCOUNT, region=REGION, github=GITHUB,
+                                      cidrs=[CIDR, "0.0.0.0/0"])  # fmt: skip
+    assert not ok and "0.0.0.0/0" in detail
+    state = _exposure_state()
+    inst = next(r for r in state["values"]["root_module"]["resources"] if r["type"] == "aws_instance")
+    inst["values"]["iam_instance_profile"] = "blueforge-verifier"
+    assert not _state_ok(state)[0]

@@ -24,8 +24,9 @@ output is kept privately by the owner.
 | 4 | `a3d313e` | Focused re-review of the fixes for review 3 |
 | 5 | `b6dd931` | Focused re-review of the fixes for review 4 |
 | 6 | `0c59b33` | Short pre-deployment check of the fixes for review 5, limited to deployment blockers: silent bypass of the plan or state gate, false rejection of the real configuration, redaction regressions |
+| 7 | `0ad231c` | Final pre-deployment verification of the gate changes since review 6 (`0c59b33..0ad231c`), limited to deployment blockers; no further review is planned before the AWS session |
 
-Reviews 3 to 6 each ran on a separate clone checked out at the named commit,
+Reviews 3 to 7 each ran on a separate clone checked out at the named commit,
 so later commits could not change what was reviewed. Commit hashes of reviews
 1 and 2 are those after the history rewrite described in the README;
 [`evidence/commit-map.json`](../evidence/commit-map.json) links them to the hashes that were current during the review.
@@ -33,7 +34,7 @@ so later commits could not change what was reviewed. Commit hashes of reviews
 Status words: **fixed** (code changed, a test covers it unless noted), **partly fixed**
 (what remains is listed), **accepted** (a written exception in
 [EXCEPTIONS.md](EXCEPTIONS.md) or a stated residual risk), **deferred**
-or **open** (known, not fixed; listed in section 6).
+or **open** (known, not fixed; listed in section 8).
 
 ## 1. Review 1: findings and handling
 
@@ -41,10 +42,10 @@ or **open** (known, not fixed; listed in section 6).
 |---|---|---|---|---|
 | R1-1 | High | The plan gate approved changes outside the deployment: providers, data sources and IAM policy contents were not checked | Gate checks the provider (one unaliased `hashicorp/aws`, pinned account and region), allowlisted data sources, IAM grants in identity policies, managed policies and instance group attachment (`2d7c6c7`, `37e4791`). Review 2 found remaining gaps, fixed in R2-N1 and R2-N2 | fixed (after R2) |
 | R1-2 | High | KMS key policy could block CloudTrail and encrypted SNS delivery | CloudTrail `DescribeKey` in its own statement with only `aws:SourceArn`. EventBridge key grant without the unsupported condition (`ccbe907`). Review 2 added `kms:Decrypt` for the trail (R2-1) | fixed; live delivery NOT_TESTED |
-| R1-3 | Medium | Evidence hashes did not cover verdicts; provenance trusted the recorded commit | Every manifest file is hashed, each PASS/FAIL must agree with its observations, index counts, commit and drill status are cross-checked (`296c0ec`, `5cd0c3c`). Run records are still unsigned (section 6) | partly fixed |
-| R1-4 | Medium | Drill C race with workload attachment; cleanup not guaranteed | Isolation re-checked just before the change, change inside `try/finally`, bounded cleanup with verification (`a2d9b59`). Review 2: cleanup scoped to the drill's own rule (R2-N6). Review 3: the window between the last isolation check and the change remains (section 6) | partly fixed |
+| R1-3 | Medium | Evidence hashes did not cover verdicts; provenance trusted the recorded commit | Every manifest file is hashed, each PASS/FAIL must agree with its observations, index counts, commit and drill status are cross-checked (`296c0ec`, `5cd0c3c`). Run records are still unsigned (section 8) | partly fixed |
+| R1-4 | Medium | Drill C race with workload attachment; cleanup not guaranteed | Isolation re-checked just before the change, change inside `try/finally`, bounded cleanup with verification (`a2d9b59`). Review 2: cleanup scoped to the drill's own rule (R2-N6). Review 3: the window between the last isolation check and the change remains (section 8) | partly fixed |
 | R1-5 | Medium | Plan gate accepted values unknown until apply and missing tags | Unknown rule fields rejected, tags checked on create and update, `/0` rejected, egress limited to EXC-002 (`2d7c6c7`, `66d8a19`). Review 3: inline group rules unknown until apply were not checked; now rejected (`8523afc`) | fixed (after R3) |
-| R1-6 | Medium | IAM broader than the lab boundary; denial tests weak; deployer is administrator | Runtime role denied Parameter Store reads (`66d8a19`); verifier KMS and S3 reads scoped to lab resources (`34c88cd`). Deployer `AdministratorAccess` accepted as EXC-003 with a removal plan. Simulations still accept implicit deny (section 6) | partly fixed, EXC-003 |
+| R1-6 | Medium | IAM broader than the lab boundary; denial tests weak; deployer is administrator | Runtime role denied Parameter Store reads (`66d8a19`); verifier KMS and S3 reads scoped to lab resources (`34c88cd`). Deployer `AdministratorAccess` accepted as EXC-003 with a removal plan. Simulations still accept implicit deny (section 8) | partly fixed, EXC-003 |
 | R1-7 | Medium | Cloud detection could count another run's event; DET-101 accepted any target or disabled alarm actions | Every stage matched on the run marker and one CloudTrail event ID; DET-101 checks enabled actions; alarm aggregation across actors documented (`a2d9b59`, `03f9c62`). Review 3: destinations were still compared by ARN suffix and extra targets passed; now full ARNs in the approved account and region, exactly the two lab targets (`16e4325`) | fixed (after R3) |
 | R1-8 | Medium | SSM Docker path could outlive its deadline | Deadline on every path, document execution timeout, cancel on expiry (`6fca8af`) | fixed |
 | R1-9 | Medium | Secrets could survive as old object versions in the transfer bucket | No versioning on the transfer bucket; noncurrent versions expire (`6fca8af`, `95cc5b8`) | fixed |
@@ -61,7 +62,7 @@ or **open** (known, not fixed; listed in section 6).
 |---|---|---|---|---|
 | R2-N1 | High | Provider pin checked expressions, not effective values; provider v6 per-resource `region` ignored | Gate reads the caller identity resolved during `terraform plan` and each resource's planned `region`; unknown region fails (`331121f`) | fixed |
 | R2-N2 | High | IAM grants carried on `aws_iam_role` (inline, exclusive managed policies, trust) not checked | Roles may not carry `inline_policy` or `managed_policy_arns`; trust only for EC2 or GitHub OIDC with exact audience and a wildcard-free subject (`331121f`) | fixed |
-| R2-N3 | Medium | Instance could reference the edge group plus a literal group ID | `security_groups` and `network_interface` rejected; more than one known group in the plan fails (`331121f`). On first apply the group list is unknown until apply, so a literal ID next to the edge reference is not visible in the plan (section 6) | partly fixed |
+| R2-N3 | Medium | Instance could reference the edge group plus a literal group ID | `security_groups` and `network_interface` rejected; more than one known group in the plan fails (`331121f`). On first apply the group list is unknown until apply, so a literal ID next to the edge reference is not visible in the plan (section 8) | partly fixed |
 | R2-N4 | Medium | OIDC claims check builds the expected subject from the token's own IDs | Owner step compares the token's IDs with `terraform.tfvars` before apply (`7db234c`) | fixed (procedure) |
 | R2-N5 | Medium | A claims-only run could be shown as cloud verification | Separate run name and artifact; recorded as `oidc-claims` (`7db234c`) | fixed |
 | R2-N6 | Medium | Drill C cleanup could revoke someone else's rule | Only rules carrying the run marker are revoked; others are reported and fail an observation; failed CloudTrail calls ignored (`0b16d07`) | fixed |
@@ -169,7 +170,27 @@ controls).
 | R6-B4 | Blocking | The SNS topic's own `policy` attribute can hold the AWS default policy (every principal, limited by `AWS:SourceOwner`) read at creation, before the topic-policy resource replaces it: the state check would reject a correct lab and force a destroy | A topic, queue or bucket that has its own policy resource is checked through that resource, which is the policy AWS holds; without one, its attribute is still checked | fixed; real state unverified until apply |
 | R6-N1 | Non-blocking | An STS session name made only of full stops survives redaction | Accepted: such a name is not a credential and is not used by this lab | accepted |
 
-## 7. Open after all reviews
+## 7. Review 7: final pre-deployment verification and handling
+
+Review 7 confirmed that the real configuration is not wrongly rejected: all
+nine policy documents, the pinned locals, and the state shapes the pinned
+provider records (empty or mirrored edge rules, the runtime SSM attachment,
+the separate SNS, SQS and trail-bucket policies). It reported five
+"blocking" items. Two were fixed; three need a changed Terraform source or
+are not an exposure, and are accepted. A false rejection found while
+waiting for the review is fixed too. Fixes are in the commit after
+`0ad231c`, with tests.
+
+| # | Finding | Handling | Status |
+|---|---|---|---|
+| R7-1 | A managed-policy attachment was checked for the policy, not the role: `AmazonSSMManagedInstanceCore` on the verifier role passed; the state check did not check the instance profile | The attachment's role must be the runtime role (configuration and state); the applied instance must use the runtime profile | fixed |
+| R7-2 | `--state` accepted a `0.0.0.0/0` rule when the environment file listed it; the plan path refused it | The state check refuses a world-open approved CIDR too | fixed |
+| R7-3 | A deferred resource or `aws:SourceArn` list mixing a lab reference with a literal foreign ARN passes before apply: the plan shows references, not template text | Needs a changed source. The state check renders and rejects it after apply (destroy on failure), as R4-H1 | accepted |
+| R7-4 | `ForAllValues:StringEquals` on `aws:SourceAccount` passes when the principal is this account's root | The principal is already this account; the condition limits nothing that matters | accepted (not an exposure) |
+| R7-5 | A saved plan from another revision with the same addresses gets the clean checkout's verdict | Same residual as in section 8; plan and review run in one sequence by the operator | accepted |
+| — | Found while waiting: after a refresh (a second apply), a role lists the policies of its own `aws_iam_role_policy` resources in `inline_policy`, which the state check took for an inline policy and would have forced a destroy | An inline entry that matches a policy resource of the same role is checked through that resource; any other still fails | fixed |
+
+## 8. Open after all reviews
 
 - Run records (`run.json`, `results.json`, `drill.json`) are hash-checked for consistency but not signed by a trusted runner identity; anyone who can commit can produce a consistent forged run. Provenance rests on the git history.
 - IAM simulations (IAM-201/202) accept an implicit deny and do not supply condition context.

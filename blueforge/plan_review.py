@@ -522,6 +522,12 @@ def _config_problems(plan: dict[str, Any], ctx: dict[str, Any]) -> dict[str, lis
                 docs = [d for d in resources if d.get("address") == f"data.aws_iam_policy_document.{name}"]
                 for d in docs:
                     found["iam"] += _trust_problems(d)
+        if r.get("mode") == "managed" and r.get("type") == "aws_iam_role_policy_attachment":
+            refs = _refs((r.get("expressions") or {}).get("role"))
+            if not refs or not all(_is_ref(x, "aws_iam_role.runtime") for x in refs):
+                found["iam"].append(
+                    f"{r['address']}: managed policy attached to {refs or 'a role not from configuration'}"
+                )
         if r.get("mode") == "managed" and r.get("type") == "aws_iam_instance_profile":
             refs = _refs((r.get("expressions") or {}).get("role"))
             if not refs or not all(_is_ref(x, "aws_iam_role.runtime") for x in refs):
@@ -858,6 +864,12 @@ def _state_exposure(resources: list[dict[str, Any]], cidrs: list[str]) -> list[s
     checks in the plan, so a rule or setting that was unknown before apply
     cannot slip through."""
     bad = []
+    for cidr in cidrs:
+        try:
+            if ipaddress.ip_network(cidr, strict=False).prefixlen == 0:
+                bad.append(f"approved CIDR list contains {cidr}")
+        except ValueError:
+            bad.append(f"invalid CIDR {cidr!r}")
     edge = [r for r in resources if r.get("address") == "aws_security_group.edge"]
     edge_id = ((edge[0].get("values") or {}).get("id")) if edge else None
 
@@ -911,6 +923,8 @@ def _state_exposure(resources: list[dict[str, Any]], cidrs: list[str]) -> list[s
                 bad.append(f"{a}: IMDSv2 not required")
             if v.get("vpc_security_group_ids") != [edge_id] or edge_id is None:
                 bad.append(f"{a}: groups {v.get('vpc_security_group_ids')}")
+            if v.get("iam_instance_profile") != f"{LAB_NAME}-runtime":
+                bad.append(f"{a}: instance profile {v.get('iam_instance_profile')}")
         if t == "aws_iam_role":
             for arn in v.get("managed_policy_arns") or []:
                 if str(arn).rsplit("/", 1)[-1] not in MANAGED_POLICIES or ":iam::aws:policy/" not in str(arn):
@@ -959,6 +973,11 @@ def review_state(
         if r.get("type") in links and r.get("mode") == "managed"
     } - {None, ""}
     own_key = {"aws_sns_topic": "arn", "aws_sqs_queue": "url", "aws_s3_bucket": "bucket"}
+    role_policies = {
+        ((r.get("values") or {}).get("role"), (r.get("values") or {}).get("name"))
+        for r in resources
+        if r.get("type") == "aws_iam_role_policy" and r.get("mode") == "managed"
+    }
     optional = {"aws_kms_key", "aws_sns_topic", "aws_sqs_queue", "aws_s3_bucket"}
     for r in resources:
         if r.get("mode") != "managed":
@@ -970,6 +989,8 @@ def review_state(
             arn = str(values.get("policy_arn") or "")
             if arn.rsplit("/", 1)[-1] not in MANAGED_POLICIES or ":iam::aws:policy/" not in arn:
                 bad.append(f"{r['address']}: managed policy {arn or 'missing'}")
+            if values.get("role") != f"{LAB_NAME}-runtime":
+                bad.append(f"{r['address']}: managed policy attached to {values.get('role')}")
         docs = []
         arg = POLICY_ARGUMENTS.get(r.get("type", ""))
         key = own_key.get(r.get("type", ""))
@@ -981,8 +1002,11 @@ def review_state(
             bad.append(f"{r['address']}: no {arg} in the state")
         if r.get("type") == "aws_iam_role":
             docs.append((values.get("assume_role_policy"), True))
-            if any(p.get("policy") for p in values.get("inline_policy") or [] if isinstance(p, dict)):
-                bad.append(f"{r['address']}: inline policy on the role")
+            # After a refresh the role lists the policies of its aws_iam_role_policy
+            # resources here too; those are checked through the resources.
+            for p in values.get("inline_policy") or []:
+                if isinstance(p, dict) and p.get("policy") and (values.get("name"), p.get("name")) not in role_policies:
+                    bad.append(f"{r['address']}: inline policy {p.get('name')} on the role")
         for text, trust in docs:
             try:
                 doc = json.loads(text) if isinstance(text, str) else None

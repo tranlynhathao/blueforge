@@ -102,10 +102,10 @@ how a check decides and are not cloud evidence.
 
 ## 8. Independent review
 
-Six read-only review sessions run by an AI model, not by a person, on
+Seven read-only review sessions run by an AI model, not by a person, on
 `92a82fd`, `d92c3c4`, `5cea8fb` (the release candidate), `a3d313e`,
-`b6dd931` and `0c59b33` (a short pre-deployment check limited to deployment
-blockers). This is not an independent human audit. Each round found gaps that
+`b6dd931`, `0c59b33` and `0ad231c` (the last two short pre-deployment checks
+limited to deployment blockers). This is not an independent human audit. Each round found gaps that
 the previous fixes left, mostly in the plan gate. Every High finding is fixed,
 except that policies Terraform renders only at apply time are verified right
 after apply rather than before it (R4-H1). Every finding, its status (fixed,
@@ -119,7 +119,8 @@ is still open: [REVIEW_FINDINGS.md](REVIEW_FINDINGS.md).
 | Review 3 (release candidate `5cea8fb`) findings handled | **PASS**: 2 High fixed; Medium and Low fixed, or accepted with the residual stated; the drill C race deferred |
 | Review 4 (fixes, `a3d313e`) findings handled | **PARTIAL**: fixed, except the new High (apply-time policies), which is closed only after apply by the state check |
 | Review 5 (fixes, `b6dd931`) findings handled | **PASS**: 2 High, 2 Medium, 2 Low fixed (`0c59b33`, `a45b123`), with tests; two residuals accepted |
-| Review 6 (pre-deployment, `0c59b33`) findings handled | **PASS**: 4 blocking fixed with tests in `e886901` (unrendered policy references, set operators on source conditions, state check coverage, SNS default policy); 1 non-blocking accepted. The fixes were not reviewed again; the real plan and state are checked by the gate itself before and after apply |
+| Review 6 (pre-deployment, `0c59b33`) findings handled | **PASS**: 4 blocking fixed with tests in `e886901` (unrendered policy references, set operators on source conditions, state check coverage, SNS default policy); 1 non-blocking accepted |
+| Review 7 (final pre-deployment, `0ad231c`) findings handled | **PASS**: no false rejection of the real configuration; 2 gate gaps fixed with tests, 3 accepted (need a changed source, or not an exposure); one more false rejection fixed. No further review before the session: the real plan and state are checked by the gate itself |
 
 ## 9. Public repository
 
