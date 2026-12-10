@@ -943,7 +943,10 @@ def review_state(
         bad.append("state has child modules")
     if expected is not None:
         got = {re.sub(r"\[.*\]$", "", str(r.get("address"))) for r in resources}
-        bad += [f"{a}: in the source, missing from the state" for a in sorted(expected - got)]
+        # create_github_oidc_provider = false: the account's existing provider
+        # is used (count 0), so the lab's own provider is absent by design.
+        optional_addresses = {"aws_iam_openid_connect_provider.github"}
+        bad += [f"{a}: in the source, missing from the state" for a in sorted(expected - got - optional_addresses)]
         bad += [f"{a}: in the state, not in the source" for a in sorted(got - expected)]
     bad += _state_exposure(resources, list(cidrs or []))
     # A topic, queue or bucket with its own policy resource: that resource is

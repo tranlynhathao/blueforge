@@ -930,6 +930,8 @@ def test_state_review_requires_every_source_resource():
     assert _state_ok(state, expected=addresses)[0]
     ok, detail = _state_ok(state, expected=addresses | {"aws_sqs_queue_policy.drill_alerts"})
     assert not ok and "missing from the state" in detail
+    # an existing account provider is used instead of the lab's (count 0)
+    assert _state_ok(state, expected=addresses | {"aws_iam_openid_connect_provider.github"})[0]
 
 
 def test_default_topic_policy_read_at_creation_is_not_a_false_rejection():
