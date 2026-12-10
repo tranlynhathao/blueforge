@@ -154,13 +154,13 @@ and the KMS key is not charged once it is scheduled for deletion
 
 ## 5. Window and spending controls
 
-One session on a day the owner chooses between Dec 6 and Dec 13, 2026,
+One session on **Dec 11, 2026** (fallback Dec 12),
 started in the morning (UTC+7) so that teardown is finished the same evening.
 Nothing runs overnight. `T` is the time `terraform apply` completes.
 
 | Time | Step | Leaves `NOT_TESTED` if not done |
 |---|---|---|
-| before `T` | Budget in place, `aws-leftovers` baseline (expected: nothing found), plan + `plan-review`, owner approval of the plan hash | — (no apply without it) |
+| before `T` | Budget in place; pre-deployment inventory (`scripts/aws-inventory.sh before`), `aws-leftovers` exit 0, GitHub OIDC provider checked; plan + `plan-review`; owner approval of the plan hash | — (no apply without it) |
 | `T` + 0:15 | `plan-review --state` on the applied state; failure → destroy at once | everything |
 | `T` + 1:30 | `blueforge drill -s baseline -e aws` (Ansible baseline applied twice; the second run must change nothing), then `deploy.yml` | LNX-102, host and container controls |
 | `T` + 3:00 | `blueforge verify -e aws` (IAM simulation and DryRun denials, SSM, security groups, external port scan, TLS and WAF at the edge, CloudTrail, log delivery, detection sync, drift, Prowler as VUL-101); then `cloud-verify.yml` through GitHub OIDC | the failing or blocked controls |
@@ -222,14 +222,23 @@ destroy`) and confirms that it changes nothing outside BlueForge.
 cd infra/terraform && terraform destroy          # review the list: BlueForge resources only
 terraform state list                              # must print nothing
 cd ../.. && uv run blueforge aws-leftovers -e aws # exit 0: nothing billable left
+scripts/aws-inventory.sh after                    # compared with the pre-deployment inventory
 ```
 
 `aws-leftovers` searches read-only, using BlueForge names, prefixes and the
 `Project=blueforge` tag. It looks for instances, volumes, snapshots, Elastic
 IPs, VPCs, security groups, buckets, log groups, the KMS key, the topic, the
 queue, the trail, the EventBridge rule, alarms and the two roles.
-The only finding that does not fail it is the KMS key in `PendingDeletion`,
-which is not charged.
+Two findings do not fail it: the lab's KMS key in `PendingDeletion` (AWS
+keeps a key for a 7–30 day waiting period, 7 here, and does not charge for
+it), and a GitHub OIDC provider without the `Project=blueforge` tag, which
+existed before the lab and is never changed or deleted. The account does not
+have to be empty: the inventory taken before apply is compared with the one
+taken after destroy, and the only expected difference is that key.
+
+`terraform.tfstate` is kept until these checks and the next day's billing
+check pass; if destroy stopped partway, the state is what lets Terraform
+finish it. The JSON exports and plan files are deleted at the same time.
 
 Then, in the console:
 - [ ] Billing → Bills: the current month shows no BlueForge service still accruing on the next day

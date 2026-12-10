@@ -14,10 +14,10 @@ terminal.
 
 ## Checklist
 
-| # | Action | Who | State on 2026-12-04 |
+| # | Action | Who | State on 2026-12-10 |
 |---|---|---|---|
 | 1 | AWS CLI and Session Manager plugin | owner | done: `aws-cli/2.43.2`, `session-manager-plugin 1.2.896.0` |
-| 2 | IAM Identity Center permission set and profile `blueforge` (step 3) | owner | open |
+| 2 | Non-root profile `blueforge` (step 3): `aws login` as an IAM user, then one `aws configure set` pair | owner | open: the `default` profile uses `aws login`; its session had expired |
 | 3 | $15 budget with alerts (step 4) | owner | open |
 | 4 | HTTPS client CIDR, alert address and session date in `terraform.tfvars` (step 5) | owner | open |
 | 5 | OIDC claims-only run, no AWS call (step 8) | operator | see `evidence/ci-runs.json` |
@@ -40,69 +40,69 @@ session-manager-plugin --version
 
 ## 3. A non-root identity for BlueForge (no cost)
 
-Use IAM Identity Center with temporary credentials, never the root user and
-never long-lived access keys.
+Never the root user, never long-lived access keys. State found on
+2026-12-10: the only CLI profile is `default`, which uses `aws login`
+(temporary console credentials); its session had expired, so whether it is
+root or an IAM user is not known yet.
 
-1. In the IAM Identity Center console, with your own administrator user (not root):
-   1. Create a permission set `BlueForgeDeployer` with a 1-hour session.
-      - Terraform creates IAM roles, an OIDC provider, KMS keys, VPC, EC2, S3, CloudTrail, CloudWatch, EventBridge, SNS and SQS resources. The AWS managed policy `AdministratorAccess` is the practical choice for this permission set during the window.
-      - Remove the assignment after teardown. A tighter, service-scoped policy is a documented next step.
-   2. Assign the permission set to your user on the lab account only.
-2. On this machine, add a profile named `blueforge`. `aws configure sso` adds a section to `~/.aws/config` and does not replace existing profiles:
+1. Sign in again **as a non-root IAM user** (not the root e-mail address):
    ```sh
-   aws configure sso --profile blueforge     # region ap-southeast-1, output json
-   aws sso login --profile blueforge
-   aws sts get-caller-identity --profile blueforge
+   aws login --profile default
    ```
-   The ARN must look like `arn:aws:sts::<account>:assumed-role/AWSReservedSSO_BlueForgeDeployer_.../<you>`. It must not end in `:root`, and it must not be an IAM user.
+2. The operator then checks, read-only: the identity type (must be an IAM user or an assumed role, never root), whether the account belongs to an AWS Organization, and whether IAM Identity Center has an organization instance.
+3. Then one of:
 
-**If IAM Identity Center cannot be enabled**, the fallback is `aws login`
-(AWS CLI 2.32.0 or later) with a non-root IAM identity that signs in to the
-console with MFA. It works, with limits that matter here (AWS SDKs and Tools
-Reference Guide, "Login credentials provider", read 2026-12-03):
+| Finding | What to do |
+|---|---|
+| Non-root IAM user with administrator rights (expected) | Reuse it through a `blueforge` profile that asks the CLI for fresh credentials each time (works with Terraform, boto3 and the AWS CLI); see below |
+| IAM Identity Center **organization** instance already exists | Permission set `BlueForgeDeployer` (`AdministratorAccess`, 1-hour session) assigned to your user on this account; `aws configure sso --profile blueforge` (session name `blueforge`, scope `sso:account:access`, region `ap-southeast-1`, output `json`) |
+| Root only, or Identity Center only as an **account** instance | Stop. An account instance has no permission sets and no AWS account access. Either enable Identity Center with AWS Organizations (free, no new account, but it makes this account a management account: a separate decision), or create one IAM user with console access, MFA and `AdministratorAccess`, without access keys, and use row 1 |
 
-| Tool | IAM Identity Center profile | `aws login` profile |
-|---|---|---|
-| AWS CLI | yes | yes |
-| boto3 (the BlueForge runner) | yes | yes, only with the CRT extra (`botocore[crt]`), not installed in this project |
-| Terraform AWS provider (AWS SDK for Go V2) | yes | **no**: the Go V2 SDK is listed as not supporting it. Credentials would have to be exported into the environment for each run (`aws configure export-credentials --profile blueforge --format env`), and those expire after 15 minutes |
-| Prowler (container) | yes: receives the session's role credentials, valid for the permission set's session length | receives credentials that expire after 15 minutes, which can be shorter than a scan |
+Reusing `aws login` (row 1), without editing `~/.aws/config` by hand; `aws configure set` adds a profile and keeps the others:
 
-So IAM Identity Center is the supported path. Use `aws login` only if
-Identity Center is unavailable, and expect to export short-lived credentials
-for Terraform. `aws login` with the root user is never used for BlueForge.
+```sh
+aws configure set credential_process "aws configure export-credentials --profile default --format process" --profile blueforge
+aws configure set region ap-southeast-1 --profile blueforge
+aws sts get-caller-identity --profile blueforge     # must show an IAM user or assumed role, not :root
+```
+
+Terraform's AWS SDK does not read `aws login` sessions directly; the
+`credential_process` line hands it the same temporary credentials, refreshed
+by the CLI when they expire. Limit: those credentials live about 15 minutes,
+and the runner passes Prowler a snapshot of them, so a Prowler scan longer
+than that fails with expired credentials. Then VUL-101 is rerun once with a
+fresh snapshot, or stays `NOT_TESTED`.
 
 ## 4. Budget alert (no cost: budgets with alerts are free)
 
-Create a monthly cost budget of $15 for the lab account **before** any apply.
-It alerts and does not stop spending (cost plan, section 5).
+Billing → Budgets → Create budget → Customize (advanced) → Cost budget:
+name `BlueForge-Lab`, $15, monthly, alerts on **actual** cost at $2, $5, $10
+and $15 to your e-mail. It alerts and does not stop spending; AWS refreshes
+budget data about every 8–12 hours, so during one session it may not update
+at all (cost plan, section 5). The same with the CLI:
 
 ```sh
 ACCOUNT=$(aws sts get-caller-identity --profile blueforge --query Account --output text)
 EMAIL='you@example.com'   # your alert address; stays in your shell only
 cat > "$TMPDIR/budget.json" <<JSON
-{"BudgetName":"blueforge-lab","BudgetLimit":{"Amount":"15","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}
+{"BudgetName":"BlueForge-Lab","BudgetLimit":{"Amount":"15","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}
 JSON
-cat > "$TMPDIR/notify.json" <<JSON
-[
- {"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":33.3,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"$EMAIL"}]},
- {"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":66.7,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"$EMAIL"}]},
- {"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":100,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"$EMAIL"}]},
- {"Notification":{"NotificationType":"FORECASTED","ComparisonOperator":"GREATER_THAN","Threshold":100,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"$EMAIL"}]}
-]
-JSON
+python3 - "$EMAIL" > "$TMPDIR/notify.json" <<'PY'
+import json, sys
+print(json.dumps([{"Notification": {"NotificationType": "ACTUAL", "ComparisonOperator": "GREATER_THAN",
+                                    "Threshold": t, "ThresholdType": "ABSOLUTE_VALUE"},
+                   "Subscribers": [{"SubscriptionType": "EMAIL", "Address": sys.argv[1]}]} for t in (2, 5, 10, 15)]))
+PY
 aws budgets create-budget --profile blueforge --account-id "$ACCOUNT" \
   --budget "file://$TMPDIR/budget.json" --notifications-with-subscribers "file://$TMPDIR/notify.json"
 rm "$TMPDIR/budget.json" "$TMPDIR/notify.json"
 ```
 
-The console (Billing → Budgets → Create budget → Cost budget) does the same.
-
 ## 5. Decide the HTTPS client range and the alert address
 
 - **CIDR.** Port 443 will accept connections only from these ranges. For one machine, use your current public IPv4 address as a `/32`:
   ```sh
-  curl -s https://checkip.amazonaws.com    # e.g. 203.0.113.10 → "203.0.113.10/32"
+  curl -4 -s https://checkip.amazonaws.com    # e.g. 203.0.113.10 → "203.0.113.10/32"
   ```
   If your address changes during the window, the CIDR must be updated with a new `terraform apply`. That is an update the plan review shows, not something done silently.
 - **Alert e-mail.** Receives DET-* alerts from SNS. After apply, AWS sends a confirmation e-mail, and you must click the link before e-mail alerts are delivered. Drill C counts an e-mail notification only after you confirm that it arrived.
@@ -155,11 +155,23 @@ CIDR or address) needs a new approval.
 
 ## 7. The session (run by the operator with your profile, after approval)
 
-Before apply, on the same day, with the SSO session active:
+Session date: **2026-12-11**, fallback 2026-12-12. Before the plan, on the
+same day, with the `blueforge` profile working (all read-only):
 
 ```sh
-uv run blueforge aws-leftovers -e aws     # baseline: must find nothing, so teardown is checked against a clean start
+scripts/aws-inventory.sh before                 # pre-deployment inventory, git-ignored (owner-notes/aws/)
+uv run blueforge aws-leftovers -e aws           # BlueForge names and tags only; must exit 0
+aws iam list-open-id-connect-providers --profile blueforge   # does token.actions.githubusercontent.com exist?
 ```
+
+The account does not have to be empty: only resources with BlueForge names
+or the `Project=blueforge` tag are managed, and everything else must be
+unchanged after teardown. If the account already has the GitHub OIDC
+provider (an account can hold only one per URL), set
+`create_github_oidc_provider = false` in `terraform.tfvars`: the lab then
+uses it without changing or deleting it. If that provider's client IDs do not
+include `sts.amazonaws.com`, it is left as it is and the OIDC role assumption
+stays `NOT_TESTED` unless you separately authorize adding the audience.
 
 The teardown commands (cost plan, section 7) are ready before anything is
 created, and the stop rules of cost plan section 5 apply: a step blocked for
@@ -183,8 +195,9 @@ Then:
 5. Set the variable and secrets of step 8 and dispatch `cloud-verify.yml` (OIDC role assumption from GitHub).
 6. `uv run blueforge drill -s cloud-change -e aws`; you confirm that the SNS e-mail arrived (confirm the subscription link first).
 7. Screenshots of the console views listed in cost plan section 7 and of the running site; `blueforge publish` for the runs.
-8. `terraform destroy`, `terraform state list` (empty), `blueforge aws-leftovers -e aws` (exit 0), delete `blueforge.state.json`, the plan files and the repository secrets.
-9. The next day: Billing → Bills and Cost Explorer show the actual cost; it is recorded in `docs/FINAL_ACCEPTANCE.md`.
+8. `terraform destroy`; `terraform state list` (empty); `blueforge aws-leftovers -e aws` (exit 0: a BlueForge KMS key in `PendingDeletion` is the expected result, not a leftover, and deletes itself after 7 days); `scripts/aws-inventory.sh after` (the only difference from `before` is that key). Delete the repository secrets.
+9. Keep `terraform.tfstate` and its backup until step 8 has passed **and** the next day's billing check shows nothing accruing: if destroy failed partway, the state is what lets Terraform finish it. Only then delete the state, `blueforge.state.json` and the plan files.
+10. The next day: Billing → Bills and Cost Explorer show the actual cost; it is recorded in `docs/FINAL_ACCEPTANCE.md`.
 
 ## 8. GitHub repository and the cloud workflow
 
