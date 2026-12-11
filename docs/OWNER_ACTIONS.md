@@ -67,11 +67,20 @@ aws sts get-caller-identity --profile blueforge     # must show an IAM user or a
 ```
 
 Terraform's AWS SDK does not read `aws login` sessions directly; the
-`credential_process` line hands it the same temporary credentials, refreshed
-by the CLI when they expire. Limit: those credentials live about 15 minutes,
-and the runner passes Prowler a snapshot of them, so a Prowler scan longer
-than that fails with expired credentials. Then VUL-101 is rerun once with a
-fresh snapshot, or stays `NOT_TESTED`.
+`credential_process` line hands it the same temporary credentials. AWS
+documents that the CLI and SDKs refresh them every 15 minutes as needed, for
+up to the IAM principal's session duration (at most 12 hours), after which
+`aws login` must run again. Terraform, boto3 and the CLI therefore keep
+working through the session. Sign in right before `terraform apply` so the
+login covers the whole 8-hour window and the teardown; if it ends anyway,
+`aws login` again and continue the teardown. An IAM user without
+administrator rights also needs the `SignInLocalDevelopmentAccess` managed
+policy to use `aws login`.
+
+One exception: the runner passes Prowler, which runs in a container, a
+snapshot of the credentials, and a snapshot is not refreshed. It is valid for
+at most 15 minutes, so a longer scan fails with expired credentials. Then
+VUL-101 is rerun once with a fresh snapshot, or stays `NOT_TESTED`.
 
 ## 4. Budget alert (no cost: budgets with alerts are free)
 

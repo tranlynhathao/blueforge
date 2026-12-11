@@ -30,7 +30,7 @@ with AWS-native controls around them. The resources are defined in
 | EBS | 20 GiB gp3 root volume, encrypted, deleted on termination, tagged | |
 | IAM: runtime role | Instance profile with `AmazonSSMManagedInstanceCore`, log delivery to the BlueForge log groups only, and object access to the transfer bucket | The host can ship logs and be managed, nothing else |
 | IAM: verifier role (CI) | Trusted only by GitHub OIDC with exact conditions on the immutable subject, repository and owner IDs, branch `main`, the workflow file and the dispatching user (`infra/terraform/github-oidc.json`; no GitHub environment, see OWNER_ACTIONS step 8). **Read-only**: describe calls, `iam:SimulatePrincipalPolicy` on the lab roles, reading the lab log groups | CI checks the cloud controls without long-lived keys and cannot change them |
-| IAM: operator | The owner's existing non-root identity (IAM Identity Center profile `blueforge`). **Not created by this project** | Root credentials are never used |
+| IAM: operator | The owner's existing non-root identity (profile `blueforge`: an IAM user through `aws login`, or IAM Identity Center). **Not created by this project** | Root credentials are never used |
 | KMS | 1 customer managed key, yearly rotation, 7-day deletion window | Encrypts the trail, both buckets, the log groups, the topic and the queue. EventBridge and CloudWatch can publish to an encrypted topic only if the key policy allows them, which AWS managed keys do not |
 | CloudWatch Logs | `/blueforge/edge`, `/blueforge/api`, `/blueforge/db`, `/blueforge/events`; **14-day retention**; KMS | Retention bounds storage cost and the data kept |
 | Metric filters and alarms | 2 filters, 2 alarms (DET-WAF-001, DET-APP-001); patterns read from `detections/*.yaml` → SNS | The local runner and CloudWatch match the same events |
@@ -150,7 +150,7 @@ and the KMS key is not charged once it is scheduled for deletion
 | **Stop** the instance (not the teardown) | EBS $1.92/month, KMS $1/month, alarms and metrics $1.20/month, log and S3 storage. The auto-assigned public IPv4 is released while stopped. **Stopping EC2 does not remove these costs** |
 | **`terraform destroy`** | Expected: nothing. Every resource in section 1 is managed by Terraform, both buckets have `force_destroy`, and the root volume is deleted with the instance. The KMS key enters a 7-day pending-deletion state, which is not charged |
 | Already incurred | Usage up to the moment of deletion is billed. Bills and Budgets lag usage by hours (section 5), so charges can still appear the day after teardown |
-| Outside Terraform | The AWS Budgets budget (free) and the owner's IAM Identity Center setup (free) remain until the owner deletes them. No snapshots, AMIs, Elastic IPs or Marketplace subscriptions are created |
+| Outside Terraform | The AWS Budgets budget (free) and the owner's identity setup (free) remain until the owner deletes them. No snapshots, AMIs, Elastic IPs or Marketplace subscriptions are created |
 
 ## 5. Window and spending controls
 
@@ -160,7 +160,7 @@ Nothing runs overnight. `T` is the time `terraform apply` completes.
 
 | Time | Step | Leaves `NOT_TESTED` if not done |
 |---|---|---|
-| before `T` | Budget in place; pre-deployment inventory (`scripts/aws-inventory.sh before`), `aws-leftovers` exit 0, GitHub OIDC provider checked; plan + `plan-review`; owner approval of the plan hash | — (no apply without it) |
+| before `T` | Budget in place; pre-deployment inventory (`scripts/aws-inventory.sh before`), `aws-leftovers` exit 0, GitHub OIDC provider checked, teardown permissions of the operator identity simulated (`iam simulate-principal-policy`); plan + `plan-review`; owner approval of the plan hash | — (no apply without it) |
 | `T` + 0:15 | `plan-review --state` on the applied state; failure → destroy at once | everything |
 | `T` + 1:30 | `blueforge drill -s baseline -e aws` (Ansible baseline applied twice; the second run must change nothing), then `deploy.yml` | LNX-102, host and container controls |
 | `T` + 3:00 | `blueforge verify -e aws` (IAM simulation and DryRun denials, SSM, security groups, external port scan, TLS and WAF at the edge, CloudTrail, log delivery, detection sync, drift, Prowler as VUL-101); then `cloud-verify.yml` through GitHub OIDC | the failing or blocked controls |
@@ -168,6 +168,12 @@ Nothing runs overnight. `T` is the time `terraform apply` completes.
 | `T` + 6:00 | Screenshots, `blueforge publish`, export of sanitized evidence | — |
 | `T` + 6:30 | **Destroy starts** (section 7), `aws-leftovers` | — |
 | `T` + 8:00 | **Hard stop**: destroy must have started, whatever is still open | — |
+
+Destroy starts as soon as the evidence is collected; `T` + 6:30 is the
+latest start, not a target. The owner signs in (`aws login`) right before the
+plan: the CLI refreshes the credentials for up to 12 hours, which covers the
+session and the teardown, and a new `aws login` resumes a teardown if the
+login ends first.
 
 Drills A (WAF) and B (enumeration) read the local stack's logs and run only
 locally; on AWS the WAF and application detections are covered by the edge
