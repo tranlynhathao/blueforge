@@ -1,0 +1,18 @@
+{
+  "stats": {
+    "bf-linux-lab": {
+      "changed": 3,
+      "failures": 1,
+      "ignored": 0,
+      "ok": 11,
+      "rescued": 0,
+      "skipped": 0,
+      "unreachable": 0
+    }
+  },
+  "would_change": [
+    "bf-linux-lab: baseline : Install required packages",
+    "bf-linux-lab: baseline : Configuration drop-in directories",
+    "bf-linux-lab: baseline : Default umask for login shells"
+  ]
+}

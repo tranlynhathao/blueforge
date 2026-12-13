@@ -1,0 +1,11 @@
+[
+  "bf-linux-lab LNX-ADM-02 (file): no SSH server installed",
+  "bf-linux-lab LNX-KRN-02 (runtime): runtime check: needs a full EC2 host, not a container",
+  "bf-linux-lab LNX-LOG-03 (runtime): runtime check: needs a full EC2 host, not a container",
+  "bf-linux-lab LNX-TIME-01 (runtime): runtime check: needs a full EC2 host, not a container",
+  "bf-linux-lab LNX-CTR-03 (runtime): runtime check: needs a full EC2 host, not a container",
+  "bf-linux-lab LNX-FW-02 (runtime): runtime check: needs a full EC2 host, not a container",
+  "bf-linux-lab LNX-SVC-01 (runtime): runtime check: needs a full EC2 host, not a container",
+  "bf-linux-lab LNX-SVC-02 (runtime): runtime check: needs a full EC2 host, not a container",
+  "bf-linux-lab LNX-ID-01 (cloud): cloud check: needs a full EC2 host, not a container"
+]

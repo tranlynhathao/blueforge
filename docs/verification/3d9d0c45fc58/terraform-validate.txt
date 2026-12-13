@@ -1,0 +1,5 @@
+$ bash -c cd infra/terraform && terraform fmt -check && terraform validate -no-color
+# commit 3d9d0c45fc58, 2026-12-13T07:33:04Z
+Success! The configuration is valid.
+
+# exit code 0

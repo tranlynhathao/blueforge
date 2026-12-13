@@ -1,0 +1,80 @@
+{
+  "counts": {
+    "PASS": 1
+  },
+  "results": [
+    {
+      "control_id": "DRILL-AUTHZ",
+      "evidence": [
+        {
+          "path": "evidence/DRILL-AUTHZ/api-events.jsonl",
+          "sha256": "ec2fcff0485b2344aafb045a632365ab8b837df9b186d6ece2dbf34528228fcc"
+        },
+        {
+          "path": "evidence/DRILL-AUTHZ/alerts.json",
+          "sha256": "28b6f42dbd5f25ebcd399c10a0de7e41b8cefa0370f32be51fc9e3894825a75b"
+        },
+        {
+          "path": "evidence/DRILL-AUTHZ/containment.json",
+          "sha256": "6138485cdc932a69c443f08c3fd322068a98569b975bcf448e446e630ef2e57c"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-11T08:43:44.985Z",
+      "observations": [
+        {
+          "expected": 404,
+          "name": "foreign-account requests denied (404, no existence leak)",
+          "note": "",
+          "observed": [
+            404
+          ],
+          "ok": true
+        },
+        {
+          "expected": "alert",
+          "name": "DET-APP-001 fired for usr_mallory",
+          "note": "",
+          "observed": 1,
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "investigation: no foreign object was returned",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": 401,
+          "name": "containment: revoked token rejected",
+          "note": "",
+          "observed": 401,
+          "ok": true
+        },
+        {
+          "expected": 200,
+          "name": "containment: other actors unaffected",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": 200,
+          "name": "lab restored to baseline",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "high",
+      "started_at": "2026-12-11T08:43:28.253Z",
+      "status": "PASS",
+      "summary": "all drill assertions held",
+      "title": "Detection drill: authz"
+    }
+  ],
+  "run_id": "20261211T084326Z-drill-authz-d04254"
+}

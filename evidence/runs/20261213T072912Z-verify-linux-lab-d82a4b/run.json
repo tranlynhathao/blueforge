@@ -1,0 +1,31 @@
+{
+  "blueforge_version": "0.1.0",
+  "control_spec_sha256": "7a593edd2c7ef361bc57f0c9d6f9317db1d58cb56f0c44b809aeb93165be7b7e",
+  "environment": "linux-lab",
+  "environment_kind": "linux-lab",
+  "finished_at": "2026-12-13T07:30:53.441Z",
+  "kind": "verify",
+  "platform": {
+    "machine": "arm64",
+    "python": "3.15.0",
+    "system": "Darwin"
+  },
+  "run_id": "20261213T072912Z-verify-linux-lab-d82a4b",
+  "selected_controls": "all",
+  "source": {
+    "branch": "main",
+    "commit": "3d9d0c45fc58a51d650cb74ca51cb7e2dc369a65",
+    "dirty": false,
+    "dirty_files": []
+  },
+  "started_at": "2026-12-13T07:29:12.756Z",
+  "tools": {
+    "docker": "29.8.2",
+    "gitleaks": "8.30.1",
+    "nmap": "Nmap version 7.991 ( https://nmap.org )",
+    "openssl": "OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)",
+    "prowler": null,
+    "terraform": "1.17.1",
+    "trivy": "Version: 0.76.2"
+  }
+}

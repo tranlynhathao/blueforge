@@ -88,6 +88,9 @@ them.
 | `20261203T022758Z-verify-linux-lab-0af377` | fresh AL2023 container (unhardened) | LNX-001 FAIL (check mode: 3 would change, 1 fails), LNX-002 FAIL (10 of 17 items) — the negative control |
 | `20261203T023053Z-drill-baseline-4a69f5` | same container | first apply changed 16 tasks, second changed 0, audit clean |
 | `20261203T023512Z-verify-linux-lab-807d0f` | same container | LNX-001 PASS, LNX-002 PASS (17 verified, 9 not applicable) |
+| `20261213T072256Z-verify-linux-lab-9eb01a` | final regression on `3d9d0c4`, fresh container (unhardened) | LNX-001 FAIL (check mode reports changes and failed tasks), LNX-002 FAIL (10 of 17 items) |
+| `20261213T072503Z-drill-baseline-be87ea` | same container | first apply changed 16 tasks, second changed 0 |
+| `20261213T072912Z-verify-linux-lab-d82a4b` | same container | LNX-001 PASS, LNX-002 PASS (17 verified, 9 not applicable) |
 
-Runtime and cloud items have **not** been verified yet: they need the EC2
-host (`LNX-102`), which is pending the AWS approval.
+Runtime and cloud items have **not** been verified: they need the EC2 host
+(`LNX-102`), and the AWS lab was not deployed.

@@ -1,0 +1,4 @@
+$ uv run blueforge validate
+# commit 3d9d0c45fc58, 2026-12-13T07:33:32Z
+33 controls and 2 threshold detection rules are valid
+# exit code 0

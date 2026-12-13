@@ -1,0 +1,44 @@
+{
+  "0933b119442b9d9c51bb46966e10b718": {
+    "bytes_sent": 146,
+    "client_ip": "192.168.147.1",
+    "event_type": "edge.access",
+    "method": "GET",
+    "path": "/api/v1/accounts/acc_alice01",
+    "request_id": "0933b119442b9d9c51bb46966e10b718",
+    "request_time": 0.0,
+    "status": 403,
+    "tls_protocol": "TLSv1.3",
+    "ts": "2026-12-11T08:43:20+00:00",
+    "upstream_status": "",
+    "user_agent": "blueforge-drill/20261211T084306Z-drill-waf-6bde6d"
+  },
+  "d7b2277a6144edf2c813b1ddd8d43cc9": {
+    "bytes_sent": 146,
+    "client_ip": "192.168.147.1",
+    "event_type": "edge.access",
+    "method": "GET",
+    "path": "/api/v1/accounts/acc_alice01",
+    "request_id": "d7b2277a6144edf2c813b1ddd8d43cc9",
+    "request_time": 0.0,
+    "status": 403,
+    "tls_protocol": "TLSv1.3",
+    "ts": "2026-12-11T08:43:20+00:00",
+    "upstream_status": "",
+    "user_agent": "blueforge-drill/20261211T084306Z-drill-waf-6bde6d"
+  },
+  "da424763fcd2a8afdf0801d7135a5a1b": {
+    "bytes_sent": 146,
+    "client_ip": "192.168.147.1",
+    "event_type": "edge.access",
+    "method": "GET",
+    "path": "/api/v1/accounts/acc_alice01",
+    "request_id": "da424763fcd2a8afdf0801d7135a5a1b",
+    "request_time": 0.0,
+    "status": 403,
+    "tls_protocol": "TLSv1.3",
+    "ts": "2026-12-11T08:43:20+00:00",
+    "upstream_status": "",
+    "user_agent": "blueforge-drill/20261211T084306Z-drill-waf-6bde6d"
+  }
+}

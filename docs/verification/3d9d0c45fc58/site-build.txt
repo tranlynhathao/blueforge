@@ -1,0 +1,4 @@
+$ uv run blueforge site
+# commit 3d9d0c45fc58, 2026-12-13T07:33:32Z
+<repo>/site/dist
+# exit code 0

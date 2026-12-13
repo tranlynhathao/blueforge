@@ -1,6 +1,6 @@
 # Cloud cost and deployment plan (AWS stage)
 
-**Status: awaiting owner approval. No AWS resource has been created.**
+**Status: not deployed. The project was closed on 2026-12-13 without the AWS session; no AWS resource was ever created and no cost was incurred.** The plan is kept as the reviewed design.
 
 **Deployment model (owner decision, 2026-12-04): one session of at most 8
 hours, then destroy the same day.** BlueForge is a personal portfolio lab,

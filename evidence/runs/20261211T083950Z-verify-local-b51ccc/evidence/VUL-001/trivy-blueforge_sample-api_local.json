@@ -1,0 +1,71 @@
+{
+  "counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "LOW": 0,
+    "MEDIUM": 0,
+    "UNKNOWN": 6
+  },
+  "vulnerabilities": [
+    {
+      "excepted": false,
+      "fixed": "1.26.12, 1.27.5",
+      "id": "CVE-2026-97044",
+      "installed": "v1.27.4",
+      "pkg": "stdlib",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "sample-api"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.26.12, 1.27.5",
+      "id": "CVE-2026-97047",
+      "installed": "v1.27.4",
+      "pkg": "stdlib",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "sample-api"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.26.12, 1.27.5",
+      "id": "CVE-2026-97048",
+      "installed": "v1.27.4",
+      "pkg": "stdlib",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "sample-api"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.26.12, 1.27.5",
+      "id": "CVE-2026-97049",
+      "installed": "v1.27.4",
+      "pkg": "stdlib",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "sample-api"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.27.5",
+      "id": "CVE-2026-97050",
+      "installed": "v1.27.4",
+      "pkg": "stdlib",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "sample-api"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.26.12, 1.27.5",
+      "id": "CVE-2026-97053",
+      "installed": "v1.27.4",
+      "pkg": "stdlib",
+      "severity": "UNKNOWN",
+      "status": "fixed",
+      "target": "sample-api"
+    }
+  ]
+}

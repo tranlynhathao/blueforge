@@ -1,0 +1,18 @@
+$ gitleaks git --no-banner --redact --report-format json --report-path <repo>/runs/.gitleaks-tmp.json --exit-code 3 --config <repo>/.gitleaks.toml <repo>
+# exit 0
+--- stdout ---
+
+--- stderr ---
+[90m3:40PM[0m [32mINF[0m [1m151 commits scanned.[0m
+[90m3:40PM[0m [32mINF[0m [1mscanned ~4940615 bytes (4.94 MB) in 3.32s[0m
+[90m3:40PM[0m [32mINF[0m [1mno leaks found[0m
+
+
+$ gitleaks dir --no-banner --redact --report-format json --report-path <repo>/runs/.gitleaks-tmp.json --exit-code 3 --config <repo>/.gitleaks.toml <repo>
+# exit 0
+--- stdout ---
+
+--- stderr ---
+[90m3:41PM[0m [32mINF[0m [1mscanned ~10437371 bytes (10.44 MB) in 8.82s[0m
+[90m3:41PM[0m [32mINF[0m [1mno leaks found[0m
+

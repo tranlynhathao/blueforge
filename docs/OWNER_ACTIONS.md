@@ -1,5 +1,10 @@
 # Owner actions for the AWS stage and publication
 
+**Closed on 2026-12-13 without the AWS stage.** Steps 1–8 were not completed
+and are kept for reference; every cloud control is `NOT_TESTED`
+([FINAL_ACCEPTANCE.md](FINAL_ACCEPTANCE.md)). The only open decision is step 9:
+whether to make the repository public and enable GitHub Pages.
+
 Everything that only the owner can do, in order. Steps 1–5 create no billable
 resource. Step 7 (`terraform apply`) is the first step that costs money, and
 it is not run without the owner's explicit approval of the gate in step 6.

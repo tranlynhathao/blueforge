@@ -1,0 +1,5 @@
+$ uv run pytest -q -p no:cacheprovider -m integration
+# commit 3d9d0c45fc58, 2026-12-13T07:31:31Z
+..                                                                       [100%]
+2 passed, 263 deselected in 88.94s (0:01:28)
+# exit code 0

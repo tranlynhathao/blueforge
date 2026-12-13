@@ -2,6 +2,7 @@
 {% block content %}
 <h1>Overview</h1>
 <p class="lede">BlueForge runs a small payment-style API behind an Nginx and ModSecurity edge, with PostgreSQL on an internal network. A Python runner checks each security control against the running system and records what it observed, with secrets redacted and every evidence file hashed. Detection drills trigger real events and measure how long detection takes.</p>
+<p><strong>Project status: local verified, cloud not tested.</strong> The project was closed on 2026-12-13 without an AWS deployment.</p>
 <p>Follow any status to the run that produced it; each run page lists the commit, tool versions and evidence files with their SHA-256 digests.</p>
 
 <h2>Status by environment</h2>
@@ -19,7 +20,7 @@
       <span class="count">{{ st | status }} <span class="n">{{ s.counts[st] }}</span></span>
     {% endfor %}
   </td>
-  <td>{% if s.latest %}<a class="mono" href="runs/{{ s.latest.run_id }}.html">{{ s.latest.run_id }}</a><br><span class="muted">commit <code>{{ s.latest.source.commit | short }}</code></span>{% else %}<span class="muted">No run. {% if s.env == "aws" %}The AWS lab has not been deployed; deployment waits for the owner's approval of cost and scope.{% endif %}</span>{% endif %}</td>
+  <td>{% if s.latest %}<a class="mono" href="runs/{{ s.latest.run_id }}.html">{{ s.latest.run_id }}</a><br><span class="muted">commit <code>{{ s.latest.source.commit | short }}</code></span>{% else %}<span class="muted">No run. {% if s.env == "aws" %}The AWS lab was designed and statically checked but never deployed, so every AWS control is not tested.{% endif %}</span>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>

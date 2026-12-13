@@ -1,0 +1,143 @@
+{
+  "api": {
+    "Config": {
+      "Image": "blueforge/sample-api:local",
+      "User": "65532:65532"
+    },
+    "HostConfig": {
+      "CapAdd": null,
+      "CapDrop": [
+        "ALL"
+      ],
+      "IpcMode": "private",
+      "Memory": 134217728,
+      "NetworkMode": "blueforge_app_net",
+      "PidMode": "",
+      "PidsLimit": 64,
+      "Privileged": false,
+      "ReadonlyRootfs": true,
+      "SecurityOpt": [
+        "no-new-privileges:true"
+      ],
+      "UTSMode": ""
+    },
+    "Mounts": [
+      {
+        "Destination": "/run/secrets/api_tokens",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "<repo>/.secrets/api_tokens",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/run/secrets/db_app_password",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "<repo>/.secrets/db_app_password",
+        "Type": "bind"
+      }
+    ]
+  },
+  "db": {
+    "Config": {
+      "Image": "postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71",
+      "User": "70:70"
+    },
+    "HostConfig": {
+      "CapAdd": null,
+      "CapDrop": [
+        "ALL"
+      ],
+      "IpcMode": "private",
+      "Memory": 268435456,
+      "NetworkMode": "blueforge_data_net",
+      "PidMode": "",
+      "PidsLimit": 128,
+      "Privileged": false,
+      "ReadonlyRootfs": true,
+      "SecurityOpt": [
+        "no-new-privileges:true"
+      ],
+      "UTSMode": ""
+    },
+    "Mounts": [
+      {
+        "Destination": "/docker-entrypoint-initdb.d",
+        "Mode": "ro",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "<repo>/workloads/sample-api/db",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/run/secrets/db_admin_password",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "<repo>/.secrets/db_admin_password",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/run/secrets/db_app_password",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "<repo>/.secrets/db_app_password",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/var/lib/postgresql",
+        "Driver": "local",
+        "Mode": "rw",
+        "Name": "blueforge_db_data",
+        "Propagation": "",
+        "RW": true,
+        "Source": "/var/lib/docker/volumes/blueforge_db_data/_data",
+        "Type": "volume"
+      }
+    ]
+  },
+  "edge": {
+    "Config": {
+      "Image": "blueforge/edge:local",
+      "User": "nginx"
+    },
+    "HostConfig": {
+      "CapAdd": null,
+      "CapDrop": [
+        "ALL"
+      ],
+      "IpcMode": "private",
+      "Memory": 268435456,
+      "NetworkMode": "blueforge_app_net",
+      "PidMode": "",
+      "PidsLimit": 256,
+      "Privileged": false,
+      "ReadonlyRootfs": false,
+      "SecurityOpt": [
+        "no-new-privileges:true"
+      ],
+      "UTSMode": ""
+    },
+    "Mounts": [
+      {
+        "Destination": "/run/secrets/tls_crt",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "<repo>/.secrets/tls.crt",
+        "Type": "bind"
+      },
+      {
+        "Destination": "/run/secrets/tls_key",
+        "Mode": "",
+        "Propagation": "rprivate",
+        "RW": false,
+        "Source": "<repo>/.secrets/tls.key",
+        "Type": "bind"
+      }
+    ]
+  }
+}

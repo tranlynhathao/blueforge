@@ -1,0 +1,16 @@
+{
+  "changed_tasks": [],
+  "returncode": 0,
+  "run": 2,
+  "stats": {
+    "bf-linux-lab": {
+      "changed": 0,
+      "failures": 0,
+      "ignored": 0,
+      "ok": 30,
+      "rescued": 0,
+      "skipped": 10,
+      "unreachable": 0
+    }
+  }
+}

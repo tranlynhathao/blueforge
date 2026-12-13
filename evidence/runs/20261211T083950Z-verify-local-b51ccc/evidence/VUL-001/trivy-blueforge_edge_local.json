@@ -1,0 +1,71 @@
+{
+  "counts": {
+    "CRITICAL": 0,
+    "HIGH": 0,
+    "LOW": 0,
+    "MEDIUM": 6,
+    "UNKNOWN": 0
+  },
+  "vulnerabilities": [
+    {
+      "excepted": false,
+      "fixed": "1.30.9-r0",
+      "id": "CVE-2026-137663",
+      "installed": "1.30.8-r1",
+      "pkg": "nginx",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.30.9-r0",
+      "id": "CVE-2026-141128",
+      "installed": "1.30.8-r1",
+      "pkg": "nginx",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.30.9-r0",
+      "id": "CVE-2026-141132",
+      "installed": "1.30.8-r1",
+      "pkg": "nginx",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.30.9-r0",
+      "id": "CVE-2026-141133",
+      "installed": "1.30.8-r1",
+      "pkg": "nginx",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.30.9-r0",
+      "id": "CVE-2026-141135",
+      "installed": "1.30.8-r1",
+      "pkg": "nginx",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    },
+    {
+      "excepted": false,
+      "fixed": "1.30.9-r0",
+      "id": "CVE-2026-141138",
+      "installed": "1.30.8-r1",
+      "pkg": "nginx",
+      "severity": "MEDIUM",
+      "status": "fixed",
+      "target": "blueforge/edge:local (alpine 3.24.4)"
+    }
+  ]
+}

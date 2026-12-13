@@ -57,6 +57,13 @@
   },
   {
     "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47130092055",
+    "commit": "a4a1cf81f4edd98c2c806e03c76147166dbdd446",
+    "conclusion": "failure",
+    "note": "The Ansible lint step failed: the Ansible Galaxy collection download timed out (TimeoutError), so the later jobs were skipped. Infrastructure failure, not a lint finding; the next completed run (b7c65e5) passed."
+  },
+  {
+    "workflow": "ci",
     "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47271488443",
     "commit": "f1212f3525b27f58bf0f1fc19543f808e9d55652",
     "conclusion": "cancelled",
@@ -68,5 +75,47 @@
     "commit": "b7c65e511d50b86e788a28d5bd8f56dd28bac016",
     "conclusion": "success",
     "note": "All four jobs passed after the review 6 fixes (plan and state gate) and the single-session cost plan."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/47272926230",
+    "commit": "7ac8a66b73fbcccba4509b042d7992c9767b71d4",
+    "conclusion": "success",
+    "note": "All four jobs passed on the commit that recorded the previous two runs."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/48483119841",
+    "commit": "7aab3a7a594b26e64ca69ca2312b659df6d30026",
+    "conclusion": "success",
+    "note": "Pull-request run for Dependabot PR #1 (setup-uv 10.4.1 to 10.4.2): read-only, no secrets. The PR was left unmerged."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/48483138245",
+    "commit": "98cffa0c1f53883a5abaa8e159ebf3e709156581",
+    "conclusion": "success",
+    "note": "Pull-request run for Dependabot PR #2 (boto3 1.44.17 to 1.44.19): read-only, no secrets. The PR was left unmerged."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/48536637330",
+    "commit": "0ad231c7ec590e6639b58683282f0d388f273301",
+    "conclusion": "success",
+    "note": "All four jobs passed after the read-only account inventory and the session steps."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/48543952990",
+    "commit": "74ec1b660d3216320a1530c5f05356a6273e3c77",
+    "conclusion": "success",
+    "note": "All four jobs passed after the review 7 fixes (attachment roles, instance profile, world-open CIDRs)."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/48717445213",
+    "commit": "3d9d0c45fc58a51d650cb74ca51cb7e2dc369a65",
+    "conclusion": "success",
+    "note": "All four jobs passed on 3d9d0c4, the commit of the final evidence runs."
   }
 ]

@@ -1,0 +1,9 @@
+$ zizmor --persona auditor .github/workflows/
+# commit 3d9d0c45fc58, 2026-12-13T07:33:14Z
+ INFO zizmor: 🌈 zizmor v1.32.0
+ WARN audit: zizmor: zizmor is running in offline mode by default; some audits and auto-fixes will not be available. see https://docs.zizmor.sh/usage/#operating-modes for details
+ INFO audit: zizmor: 🌈 completed .github/workflows/ci.yml
+ INFO audit: zizmor: 🌈 completed .github/workflows/cloud-verify.yml
+ INFO audit: zizmor: 🌈 completed .github/workflows/pages.yml
+No findings to report. Good job! (2 ignored)
+# exit code 0
