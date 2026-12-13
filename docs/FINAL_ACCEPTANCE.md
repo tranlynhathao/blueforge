@@ -125,7 +125,7 @@ cloud evidence.
 | Item | Status | Note |
 |---|---|---|
 | Workflows lint clean | **PASS** at `3d9d0c4`: actionlint 0 errors, zizmor 0 findings (2 documented ignores: repository secrets in the manual cloud workflow, no environments available) | `docs/verification/3d9d0c45fc58/actionlint.txt`, `zizmor.txt`. Lint is not a CI pass |
-| CI run on GitHub | **PASS** at `3d9d0c4` ([run 48717445213](https://github.com/tranlynhathao/blueforge/actions/runs/48717445213)): all four jobs (lint and unit tests, full-history gitleaks, Ansible baseline in AL2023, local stack with strict verification, drills and negative tests) | Every run of the `ci` and `cloud-verify` workflows (17), including the failures at `57686a3`, `b6dd931` and `a4a1cf8` (a Galaxy download timeout), the two cancellations and the runs on the two Dependabot pull requests, is in [`evidence/ci-runs.json`](../evidence/ci-runs.json). GitHub's own Dependabot update jobs are not listed |
+| CI run on GitHub | **PASS** at `3d9d0c4` ([run 48717445213](https://github.com/tranlynhathao/blueforge/actions/runs/48717445213)) and at the closing commit `5460d24` ([run 49083074041](https://github.com/tranlynhathao/blueforge/actions/runs/49083074041)): all four jobs (lint and unit tests, full-history gitleaks, Ansible baseline in AL2023, local stack with strict verification, drills and negative tests) | Every run of the `ci` and `cloud-verify` workflows up to the closing commit `5460d24` (18), including the failures at `57686a3`, `b6dd931` and `a4a1cf8` (a Galaxy download timeout), the two cancellations and the runs on the two Dependabot pull requests, is in [`evidence/ci-runs.json`](../evidence/ci-runs.json). GitHub's own Dependabot update jobs are not listed |
 | Cloud verification workflow | **NOT_TESTED** | Needs the deployed lab |
 
 ## 8. Independent review
@@ -159,7 +159,7 @@ is still open: [REVIEW_FINDINGS.md](REVIEW_FINDINGS.md).
 | Private repository and push | **PASS** | `tranlynhathao/blueforge`, private; `main` and no tags. Dependabot opened two version-bump pull requests on 2026-12-10 (#1 `astral-sh/setup-uv` 10.4.1 → 10.4.2, #2 `boto3` 1.44.17 → 1.44.19) with their branches; left open and unmerged at closure |
 | Release audit before closure | **PASS** on 2026-12-13 | Full-history gitleaks in CI; tracked files and the new evidence searched for personal e-mail addresses, local paths, account IDs, access keys and private keys: only documented test fixtures (AWS's example key, a fake key in a unit test). Older commits (39 of the 70 reachable at `5cea8fb`) contain files that name the AI tools used; the current tree names none; kept as truthful history |
 | Commit signatures | **Not verified by GitHub** (`bad_email`) | Valid signatures by a key whose only user ID is not the committer address. Not used as evidence of authorship either way |
-| Public visibility | **BLOCKED** | Needs the owner's separate approval |
+| Public visibility | **PASS** on 2026-12-13 | Made public with the owner's approval, after a last check of every remote ref and its history (gitleaks), the live CI artifacts and the cloud-verify log (no tokens, keys, personal data or local paths) and the built site. No history rewrite |
 
 ## 10. Website
 
@@ -167,7 +167,7 @@ is still open: [REVIEW_FINDINGS.md](REVIEW_FINDINGS.md).
 |---|---|---|
 | Build from committed evidence; refuses tampered evidence and broken references | **PASS** at `3d9d0c4` (43 pages), and with the final runs published (49 pages) | `docs/verification/3d9d0c45fc58/site-build.txt`; CI builds it on every push |
 | Accessibility (axe-core, WCAG 2.0/2.1/2.2 A and AA rules) | **PASS** on the final site (49 pages, 2026-12-13): light and dark at 1280 px and light at 390 px, 0 violations | `docs/verification/closure-2026-12-13/axe-site.txt` (axe-core 4.14.1, Chromium; automated rules only, not a full manual audit). Earlier: `docs/verification/a45b123c3f9e/axe-site.txt` |
-| GitHub Pages publication | **BLOCKED** (prepared) | `.github/workflows/pages.yml`: manual, `main` only, builds from committed evidence. On GitHub Free, Pages needs a public repository; publishing is the owner's decision ([OWNER_ACTIONS.md](OWNER_ACTIONS.md) step 9) |
+| GitHub Pages publication | **PASS** on 2026-12-13 | https://tranlynhathao.github.io/blueforge/, first deployed from `5460d24` by [run 49084738032](https://github.com/tranlynhathao/blueforge/actions/runs/49084738032) (`pages.yml`: manual, `main` only, builds from committed evidence). Checked without login: all 49 pages, the stylesheet, the navigation links and the evidence files return 200; desktop and 390 px layouts render |
 
 ## 11. Demo
 

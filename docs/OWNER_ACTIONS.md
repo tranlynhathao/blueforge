@@ -2,8 +2,9 @@
 
 **Closed on 2026-12-13 without the AWS stage.** Steps 1–8 were not completed
 and are kept for reference; every cloud control is `NOT_TESTED`
-([FINAL_ACCEPTANCE.md](FINAL_ACCEPTANCE.md)). The only open decision is step 9:
-whether to make the repository public and enable GitHub Pages.
+([FINAL_ACCEPTANCE.md](FINAL_ACCEPTANCE.md)). Step 9 was done on 2026-12-13 with the
+owner's approval: the repository is public and the evidence site is on GitHub
+Pages (https://tranlynhathao.github.io/blueforge/).
 
 Everything that only the owner can do, in order. Steps 1–5 create no billable
 resource. Step 7 (`terraform apply`) is the first step that costs money, and

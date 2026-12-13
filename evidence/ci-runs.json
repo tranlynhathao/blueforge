@@ -117,5 +117,12 @@
     "commit": "3d9d0c45fc58a51d650cb74ca51cb7e2dc369a65",
     "conclusion": "success",
     "note": "All four jobs passed on 3d9d0c4, the commit of the final evidence runs."
+  },
+  {
+    "workflow": "ci",
+    "url": "https://github.com/tranlynhathao/blueforge/actions/runs/49083074041",
+    "commit": "5460d24e2242961763a584b6d18d7fb9f314e914",
+    "conclusion": "success",
+    "note": "All four jobs passed on the closing commit 5460d24 (final runs published, LOCAL VERIFIED - CLOUD NOT TESTED)."
   }
 ]

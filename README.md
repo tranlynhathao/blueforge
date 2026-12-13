@@ -1,5 +1,8 @@
 # BlueForge
 
+[![ci](https://github.com/tranlynhathao/blueforge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tranlynhathao/blueforge/actions/workflows/ci.yml)
+**Evidence website:** https://tranlynhathao.github.io/blueforge/
+
 **Deploy a small financial-service workload, restrict its exposure and
 identities, verify the security controls by executing them, detect
 meaningful security events, and keep reproducible evidence of all of it.**
@@ -26,9 +29,9 @@ Each track is a separate claim; results are never combined across them.
 | Local platform (Docker Compose) | **Verified**: 16 of 16 local controls pass; drills A and B pass; a seeded insecure stack fails the expected controls. First reproduced from a fresh clone of `86b8905`; final regression on `3d9d0c4`, and every push runs the stack with strict verification in CI | `20261211T083950Z-verify-local-b51ccc`, `20261211T084306Z-drill-waf-6bde6d`, `20261211T084326Z-drill-authz-d04254`, `20261202T154221Z-verify-local-fa2ccd` |
 | Linux host baseline (Ansible) | **Verified in an Amazon Linux 2023 container**: the unhardened container fails LNX-001 and LNX-002, the first apply changes 16 items, the second none, then both pass (17 file-scope items). Runtime and cloud items need EC2 and are not tested | `20261213T072256Z-verify-linux-lab-9eb01a`, `20261213T072503Z-drill-baseline-be87ea`, `20261213T072912Z-verify-linux-lab-d82a4b`, [`docs/LINUX_BASELINE.md`](docs/LINUX_BASELINE.md) |
 | AWS deployment | **Not deployed** (the project was closed without the AWS session). Terraform, 14 AWS controls plus the EC2 host audit (LNX-102), drill C, plan review and post-destroy checks are written. The AWS check logic is unit-tested against stubbed API responses only, which is not cloud evidence. No AWS resource exists; every AWS control is `NOT_TESTED`. The GitHub OIDC token the verifier role will trust was checked against a real token, without any AWS call | [`docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md`](docs/CLOUD_COST_AND_DEPLOYMENT_PLAN.md), [`docs/OWNER_ACTIONS.md`](docs/OWNER_ACTIONS.md) |
-| CI (GitHub Actions) | **Runs on GitHub** (private repository): lint and unit tests, full-history secret scan, the Ansible baseline in an AL2023 container, and the local stack with strict verification, drills and negative tests. Every run, including the failed and cancelled first attempts, is listed with its commit and conclusion | [`evidence/ci-runs.json`](evidence/ci-runs.json) |
+| CI (GitHub Actions) | **Runs on GitHub**: lint and unit tests, full-history secret scan, the Ansible baseline in an AL2023 container, and the local stack with strict verification, drills and negative tests. Every run, including the failed and cancelled first attempts, is listed with its commit and conclusion | [`evidence/ci-runs.json`](evidence/ci-runs.json) |
 | Independent review | Seven review sessions run by an AI model, not by a person, and not a human audit; the last two were short pre-deployment checks. Every High or blocking finding fixed except one closed only after apply (policies rendered at apply time are checked right after apply); open items listed | [`docs/REVIEW_FINDINGS.md`](docs/REVIEW_FINDINGS.md) |
-| Evidence website | **Built locally, not hosted.** `make site` generates it from `evidence/` and refuses invalid evidence; accessibility checked with axe-core on every page | `blueforge/website/`, `scripts/axe-check.mjs` |
+| Evidence website | **Published on GitHub Pages**: https://tranlynhathao.github.io/blueforge/. Built by the `pages` workflow from committed evidence (or locally with `make site`); the build refuses invalid evidence; accessibility checked with axe-core on every page | `blueforge/website/`, `scripts/axe-check.mjs` |
 | PayProof integration | **Not started.** The workload contract is defined; BlueForge runs on its own sample API | [`docs/WORKLOAD_CONTRACT.md`](docs/WORKLOAD_CONTRACT.md) |
 
 ## Where to start
@@ -37,7 +40,7 @@ Each track is a separate claim; results are never combined across them.
 - How the system is built and where its trust boundaries are: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - One worked example of WAF false-positive tuning: [`docs/WAF_TUNING.md`](docs/WAF_TUNING.md).
 - A 10-minute local walkthrough with real commands: [`docs/DEMO.md`](docs/DEMO.md).
-- The evidence itself: `make site`, then open `site/dist/index.html`; every status links to the run that produced it.
+- The evidence itself: https://tranlynhathao.github.io/blueforge/ (or `make site`, then open `site/dist/index.html`); every status links to the run that produced it.
 
 ## What runs
 
