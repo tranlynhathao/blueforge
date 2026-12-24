@@ -20,6 +20,20 @@ retest run that is committed under `evidence/runs/`.
 | Retest | Run `20261202T152012Z-verify-local-3a4f91`, commit `210a35f`: both images CRITICAL 0, HIGH 0, MEDIUM 0, LOW 0, UNKNOWN 0; all 16 controls pass |
 | Residual risk | `apk upgrade` makes builds depend on the Alpine mirror at build time; two builds on different days can differ. Mitigation: record the image digest of every build used for evidence, and rebuild on a schedule so fixes are picked up |
 
+## FND-002: Go standard library CVEs published after the release
+
+| | |
+|---|---|
+| Status | **Closed** (retest passed) |
+| Discovered by | VUL-001 (Trivy image scan), run `20261224T105839Z-verify-local-4b24ad`, commit `0610315`: 15 of 16 local controls pass. The same control passed on 2026-12-13 with the same image definition |
+| Asset | `blueforge/sample-api:local`, a static Go binary built with `golang:1.27-alpine@sha256:70bd7dde…` (Go 1.27.4) |
+| Items | Five HIGH in the Go standard library: CVE-2026-97044, CVE-2026-97048, CVE-2026-97049, CVE-2026-97050, CVE-2026-97053, all fixed in Go 1.27.5 |
+| Severity | HIGH per scanner. Not analysed for reachability in this API; treated as a rebuild, which is cheaper than the analysis |
+| Root cause | The builder image is pinned by digest, which is what makes a build repeatable and is also why it never picks up a fix by itself. Nothing rebuilt or rescanned the image between the release and this run |
+| Remediation | `workloads/sample-api/Dockerfile` pins the current digest of the same tag, `sha256:8a75a689…` (Go 1.27.5), commit `cbb1895` |
+| Retest | Run `20261224T110321Z-verify-local-310a66`, commit `cbb1895`: both images CRITICAL 0, HIGH 0; all 16 local controls pass |
+| Residual risk | The same will happen again. A passing VUL-001 is true for the day it ran; the README's 16 of 16 names dated runs for that reason. There is no scheduled rebuild and rescan |
+
 ## OBS-001: Docker keeps inactive port bindings on internal-only networks
 
 Not a vulnerability in this deployment; recorded because it changed how a

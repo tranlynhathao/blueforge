@@ -121,6 +121,10 @@ failed, 2 check error, 3 invalid spec, 4 evidence integrity failure.
 - **FND-001, closed.** The pinned CRS image carried 9 fixable HIGH CVEs
   (busybox, OpenSSL). Patched at build time; retest shows 0 findings in both
   images. [`docs/FINDINGS.md`](docs/FINDINGS.md)
+- **FND-002, closed.** Eleven days after the release, VUL-001 failed on five
+  HIGH CVEs in the Go standard library of the sample API. Rebuilt with Go
+  1.27.5; 16 of 16 pass again. A clean scan is true for the day it ran.
+  [`docs/FINDINGS.md`](docs/FINDINGS.md)
 - **WAF-TUNE-001.** Paranoia level 2 blocked 5 of 15 legitimate requests, all
   on the free-text transfer memo. A scoped exclusion (7 rules, one argument,
   one endpoint) removed them while all attacks stayed blocked, including the

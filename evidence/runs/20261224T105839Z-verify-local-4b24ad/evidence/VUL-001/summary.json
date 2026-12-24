@@ -1,0 +1,91 @@
+{
+  "blueforge/edge:local": {
+    "blocking": [],
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "LOW": 0,
+      "MEDIUM": 6,
+      "UNKNOWN": 0
+    },
+    "image_id": "sha256:9dda43183462f75aeb397a74424f4e21f73e924f113d3f412151ee5e1b43a900",
+    "os": {
+      "Family": "alpine",
+      "Name": "3.24.4"
+    },
+    "repo_digests": [
+      "blueforge/edge@sha256:9dda43183462f75aeb397a74424f4e21f73e924f113d3f412151ee5e1b43a900"
+    ],
+    "unfixed_at_threshold": []
+  },
+  "blueforge/sample-api:local": {
+    "blocking": [
+      {
+        "excepted": false,
+        "fixed": "1.26.12, 1.27.5",
+        "id": "CVE-2026-97044",
+        "installed": "v1.27.4",
+        "pkg": "stdlib",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "sample-api"
+      },
+      {
+        "excepted": false,
+        "fixed": "1.26.12, 1.27.5",
+        "id": "CVE-2026-97048",
+        "installed": "v1.27.4",
+        "pkg": "stdlib",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "sample-api"
+      },
+      {
+        "excepted": false,
+        "fixed": "1.26.12, 1.27.5",
+        "id": "CVE-2026-97049",
+        "installed": "v1.27.4",
+        "pkg": "stdlib",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "sample-api"
+      },
+      {
+        "excepted": false,
+        "fixed": "1.27.5",
+        "id": "CVE-2026-97050",
+        "installed": "v1.27.4",
+        "pkg": "stdlib",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "sample-api"
+      },
+      {
+        "excepted": false,
+        "fixed": "1.26.12, 1.27.5",
+        "id": "CVE-2026-97053",
+        "installed": "v1.27.4",
+        "pkg": "stdlib",
+        "severity": "HIGH",
+        "status": "fixed",
+        "target": "sample-api"
+      }
+    ],
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 5,
+      "LOW": 0,
+      "MEDIUM": 1,
+      "UNKNOWN": 0
+    },
+    "image_id": "sha256:82bcc02079b0e3f8a83e88b3e46db6607c4eb020a732ef6d8ec307c2195283d2",
+    "os": {
+      "Family": "debian",
+      "Name": "13.8"
+    },
+    "repo_digests": [
+      "blueforge/sample-api@sha256:82bcc02079b0e3f8a83e88b3e46db6607c4eb020a732ef6d8ec307c2195283d2"
+    ],
+    "unfixed_at_threshold": []
+  }
+}
