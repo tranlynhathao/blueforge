@@ -3,6 +3,8 @@
     blueforge validate                         validate control and detection specs
     blueforge list                             list controls
     blueforge verify --environment local       execute controls, record evidence, render report
+    blueforge init --project NAME --out DIR    write a profile for another running Compose project
+    blueforge verify --profile DIR             execute that profile's controls against that project
     blueforge drill --scenario waf             run a controlled detection drill
     blueforge report --run-id <id>             re-render a report and re-verify evidence integrity
     blueforge runs                             list recorded runs
@@ -24,7 +26,7 @@ import json
 import sys
 from pathlib import Path
 
-from .context import REPO_ROOT, EnvironmentError_, load_environment
+from .context import REPO_ROOT, EnvironmentError_, RunContext, load_environment, load_profile
 from .detect import load_rules
 from .drills import SCENARIOS
 from .evidence import EvidenceError, verify_run
@@ -36,9 +38,22 @@ def _p(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
 
 
+def _spec_root(args) -> Path:
+    return args.profile.resolve() if getattr(args, "profile", None) else REPO_ROOT
+
+
+def _context(args) -> RunContext:
+    return load_profile(args.profile) if getattr(args, "profile", None) else load_environment(args.environment)
+
+
 def cmd_validate(args) -> int:
     from .runner import load_all
 
+    if args.profile:
+        ctx = load_profile(args.profile)
+        controls = load_all(ctx.spec_root)
+        print(f"profile {ctx.env_name}: {len(controls)} controls are valid for project root {ctx.repo_root}")
+        return ExitCode.OK
     controls = load_all(REPO_ROOT)
     rules = load_rules(REPO_ROOT / "detections")
     print(f"{len(controls)} controls and {len(rules)} threshold detection rules are valid")
@@ -48,7 +63,7 @@ def cmd_validate(args) -> int:
 def cmd_list(args) -> int:
     from .runner import load_all
 
-    for c in load_all(REPO_ROOT):
+    for c in load_all(_spec_root(args)):
         print(f"{c.id:9} {c.family:22} {c.severity:8} {','.join(c.environments):10} {c.title}")
     return ExitCode.OK
 
@@ -57,12 +72,12 @@ def cmd_verify(args) -> int:
     from .report import render
     from .runner import load_all, run_verify
 
-    controls = load_all(REPO_ROOT)
+    ctx = _context(args)
+    controls = load_all(ctx.spec_root)
     only = set(args.control) if args.control else None
     if only and not only <= {c.id for c in controls}:
         _p(f"unknown control id(s): {sorted(only - {c.id for c in controls})}")
         return ExitCode.INVALID_SPEC
-    ctx = load_environment(args.environment)
     store, results = run_verify(ctx, args.runs_dir, controls, only, progress=_p)
     report, problems = render(args.runs_dir, store.run_id)
     counts = {s.value: sum(1 for r in results if r.status == s) for s in Status}
@@ -74,6 +89,48 @@ def cmd_verify(args) -> int:
     if problems:
         return ExitCode.EVIDENCE_INVALID
     return aggregate_exit_code([r.status for r in results], strict=args.strict)
+
+
+def cmd_init(args) -> int:
+    from .redact import Redactor
+    from .scaffold import ScaffoldError, build, discover, relative_root, write_profile
+
+    env = {"kind": "local", "compose_project": args.project}
+    probe = RunContext(env_name="init", env=env, repo_root=REPO_ROOT, redactor=Redactor())
+    try:
+        found = discover(probe)
+        root = (args.root or Path(found.working_dir or "")).resolve()
+        if not (args.root or found.working_dir) or not root.is_dir():
+            raise ScaffoldError("project root not found; pass --root with the project's checkout")
+        files = []
+        for f in found.compose_files:
+            try:
+                files.append(str(Path(f).resolve().relative_to(root)))
+            except ValueError:
+                files = []
+                break
+        secrets_dir = ".secrets" if (root / ".secrets").is_dir() else None
+        profile_env, controls, notes = build(
+            found,
+            name=args.name or args.project,
+            project_root=relative_root(root, args.out),
+            compose_files=files,
+            secrets_dir=secrets_dir,
+            is_git=(root / ".git").exists(),
+            url=args.url,
+            probe_image=args.probe_image,
+        )
+        written = write_profile(args.out, profile_env, controls, notes, secrets_dir)
+    except ScaffoldError as e:
+        _p(f"error: {e}")
+        return ExitCode.INVALID_SPEC
+    for path in written:
+        print(path)
+    _p(f"{len(controls)} controls for {len(found.services)} service(s) of {args.project!r}")
+    for n in notes:
+        _p(f"not covered: {n}")
+    _p(f"next: review {args.out}/controls/10-baseline.yaml, then blueforge verify --profile {args.out}")
+    return ExitCode.OK
 
 
 def cmd_drill(args) -> int:
@@ -217,11 +274,23 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="blueforge", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    p.add_argument("--runs-dir", type=Path, default=REPO_ROOT / "runs")
+    p.add_argument("--runs-dir", type=Path, help="default: runs/ in the repository, or in the profile")
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("validate").set_defaults(fn=cmd_validate)
-    sub.add_parser("list").set_defaults(fn=cmd_list)
-    v = sub.add_parser("verify")
+    profile = argparse.ArgumentParser(add_help=False)
+    profile.add_argument(
+        "--profile", "-p", type=Path, help="profile directory of another Compose project (see blueforge init)"
+    )
+    sub.add_parser("validate", parents=[profile]).set_defaults(fn=cmd_validate)
+    sub.add_parser("list", parents=[profile]).set_defaults(fn=cmd_list)
+    i = sub.add_parser("init", help="write a starter profile for a running Compose project")
+    i.add_argument("--project", required=True, help="Compose project name (docker compose ls)")
+    i.add_argument("--out", type=Path, required=True, help="profile directory to create")
+    i.add_argument("--root", type=Path, help="checkout of the project (default: read from the containers)")
+    i.add_argument("--name", help="profile name (default: the project name)")
+    i.add_argument("--url", help="http(s)://host:port/ of its public listener, to add HTTP and TLS controls")
+    i.add_argument("--probe-image", default="busybox:stable", help="image with nc, for reachability probes")
+    i.set_defaults(fn=cmd_init)
+    v = sub.add_parser("verify", parents=[profile])
     v.add_argument("--environment", "-e", default="local")
     v.add_argument("--control", "-c", action="append", help="run only this control id (repeatable)")
     v.add_argument("--strict", action="store_true", help="treat NOT_TESTED as a failure")
@@ -231,10 +300,10 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--environment", "-e", default="local")
     d.add_argument("--strict", action="store_true")
     d.set_defaults(fn=cmd_drill)
-    r = sub.add_parser("report")
+    r = sub.add_parser("report", parents=[profile])
     r.add_argument("--run-id", required=True)
     r.set_defaults(fn=cmd_report)
-    sub.add_parser("runs").set_defaults(fn=cmd_runs)
+    sub.add_parser("runs", parents=[profile]).set_defaults(fn=cmd_runs)
     pb = sub.add_parser("publish", help="copy a verified run into the committed evidence/ directory")
     pb.add_argument("--run-id", required=True)
     pb.add_argument("--label", required=True, help="one-line description shown on the evidence site")
@@ -262,6 +331,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.runs_dir is None:
+        args.runs_dir = _spec_root(args) / "runs"
     try:
         return int(args.fn(args))
     except (SpecError, EnvironmentError_) as e:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +33,7 @@ class GitleaksScan(Check):
         if "config" in params:
             require_match(where, REPO_PATH, params["config"], "config path")
 
-    def _scan(self, ctx, mode: str, report: Path, config: str) -> tuple[list[dict[str, Any]], Any]:
+    def _scan(self, ctx, mode: str, report: Path, config: Path | None) -> tuple[list[dict[str, Any]], Any]:
         argv = [
             "gitleaks",
             mode,
@@ -44,16 +45,29 @@ class GitleaksScan(Check):
             str(report),
             "--exit-code",
             "3",
-            "--config",
-            config,
-            str(ctx.repo_root),
         ]
-        res = ctx.run(argv, timeout=300)
+        if config:
+            argv += ["--config", str(config)]
+        res = ctx.run([*argv, str(ctx.repo_root)], timeout=300)
         if res.returncode not in (0, 3):
             raise RuntimeError(f"gitleaks {mode} failed: {res.stderr.strip()[:200]}")
         findings = json.loads(report.read_text() or "[]") if report.exists() else []
         report.unlink(missing_ok=True)
         return findings, res
+
+    @staticmethod
+    def _config(ctx, named: str | None) -> Path | None:
+        """A named config must exist. Without one: the profile's gitleaks.toml,
+        then the project's .gitleaks.toml, then the scanner's default rules."""
+        if named:
+            path = ctx.repo_root / named
+            if not path.is_file():
+                raise RuntimeError(f"gitleaks config {named} not found")
+            return path
+        candidates = [ctx.repo_root / ".gitleaks.toml"]
+        if ctx.profile_dir:
+            candidates.insert(0, ctx.profile_dir / "gitleaks.toml")
+        return next((c for c in candidates if c.is_file()), None)
 
     def run(self, ctx, control, store):
         out = CheckOutcome()
@@ -63,11 +77,13 @@ class GitleaksScan(Check):
         commits = int(count.stdout.strip() or 0) if count.returncode == 0 else 0
         if commits == 0:
             raise CheckPrerequisiteMissing("repository has no commits; history scan would be vacuous")
-        config = str(ctx.repo_root / control.params.get("config", ".gitleaks.toml"))
-        tmp = ctx.repo_root / "runs" / ".gitleaks-tmp.json"
-        tmp.parent.mkdir(exist_ok=True)
-        hist, res_h = self._scan(ctx, "git", tmp, config)
-        tree, res_t = self._scan(ctx, "dir", tmp, config)
+        config = self._config(ctx, control.params.get("config"))
+        # The report is written outside the scanned tree: a run never leaves a
+        # file in the project it audits.
+        with tempfile.TemporaryDirectory(prefix="blueforge-gitleaks-") as tmpdir:
+            tmp = Path(tmpdir) / "report.json"
+            hist, res_h = self._scan(ctx, "git", tmp, config)
+            tree, res_t = self._scan(ctx, "dir", tmp, config)
 
         def brief(fs):
             return [
