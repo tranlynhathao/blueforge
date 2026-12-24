@@ -1,0 +1,581 @@
+{
+  "counts": {
+    "ERROR": 0,
+    "FAIL": 0,
+    "NOT_APPLICABLE": 0,
+    "NOT_TESTED": 0,
+    "PASS": 8
+  },
+  "results": [
+    {
+      "control_id": "NET-001",
+      "evidence": [
+        {
+          "path": "evidence/NET-001/published-ports.json",
+          "sha256": "d96a84c4c5ea30ba47574b0a777de3e48dc7bafb570787417b4f309f96f78f74"
+        }
+      ],
+      "exception": null,
+      "family": "network_exposure",
+      "finished_at": "2026-12-24T10:41:55.100Z",
+      "observations": [
+        {
+          "expected": [
+            8080
+          ],
+          "name": "app: only allowlisted host ports (effective)",
+          "note": "",
+          "observed": [
+            "127.0.0.1:8080"
+          ],
+          "ok": true
+        },
+        {
+          "expected": [
+            "127.0.0.1"
+          ],
+          "name": "app: bound only to ['127.0.0.1'] (effective)",
+          "note": "",
+          "observed": "ok",
+          "ok": true
+        },
+        {
+          "expected": [
+            8080
+          ],
+          "name": "app: only allowlisted host ports (configured)",
+          "note": "",
+          "observed": [
+            "127.0.0.1:8080"
+          ],
+          "ok": true
+        },
+        {
+          "expected": [
+            "127.0.0.1"
+          ],
+          "name": "app: bound only to ['127.0.0.1'] (configured)",
+          "note": "",
+          "observed": "ok",
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "db: only allowlisted host ports (effective)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "db: only allowlisted host ports (configured)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "high",
+      "started_at": "2026-12-24T10:41:54.963Z",
+      "status": "PASS",
+      "summary": "6 observation(s) passed",
+      "title": "Host ports are published only by the listed services, on loopback"
+    },
+    {
+      "control_id": "NET-002",
+      "evidence": [
+        {
+          "path": "evidence/NET-002/probes.txt",
+          "sha256": "a949fe6174f2709c8d72cd863e2c2e1a40357a1027ea0cba29a59682f3265ec6"
+        }
+      ],
+      "exception": null,
+      "family": "network_exposure",
+      "finished_at": "2026-12-24T10:41:56.377Z",
+      "observations": [
+        {
+          "expected": "reachable",
+          "name": "data -> db:5432",
+          "note": "",
+          "observed": "reachable",
+          "ok": true
+        },
+        {
+          "expected": "unreachable",
+          "name": "data -> internet:443",
+          "note": "",
+          "observed": "unreachable",
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "high",
+      "started_at": "2026-12-24T10:41:55.100Z",
+      "status": "PASS",
+      "summary": "2 observation(s) passed",
+      "title": "Networks that hold a data store have no route to the Internet"
+    },
+    {
+      "control_id": "CTR-001",
+      "evidence": [
+        {
+          "path": "evidence/CTR-001/docker-inspect.json",
+          "sha256": "ab66c26af69c4b3a8f4bcb25c00288fa5aa64fd0a473a32730834e7a89aa9974"
+        }
+      ],
+      "exception": null,
+      "family": "container_privileges",
+      "finished_at": "2026-12-24T10:41:56.516Z",
+      "observations": [
+        {
+          "expected": "running",
+          "name": "app: container running",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": "non-root",
+          "name": "app: runs as non-root user",
+          "note": "",
+          "observed": "10001",
+          "ok": true
+        },
+        {
+          "expected": false,
+          "name": "app: not privileged",
+          "note": "",
+          "observed": false,
+          "ok": true
+        },
+        {
+          "expected": [
+            "ALL"
+          ],
+          "name": "app: drops all capabilities",
+          "note": "",
+          "observed": [
+            "ALL"
+          ],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "app: adds no capabilities",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": "no-new-privileges:true",
+          "name": "app: no-new-privileges",
+          "note": "",
+          "observed": [
+            "no-new-privileges:true"
+          ],
+          "ok": true
+        },
+        {
+          "expected": true,
+          "name": "app: read-only root filesystem",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "app: NetworkMode not host",
+          "note": "",
+          "observed": "payproof_data",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "app: PidMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "app: IpcMode not host",
+          "note": "",
+          "observed": "private",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "app: UTSMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "app: memory limit set",
+          "note": "",
+          "observed": 805306368,
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "app: pids limit set",
+          "note": "",
+          "observed": 256,
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "app: no sensitive host mounts",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": "running",
+          "name": "db: container running",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": "non-root",
+          "name": "db: runs as non-root user",
+          "note": "",
+          "observed": "postgres",
+          "ok": true
+        },
+        {
+          "expected": false,
+          "name": "db: not privileged",
+          "note": "",
+          "observed": false,
+          "ok": true
+        },
+        {
+          "expected": [
+            "ALL"
+          ],
+          "name": "db: drops all capabilities",
+          "note": "",
+          "observed": [
+            "ALL"
+          ],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "db: adds no capabilities",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": "no-new-privileges:true",
+          "name": "db: no-new-privileges",
+          "note": "",
+          "observed": [
+            "no-new-privileges:true"
+          ],
+          "ok": true
+        },
+        {
+          "expected": true,
+          "name": "db: read-only root filesystem",
+          "note": "",
+          "observed": true,
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "db: NetworkMode not host",
+          "note": "",
+          "observed": "payproof_data",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "db: PidMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "db: IpcMode not host",
+          "note": "",
+          "observed": "private",
+          "ok": true
+        },
+        {
+          "expected": "not host",
+          "name": "db: UTSMode not host",
+          "note": "",
+          "observed": "(default)",
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "db: memory limit set",
+          "note": "",
+          "observed": 536870912,
+          "ok": true
+        },
+        {
+          "expected": "> 0",
+          "name": "db: pids limit set",
+          "note": "",
+          "observed": 256,
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "db: no sensitive host mounts",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "high",
+      "started_at": "2026-12-24T10:41:56.378Z",
+      "status": "PASS",
+      "summary": "28 observation(s) passed",
+      "title": "Containers run unprivileged with a minimal runtime surface"
+    },
+    {
+      "control_id": "DRF-001",
+      "evidence": [
+        {
+          "path": "evidence/DRF-001/config-hashes.json",
+          "sha256": "d532825d14a1619004e086c2027af75d20ae60927ad4538f090d0ccb1eea0aa9"
+        }
+      ],
+      "exception": null,
+      "family": "drift",
+      "finished_at": "2026-12-24T10:41:56.944Z",
+      "observations": [
+        {
+          "expected": "d5a403a32f674429ec1a8932df9a2f9be2006ad070ae7e50afe3dc926fca001e",
+          "name": "app: running config matches definition",
+          "note": "",
+          "observed": "d5a403a32f674429ec1a8932df9a2f9be2006ad070ae7e50afe3dc926fca001e",
+          "ok": true
+        },
+        {
+          "expected": "06d3985d82c5baefc9c76991a0b6a3c2413bcad314adcfc9067eda992d489f85",
+          "name": "db: running config matches definition",
+          "note": "",
+          "observed": "06d3985d82c5baefc9c76991a0b6a3c2413bcad314adcfc9067eda992d489f85",
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "medium",
+      "started_at": "2026-12-24T10:41:56.516Z",
+      "status": "PASS",
+      "summary": "2 observation(s) passed",
+      "title": "Running containers match the committed Compose definition"
+    },
+    {
+      "control_id": "SVC-001",
+      "evidence": [
+        {
+          "path": "evidence/SVC-001/http-transcript.json",
+          "sha256": "76fc75737c587bd1d4e06cb90b99e7ecccd3b69689b663525f875795b4e01ee8"
+        }
+      ],
+      "exception": null,
+      "family": "service_configuration",
+      "finished_at": "2026-12-24T10:41:56.976Z",
+      "observations": [
+        {
+          "expected": [
+            200,
+            204,
+            301,
+            302,
+            307,
+            308,
+            401,
+            403,
+            404
+          ],
+          "name": "entry point: status",
+          "note": "",
+          "observed": 200,
+          "ok": true
+        },
+        {
+          "expected": "^nosniff$",
+          "name": "entry point: header X-Content-Type-Options",
+          "note": "",
+          "observed": "nosniff",
+          "ok": true
+        },
+        {
+          "expected": "absent",
+          "name": "entry point: header X-Powered-By absent",
+          "note": "",
+          "observed": null,
+          "ok": true
+        },
+        {
+          "expected": [
+            400,
+            403,
+            404,
+            405,
+            501
+          ],
+          "name": "TRACE refused: status",
+          "note": "",
+          "observed": 405,
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "medium",
+      "started_at": "2026-12-24T10:41:56.944Z",
+      "status": "PASS",
+      "summary": "4 observation(s) passed",
+      "title": "The public listener sets basic response hardening and refuses TRACE"
+    },
+    {
+      "control_id": "VUL-001",
+      "evidence": [
+        {
+          "path": "evidence/VUL-001/trivy-payproof-app_local.json",
+          "sha256": "4004755a9ef088b5f65e55b8c26ecfc712fb85a3dde7145ccade8a765ac06d3b"
+        },
+        {
+          "path": "evidence/VUL-001/trivy-payproof-db_local.json",
+          "sha256": "4004755a9ef088b5f65e55b8c26ecfc712fb85a3dde7145ccade8a765ac06d3b"
+        },
+        {
+          "path": "evidence/VUL-001/summary.json",
+          "sha256": "d9daf77443824fc839f6c7bd5791a219001b0292636a90569efdc22ef2f98d7c"
+        }
+      ],
+      "exception": null,
+      "family": "vulnerability",
+      "finished_at": "2026-12-24T10:41:57.217Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "payproof-app:local: no fixable ['CRITICAL', 'HIGH'] vulnerabilities",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": 0,
+          "name": "payproof-db:local: no fixable ['CRITICAL', 'HIGH'] vulnerabilities",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "high",
+      "started_at": "2026-12-24T10:41:56.976Z",
+      "status": "PASS",
+      "summary": "2 observation(s) passed",
+      "title": "Images have no fixable HIGH or CRITICAL vulnerabilities"
+    },
+    {
+      "control_id": "SEC-001",
+      "evidence": [
+        {
+          "path": "evidence/SEC-001/gitleaks.txt",
+          "sha256": "c7d89590299733f77222ae8369505662bc32e3332ca1e280d96dfd7ece7a4af7"
+        },
+        {
+          "path": "evidence/SEC-001/gitleaks-findings.json",
+          "sha256": "bb7121b22ebe7efa8281895d17287795e8751ae4f0b9b9fa4184aa6320e09cdf"
+        }
+      ],
+      "exception": null,
+      "family": "secrets",
+      "finished_at": "2026-12-24T10:41:57.950Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "no secrets in git history (7 commits)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": 0,
+          "name": "no secrets in working tree",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "critical",
+      "started_at": "2026-12-24T10:41:57.217Z",
+      "status": "PASS",
+      "summary": "7 commits and working tree scanned; 0 finding(s)",
+      "title": "No secrets in Git history or in the working tree"
+    },
+    {
+      "control_id": "SEC-002",
+      "evidence": [
+        {
+          "path": "evidence/SEC-002/tracked-files.txt",
+          "sha256": "49b9365159e295794eb754ccde38d9f0c5d0af73d25447ac5de67c53f92c05aa"
+        }
+      ],
+      "exception": null,
+      "family": "secrets",
+      "finished_at": "2026-12-24T10:41:57.974Z",
+      "observations": [
+        {
+          "expected": [],
+          "name": "no tracked file matches (^|/)\\.secrets/",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches \\.tfstate(\\.|$)",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches \\.(pem|key|p12|pfx|jks)$",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches (^|/)\\.env$",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches (^|/)id_(rsa|ed25519|ecdsa)$",
+          "note": "",
+          "observed": [],
+          "ok": true
+        }
+      ],
+      "references": [],
+      "severity": "critical",
+      "started_at": "2026-12-24T10:41:57.950Z",
+      "status": "PASS",
+      "summary": "5 observation(s) passed",
+      "title": "Key material, local secrets and state files are never tracked"
+    }
+  ],
+  "run_id": "20261224T104153Z-verify-payproof-89210f"
+}

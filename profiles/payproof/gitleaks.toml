@@ -1,0 +1,15 @@
+# Default rules, minus directories that hold local-only generated material.
+# SEC-002 checks that those directories stay untracked.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Local generated secrets and tool caches (git-ignored)"
+paths = [
+  '''(^|/)\.secrets/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)target/''',
+  '''(^|/)\.terraform/''',
+]

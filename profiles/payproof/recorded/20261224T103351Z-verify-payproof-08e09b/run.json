@@ -1,0 +1,48 @@
+{
+  "blueforge_source": {
+    "branch": "audit-any-compose-project",
+    "commit": "1ffc1d075b4698002b0ac8405e45444bf90d43ab",
+    "dirty": true,
+    "dirty_files": [
+      "M blueforge/checks/supply_chain.py",
+      " M blueforge/cli.py",
+      " M blueforge/context.py",
+      " M blueforge/drills.py",
+      " M blueforge/httpclient.py",
+      " M blueforge/runner.py"
+    ]
+  },
+  "blueforge_version": "0.1.0",
+  "control_spec_sha256": "5e57de6017da41ca148049a812a5d4ea788ea8438e127ae9ae442485d2f2da9c",
+  "environment": "payproof",
+  "environment_kind": "local",
+  "finished_at": "2026-12-24T10:33:55.975Z",
+  "kind": "verify",
+  "platform": {
+    "machine": "arm64",
+    "python": "3.15.0",
+    "system": "Darwin"
+  },
+  "profile": {
+    "compose_project": "payproof",
+    "name": "payproof"
+  },
+  "run_id": "20261224T103351Z-verify-payproof-08e09b",
+  "selected_controls": "all",
+  "source": {
+    "branch": "main",
+    "commit": "e8cf917b5d4eaed9c32c0127a258199100d8d87f",
+    "dirty": false,
+    "dirty_files": []
+  },
+  "started_at": "2026-12-24T10:33:51.311Z",
+  "tools": {
+    "docker": "29.8.2",
+    "gitleaks": "8.30.1",
+    "nmap": "Nmap version 7.991 ( https://nmap.org )",
+    "openssl": "OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)",
+    "prowler": null,
+    "terraform": "1.17.1",
+    "trivy": "Version: 0.76.2"
+  }
+}
