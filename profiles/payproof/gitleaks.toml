@@ -1,5 +1,6 @@
 # Default rules, minus directories that hold local-only generated material.
-# SEC-002 checks that those directories stay untracked.
+# SEC-002 forbids every one of these directories in Git. Keep the two lists
+# equal: a directory skipped here and allowed there is a blind spot.
 [extend]
 useDefault = true
 

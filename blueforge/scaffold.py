@@ -43,6 +43,9 @@ DATASTORE_PORTS = {
     27017: "MongoDB",
 }
 DEFAULT_PROBE_IMAGE = "busybox:stable"
+# Directories of generated material that the secret scan skips. Each one is
+# also forbidden in Git by SEC-002, so skipping it cannot hide a committed file.
+GENERATED_DIRS = (".venv", "node_modules", "__pycache__", "target", ".terraform")
 _NETWORK = SERVICE
 _IMAGE = re.compile(r"^[a-z0-9][a-z0-9./:@_-]{0,200}$")
 _URL_PATH = re.compile(r"^/[A-Za-z0-9._~/%-]{0,300}$")
@@ -50,6 +53,12 @@ _URL_PATH = re.compile(r"^/[A-Za-z0-9._~/%-]{0,300}$")
 
 class ScaffoldError(Exception):
     pass
+
+
+def unscanned_dirs(secrets_dir: str | None) -> list[str]:
+    """Path patterns the generated gitleaks configuration skips and SEC-002 forbids."""
+    names = ([secrets_dir.strip("/")] if secrets_dir else []) + list(GENERATED_DIRS)
+    return [rf"(^|/){re.escape(n)}/" for n in names]
 
 
 @dataclass
@@ -350,12 +359,14 @@ def build(
                 "secrets",
                 "critical",
                 "Defence in depth for SEC-001: a file that does not look like a secret to a scanner "
-                "can still hold one.",
+                "can still hold one. The directory patterns are the ones the secret scan skips "
+                "(gitleaks.toml): a file tracked there would never be scanned, so it fails here.",
                 {
                     "type": "no_tracked_sensitive_files",
                     "params": {
                         "forbidden_patterns": [
-                            r"(^|/)\.secrets/",
+                            # every directory the secret scan skips must stay out of Git
+                            *unscanned_dirs(secrets_dir or ".secrets"),
                             r"\.tfstate(\.|$)",
                             r"\.(pem|key|p12|pfx|jks)$",
                             r"(^|/)\.env$",
@@ -383,7 +394,8 @@ def _dump(doc: Any) -> str:
 
 GITLEAKS_CONFIG = """\
 # Default rules, minus directories that hold local-only generated material.
-# SEC-002 checks that those directories stay untracked.
+# SEC-002 forbids every one of these directories in Git. Keep the two lists
+# equal: a directory skipped here and allowed there is a blind spot.
 [extend]
 useDefault = true
 
@@ -420,9 +432,7 @@ def write_profile(
     if notes:
         header += "#\n# Not covered, and why:\n" + "".join(f"#   - {n}\n" for n in notes)
     emit("controls/10-baseline.yaml", header + _dump({"controls": controls}))
-    ignored = [r"(^|/)\.venv/", r"(^|/)node_modules/", r"(^|/)__pycache__/", r"(^|/)target/", r"(^|/)\.terraform/"]
-    if secrets_dir:
-        ignored.insert(0, rf"(^|/){re.escape(secrets_dir.strip('/'))}/")
+    ignored = unscanned_dirs(secrets_dir)
     emit("gitleaks.toml", GITLEAKS_CONFIG.format(paths="\n".join(f"  '''{p}'''," for p in ignored)))
     emit(".gitignore", "runs/\n")
     return written

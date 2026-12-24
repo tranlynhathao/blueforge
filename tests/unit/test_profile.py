@@ -14,7 +14,7 @@ from blueforge.httpclient import EdgeClient
 from blueforge.model import CheckPrerequisiteMissing
 from blueforge.redact import Redactor
 from blueforge.runner import load_all, spec_digest
-from blueforge.scaffold import ScaffoldError, build, from_inspect, write_profile
+from blueforge.scaffold import ScaffoldError, build, from_inspect, unscanned_dirs, write_profile
 from blueforge.spec import load_controls
 
 
@@ -266,3 +266,13 @@ def test_generated_files_are_plain_yaml_with_the_review_note(tmp_path):
     assert yaml.safe_load((tmp_path / "p/environment.yaml").read_text())["project_root"] == "../shop"
     assert r"(^|/)\.secrets/" in (tmp_path / "p/gitleaks.toml").read_text()
     assert (tmp_path / "p/.gitignore").read_text() == "runs/\n"
+
+
+def test_every_directory_the_secret_scan_skips_is_forbidden_in_git(tmp_path):
+    env, controls, notes = built(secrets_dir=".secrets")
+    write_profile(tmp_path / "p", env, controls, notes, ".secrets")
+    config = (tmp_path / "p/gitleaks.toml").read_text()
+    skipped = [line.strip().strip(",").strip("'") for line in config.splitlines() if line.strip().startswith("'''")]
+    forbidden = by_id(controls)["SEC-002"]["check"]["params"]["forbidden_patterns"]
+    assert len(skipped) == 6 and set(skipped) <= set(forbidden)
+    assert unscanned_dirs(None) == skipped[1:]

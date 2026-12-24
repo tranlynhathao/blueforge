@@ -145,12 +145,18 @@ controls:
   environments:
   - local
   rationale: 'Defence in depth for SEC-001: a file that does not look like a secret to a scanner can still
-    hold one.'
+    hold one. The directory patterns are the ones the secret scan skips (gitleaks.toml): a file tracked
+    there would never be scanned, so it fails here.'
   check:
     type: no_tracked_sensitive_files
     params:
       forbidden_patterns:
       - (^|/)\.secrets/
+      - (^|/)\.venv/
+      - (^|/)node_modules/
+      - (^|/)__pycache__/
+      - (^|/)target/
+      - (^|/)\.terraform/
       - \.tfstate(\.|$)
       - \.(pem|key|p12|pfx|jks)$
       - (^|/)\.env$
