@@ -71,7 +71,7 @@ blueforge init --project payproof --out profiles/payproof --url http://127.0.0.1
 | Run | PayProof revision | Result |
 |---|---|---|
 | `20261224T103351Z-verify-payproof-08e09b` | `e8cf917`, the public release of 2026-12-13 | 6 pass, **2 fail** |
-| `20261224T104153Z-verify-payproof-89210f` | `c781c5b`, with the fixes | 8 pass, 0 fail |
+| `20261224T104412Z-verify-payproof-1e0b89` | `c781c5b`, with the fixes | 8 pass, 0 fail |
 
 The two failures were real:
 
@@ -92,14 +92,21 @@ release with the fixed Tomcat. Its 38 JUnit tests and 39 black-box API tests
 pass after the change, and the second run above passes all eight controls. Between
 the two runs the profile changed in one place: VUL-001 names
 `payproof-db:local`, the image PayProof now builds, where it named
-`postgres:18-alpine`.
+`postgres:18-alpine`, and SEC-002 gained the
+directories the secret scan skips (see below).
 
 The first generated profile also produced one wrong failure, in the tool and
 not in PayProof: SVC-001 sent `Accept: application/json` to an entry point
 that serves a page and got `406`. The generated request now sends
 `Accept: */*`. The run that showed it is not recorded.
 
-`recorded/` holds `run.json` and `results.json` of both runs. The first was made while this feature was still uncommitted (its `blueforge_source` says so); the second by commit `736c903`. They are the
+A review of the generated files found a second defect of the tool: the secret
+scan skipped whole directories (`target/`, `node_modules/` and others) while
+SEC-002 forbade only the secrets directory in Git, so a file committed under
+one of them would have been neither scanned nor reported. The generator now
+writes both lists from one source and a test holds them equal.
+
+`recorded/` holds `run.json` and `results.json` of both runs. The first was made while this feature was still uncommitted (its `blueforge_source` says so); the second by commit `a9e4d77`. They are the
 runner's own redacted output; the evidence files they reference by hash stay
 in `runs/`, which is not committed. To repeat the second run, check PayProof
 out next to this repository (`project_root` in the profile is

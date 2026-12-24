@@ -17,7 +17,7 @@
       ],
       "exception": null,
       "family": "network_exposure",
-      "finished_at": "2026-12-24T10:41:55.100Z",
+      "finished_at": "2026-12-24T10:44:13.990Z",
       "observations": [
         {
           "expected": [
@@ -76,7 +76,7 @@
       ],
       "references": [],
       "severity": "high",
-      "started_at": "2026-12-24T10:41:54.963Z",
+      "started_at": "2026-12-24T10:44:13.895Z",
       "status": "PASS",
       "summary": "6 observation(s) passed",
       "title": "Host ports are published only by the listed services, on loopback"
@@ -91,7 +91,7 @@
       ],
       "exception": null,
       "family": "network_exposure",
-      "finished_at": "2026-12-24T10:41:56.377Z",
+      "finished_at": "2026-12-24T10:44:15.842Z",
       "observations": [
         {
           "expected": "reachable",
@@ -110,7 +110,7 @@
       ],
       "references": [],
       "severity": "high",
-      "started_at": "2026-12-24T10:41:55.100Z",
+      "started_at": "2026-12-24T10:44:13.990Z",
       "status": "PASS",
       "summary": "2 observation(s) passed",
       "title": "Networks that hold a data store have no route to the Internet"
@@ -125,7 +125,7 @@
       ],
       "exception": null,
       "family": "container_privileges",
-      "finished_at": "2026-12-24T10:41:56.516Z",
+      "finished_at": "2026-12-24T10:44:16.071Z",
       "observations": [
         {
           "expected": "running",
@@ -338,7 +338,7 @@
       ],
       "references": [],
       "severity": "high",
-      "started_at": "2026-12-24T10:41:56.378Z",
+      "started_at": "2026-12-24T10:44:15.842Z",
       "status": "PASS",
       "summary": "28 observation(s) passed",
       "title": "Containers run unprivileged with a minimal runtime surface"
@@ -353,7 +353,7 @@
       ],
       "exception": null,
       "family": "drift",
-      "finished_at": "2026-12-24T10:41:56.944Z",
+      "finished_at": "2026-12-24T10:44:16.607Z",
       "observations": [
         {
           "expected": "d5a403a32f674429ec1a8932df9a2f9be2006ad070ae7e50afe3dc926fca001e",
@@ -372,7 +372,7 @@
       ],
       "references": [],
       "severity": "medium",
-      "started_at": "2026-12-24T10:41:56.516Z",
+      "started_at": "2026-12-24T10:44:16.072Z",
       "status": "PASS",
       "summary": "2 observation(s) passed",
       "title": "Running containers match the committed Compose definition"
@@ -382,12 +382,12 @@
       "evidence": [
         {
           "path": "evidence/SVC-001/http-transcript.json",
-          "sha256": "76fc75737c587bd1d4e06cb90b99e7ecccd3b69689b663525f875795b4e01ee8"
+          "sha256": "65b4128f2981b9ef26d9926b7d684dddc166521ecd6f3508a75cd9a2304d2b04"
         }
       ],
       "exception": null,
       "family": "service_configuration",
-      "finished_at": "2026-12-24T10:41:56.976Z",
+      "finished_at": "2026-12-24T10:44:16.675Z",
       "observations": [
         {
           "expected": [
@@ -436,7 +436,7 @@
       ],
       "references": [],
       "severity": "medium",
-      "started_at": "2026-12-24T10:41:56.944Z",
+      "started_at": "2026-12-24T10:44:16.607Z",
       "status": "PASS",
       "summary": "4 observation(s) passed",
       "title": "The public listener sets basic response hardening and refuses TRACE"
@@ -459,7 +459,7 @@
       ],
       "exception": null,
       "family": "vulnerability",
-      "finished_at": "2026-12-24T10:41:57.217Z",
+      "finished_at": "2026-12-24T10:44:17.098Z",
       "observations": [
         {
           "expected": 0,
@@ -478,7 +478,7 @@
       ],
       "references": [],
       "severity": "high",
-      "started_at": "2026-12-24T10:41:56.976Z",
+      "started_at": "2026-12-24T10:44:16.675Z",
       "status": "PASS",
       "summary": "2 observation(s) passed",
       "title": "Images have no fixable HIGH or CRITICAL vulnerabilities"
@@ -488,7 +488,7 @@
       "evidence": [
         {
           "path": "evidence/SEC-001/gitleaks.txt",
-          "sha256": "c7d89590299733f77222ae8369505662bc32e3332ca1e280d96dfd7ece7a4af7"
+          "sha256": "3123357087e4465d645945bc121df0b360e75d7d978c253727a42934850c414d"
         },
         {
           "path": "evidence/SEC-001/gitleaks-findings.json",
@@ -497,7 +497,7 @@
       ],
       "exception": null,
       "family": "secrets",
-      "finished_at": "2026-12-24T10:41:57.950Z",
+      "finished_at": "2026-12-24T10:44:17.906Z",
       "observations": [
         {
           "expected": 0,
@@ -516,7 +516,7 @@
       ],
       "references": [],
       "severity": "critical",
-      "started_at": "2026-12-24T10:41:57.217Z",
+      "started_at": "2026-12-24T10:44:17.099Z",
       "status": "PASS",
       "summary": "7 commits and working tree scanned; 0 finding(s)",
       "title": "No secrets in Git history or in the working tree"
@@ -531,11 +531,46 @@
       ],
       "exception": null,
       "family": "secrets",
-      "finished_at": "2026-12-24T10:41:57.974Z",
+      "finished_at": "2026-12-24T10:44:17.935Z",
       "observations": [
         {
           "expected": [],
           "name": "no tracked file matches (^|/)\\.secrets/",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches (^|/)\\.venv/",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches (^|/)node_modules/",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches (^|/)__pycache__/",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches (^|/)target/",
+          "note": "",
+          "observed": [],
+          "ok": true
+        },
+        {
+          "expected": [],
+          "name": "no tracked file matches (^|/)\\.terraform/",
           "note": "",
           "observed": [],
           "ok": true
@@ -571,11 +606,11 @@
       ],
       "references": [],
       "severity": "critical",
-      "started_at": "2026-12-24T10:41:57.950Z",
+      "started_at": "2026-12-24T10:44:17.906Z",
       "status": "PASS",
-      "summary": "5 observation(s) passed",
+      "summary": "10 observation(s) passed",
       "title": "Key material, local secrets and state files are never tracked"
     }
   ],
-  "run_id": "20261224T104153Z-verify-payproof-89210f"
+  "run_id": "20261224T104412Z-verify-payproof-1e0b89"
 }
