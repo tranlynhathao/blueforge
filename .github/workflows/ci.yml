@@ -7,6 +7,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # A clean image scan is true for the day it ran: run everything again each week
+  # so that a CVE published after the last push fails here and not in a review.
+  schedule:
+    - cron: "17 2 * * 1"
 
 permissions:
   contents: read
