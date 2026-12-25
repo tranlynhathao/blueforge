@@ -32,7 +32,7 @@ retest run that is committed under `evidence/runs/`.
 | Root cause | The builder image is pinned by digest, which is what makes a build repeatable and is also why it never picks up a fix by itself. Nothing rebuilt or rescanned the image between the release and this run |
 | Remediation | `workloads/sample-api/Dockerfile` pins the current digest of the same tag, `sha256:8a75a689…` (Go 1.27.5), commit `cbb1895` |
 | Retest | Run `20261224T110321Z-verify-local-310a66`, commit `cbb1895`: both images CRITICAL 0, HIGH 0; all 16 local controls pass |
-| Residual risk | The same will happen again. A passing VUL-001 is true for the day it ran; the README's 16 of 16 names dated runs for that reason. There is no scheduled rebuild and rescan |
+| Residual risk | The same will happen again. A passing VUL-001 is true for the day it ran; the README's 16 of 16 names dated runs for that reason. The CI workflow now also runs every Monday, so a new CVE fails a run within a week; it reports the problem and does not rebuild on a newer base by itself, and the schedule starts only once the workflow is on the default branch |
 
 ## OBS-001: Docker keeps inactive port bindings on internal-only networks
 

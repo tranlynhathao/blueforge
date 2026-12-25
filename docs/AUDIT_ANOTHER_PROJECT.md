@@ -15,6 +15,9 @@ profiles/payproof/
   recorded/             results kept in Git for the worked example below
 ```
 
+A profile can also carry detection rules for the project's logs and the
+traffic that tests them: [DETECTION_EXERCISES.md](DETECTION_EXERCISES.md).
+
 ## Use
 
 The project must be running.

@@ -1,0 +1,70 @@
+{
+  "blueforge_source": {
+    "branch": "detect-on-any-log",
+    "commit": "da294cea5663687b53ab883bf458fbc6a1dc37a9",
+    "dirty": false,
+    "dirty_files": []
+  },
+  "blueforge_version": "0.1.0",
+  "environment": "payproof",
+  "environment_kind": "local",
+  "finished_at": "2026-12-25T13:04:55.156Z",
+  "kind": "exercise",
+  "platform": {
+    "machine": "arm64",
+    "python": "3.15.0",
+    "system": "Darwin"
+  },
+  "profile": {
+    "compose_project": "payproof",
+    "name": "payproof"
+  },
+  "rules": {
+    "DET-PAY-001": {
+      "threshold": 5,
+      "window_seconds": 60
+    },
+    "DET-PAY-002": {
+      "threshold": 3,
+      "window_seconds": 3600
+    },
+    "DET-PAY-003": {
+      "threshold": 8,
+      "window_seconds": 60
+    },
+    "DET-PAY-004": {
+      "threshold": 1,
+      "window_seconds": 900
+    },
+    "DET-PAY-005": {
+      "threshold": 10,
+      "window_seconds": 60
+    },
+    "DET-PAY-006": {
+      "threshold": 3,
+      "window_seconds": 600
+    },
+    "DET-PAY-007": {
+      "threshold": 5,
+      "window_seconds": 60
+    }
+  },
+  "run_id": "20261225T130239Z-exercise-payproof-7c9617",
+  "selected_controls": "all",
+  "source": {
+    "branch": "record-event-source",
+    "commit": "c10c6383dc606e3ca90eeb1a3e4adbbab3be616b",
+    "dirty": false,
+    "dirty_files": []
+  },
+  "started_at": "2026-12-25T13:02:39.153Z",
+  "tools": {
+    "docker": "29.8.2",
+    "gitleaks": "8.30.1",
+    "nmap": "Nmap version 7.991 ( https://nmap.org )",
+    "openssl": "OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)",
+    "prowler": null,
+    "terraform": "1.17.1",
+    "trivy": "Version: 0.76.2"
+  }
+}

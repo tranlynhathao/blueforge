@@ -33,6 +33,7 @@ Each track is a separate claim; results are never combined across them.
 | Independent review | Seven review sessions run by an AI model, not by a person, and not a human audit; the last two were short pre-deployment checks. Every High or blocking finding fixed except one closed only after apply (policies rendered at apply time are checked right after apply); open items listed | [`docs/REVIEW_FINDINGS.md`](docs/REVIEW_FINDINGS.md) |
 | Evidence website | **Published on GitHub Pages**: https://tranlynhathao.github.io/blueforge/. Built by the `pages` workflow from committed evidence (or locally with `make site`); the build refuses invalid evidence; accessibility checked with axe-core on every page | `blueforge/website/`, `scripts/axe-check.mjs` |
 | Another project (PayProof) | **Audited locally, 2026-12-24**: a generated profile of 8 baseline controls ran against PayProof's own Compose stack. The public release failed two (database container hardening, fixable image CVEs); after PayProof's fixes all eight pass. Running PayProof behind BlueForge's edge ([`docs/WORKLOAD_CONTRACT.md`](docs/WORKLOAD_CONTRACT.md)) is not started, so the WAF, logging and detection controls still run only on the sample API | [`docs/AUDIT_ANOTHER_PROJECT.md`](docs/AUDIT_ANOTHER_PROJECT.md), `profiles/payproof/recorded/` |
+| Detection on another project (PayProof) | **Measured locally, 2026-12-25**: seven threshold rules on PayProof's audit events. Eight traffic exercises (ordinary use and seven attack patterns, loopback only) raised exactly the expected alerts; PayProof's own 39 attack tests raised three of the seven rules; a two-object access-control check by an external tool raised none. Each rule has recorded events that must fire it and must not, replayed in the unit tests | `profiles/payproof/recorded/20261225T130239Z-exercise-payproof-7c9617`, [`docs/DETECTION_EXERCISES.md`](docs/DETECTION_EXERCISES.md) |
 
 ## Where to start
 
@@ -41,6 +42,7 @@ Each track is a separate claim; results are never combined across them.
 - One worked example of WAF false-positive tuning: [`docs/WAF_TUNING.md`](docs/WAF_TUNING.md).
 - A 10-minute local walkthrough with real commands: [`docs/DEMO.md`](docs/DEMO.md).
 - Running the controls on a Compose project of your own: [`docs/AUDIT_ANOTHER_PROJECT.md`](docs/AUDIT_ANOTHER_PROJECT.md).
+- Detection rules for that project, measured against attack traffic: [`docs/DETECTION_EXERCISES.md`](docs/DETECTION_EXERCISES.md).
 - The evidence itself: https://tranlynhathao.github.io/blueforge/ (or `make site`, then open `site/dist/index.html`); every status links to the run that produced it.
 
 ## What runs
@@ -138,6 +140,12 @@ failed, 2 check error, 3 invalid spec, 4 evidence integrity failure.
   running Compose project. On PayProof they found an unhardened database
   container and 36 fixable HIGH or CRITICAL entries in its two images that
   its own release checks had not covered. [`docs/AUDIT_ANOTHER_PROJECT.md`](docs/AUDIT_ANOTHER_PROJECT.md)
+- **Detections that were run against what they describe.** Seven rules for
+  PayProof fire on fast and slow object enumeration, password spraying, a
+  locked account, token guessing and forged or replayed approvals, and stay
+  silent on ordinary use. Two of them exist because PayProof's own attack
+  tests raised nothing at the approval step; one careful access-control check
+  is still not detected. [`docs/DETECTION_EXERCISES.md`](docs/DETECTION_EXERCISES.md)
 
 ## Repository layout
 

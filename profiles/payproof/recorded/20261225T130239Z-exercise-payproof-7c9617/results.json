@@ -1,0 +1,700 @@
+{
+  "counts": {
+    "ERROR": 0,
+    "FAIL": 0,
+    "NOT_APPLICABLE": 0,
+    "NOT_TESTED": 0,
+    "PASS": 8
+  },
+  "results": [
+    {
+      "control_id": "EX-USE-001",
+      "evidence": [
+        {
+          "path": "evidence/EX-USE-001/command.txt",
+          "sha256": "cb12bd67c77d042e3b2ae167a5941f2abe3112f7cb965c704f2124aac2bdd017"
+        },
+        {
+          "path": "evidence/EX-USE-001/events.jsonl",
+          "sha256": "368cf32978fdfb36f783319f8017c2573867b27c0697e96972ec8eec240412a4"
+        },
+        {
+          "path": "evidence/EX-USE-001/alerts.json",
+          "sha256": "69a51bd231235f16f40a9c0976aec834f156011ca8f5718e5d88ebb1facd592d"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-25T13:02:48.730Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "traffic command exits 0",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-001 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-002 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-003 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-004 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-005 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-006 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-007 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        }
+      ],
+      "references": [
+        "baseline (no attack)"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-25T13:02:43.041Z",
+      "status": "PASS",
+      "summary": "10 event(s) read; fired: none; expected: none",
+      "title": "Ordinary use by two users, with a mistyped password and a stale link"
+    },
+    {
+      "control_id": "EX-ENUM-001",
+      "evidence": [
+        {
+          "path": "evidence/EX-ENUM-001/command.txt",
+          "sha256": "b56f149f740273b4b91aff58c386fe988ba88425a3e98cd719be7bead7ff8122"
+        },
+        {
+          "path": "evidence/EX-ENUM-001/events.jsonl",
+          "sha256": "50a6e5b2a9648fd89abb344bfb37918155714d76fb495ea82cbd10bb2b61db2c"
+        },
+        {
+          "path": "evidence/EX-ENUM-001/alerts.json",
+          "sha256": "aec417047990e7ef9eb2af80320795f2f5c5704495a4ac9db3804711a68d30af"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-25T13:03:16.528Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "traffic command exits 0",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        },
+        {
+          "expected": "alert",
+          "name": "DET-PAY-001 fires",
+          "note": "condition met after 5 matching event(s), 0.083 s",
+          "observed": "1 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-002 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-003 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-004 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-005 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-006 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-007 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        }
+      ],
+      "references": [
+        "OWASP API1:2023 Broken Object Level Authorization"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-25T13:02:48.731Z",
+      "status": "PASS",
+      "summary": "16 event(s) read; fired: ['DET-PAY-001']; expected: ['DET-PAY-001']",
+      "title": "Fast guessing of transfer and account identifiers by one account"
+    },
+    {
+      "control_id": "EX-ENUM-002",
+      "evidence": [
+        {
+          "path": "evidence/EX-ENUM-002/command.txt",
+          "sha256": "48f0170072a8a46eae131ecb9d5b0edd1457151052fc2c73fe9d83632bc1ad2e"
+        },
+        {
+          "path": "evidence/EX-ENUM-002/events.jsonl",
+          "sha256": "4a996564d4570ab306d20c8747873cd1f2ef3e0f996bd3c027565e3022326b66"
+        },
+        {
+          "path": "evidence/EX-ENUM-002/alerts.json",
+          "sha256": "8f37ed08c04a8293c49a9a833ec8421cc32f96a1cc226ab2361e45886ce2072d"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-25T13:04:32.928Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "traffic command exits 0",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-001 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "alert",
+          "name": "DET-PAY-002 fires",
+          "note": "condition met after 3 matching event(s), 40.35 s",
+          "observed": "1 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-003 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-004 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-005 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-006 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-007 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        }
+      ],
+      "references": [
+        "OWASP API1:2023, paced under the per-minute rule"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-25T13:03:16.531Z",
+      "status": "PASS",
+      "summary": "12 event(s) read; fired: ['DET-PAY-002']; expected: ['DET-PAY-002']",
+      "title": "Slow requests for three existing transfers of another user"
+    },
+    {
+      "control_id": "EX-AUTH-001",
+      "evidence": [
+        {
+          "path": "evidence/EX-AUTH-001/command.txt",
+          "sha256": "3363b8a003cacdd2a388b3f3ab8c1730f62e9d8f767b06fe6ad873cb9823af88"
+        },
+        {
+          "path": "evidence/EX-AUTH-001/events.jsonl",
+          "sha256": "334c5d83216ab46dec11ab25a2e707e8296b6ac0ffd3068cc0c2c0f6730e6c39"
+        },
+        {
+          "path": "evidence/EX-AUTH-001/alerts.json",
+          "sha256": "09ce18fb09de3417e7b455e5f50cbb219dc1856c54e3fec939879fcd06f2f2a9"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-25T13:04:39.037Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "traffic command exits 0",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-001 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-002 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "alert",
+          "name": "DET-PAY-003 fires",
+          "note": "condition met after 8 matching event(s), 1.197 s",
+          "observed": "1 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-004 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-005 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-006 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-007 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        }
+      ],
+      "references": [
+        "MITRE ATT&CK T1110.003 Password Spraying"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-25T13:04:32.928Z",
+      "status": "PASS",
+      "summary": "16 event(s) read; fired: ['DET-PAY-003']; expected: ['DET-PAY-003']",
+      "title": "One guessed password tried on sixteen usernames"
+    },
+    {
+      "control_id": "EX-AUTH-002",
+      "evidence": [
+        {
+          "path": "evidence/EX-AUTH-002/command.txt",
+          "sha256": "d63310589e81fd4ae309ec3d8cfc2d3830c12826064c777f73beb01adc178989"
+        },
+        {
+          "path": "evidence/EX-AUTH-002/events.jsonl",
+          "sha256": "f9e7d7d14076dfdc65a980dc9a10c8446f93f4299d5c6b58ca9e07c598ecb17f"
+        },
+        {
+          "path": "evidence/EX-AUTH-002/alerts.json",
+          "sha256": "f70aad2f4bb9ffb04783b3d10334a6c3db2b218bb34568fba4fbf98d0bcca004"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-25T13:04:43.692Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "traffic command exits 0",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-001 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-002 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-003 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "alert",
+          "name": "DET-PAY-004 fires",
+          "note": "condition met after 1 matching event(s), 0.0 s",
+          "observed": "1 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-005 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-006 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-007 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        }
+      ],
+      "references": [
+        "MITRE ATT&CK T1110.001 Password Guessing"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-25T13:04:39.040Z",
+      "status": "PASS",
+      "summary": "6 event(s) read; fired: ['DET-PAY-004']; expected: ['DET-PAY-004']",
+      "title": "Six wrong passwords for one account"
+    },
+    {
+      "control_id": "EX-AUTH-003",
+      "evidence": [
+        {
+          "path": "evidence/EX-AUTH-003/command.txt",
+          "sha256": "4d74c367b9e24c5aa9edc955f9dd5af772381d7b8edec092b5185b210cb8b9e0"
+        },
+        {
+          "path": "evidence/EX-AUTH-003/events.jsonl",
+          "sha256": "ce2f9d5d915ef16cb04038044a28a38f3dc00f47a81f3350691229af183a9b30"
+        },
+        {
+          "path": "evidence/EX-AUTH-003/alerts.json",
+          "sha256": "b31744e323f0c4b5c053564b264e897b4bce23009186a186f6ff94ac61776863"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-25T13:04:47.066Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "traffic command exits 0",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-001 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-002 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-003 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-004 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "alert",
+          "name": "DET-PAY-005 fires",
+          "note": "condition met after 10 matching event(s), 0.164 s",
+          "observed": "1 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-006 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-007 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        }
+      ],
+      "references": [
+        "OWASP API2:2023 Broken Authentication (token guessing)"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-25T13:04:43.692Z",
+      "status": "PASS",
+      "summary": "12 event(s) read; fired: ['DET-PAY-005']; expected: ['DET-PAY-005']",
+      "title": "Twelve well-formed tokens that were never issued"
+    },
+    {
+      "control_id": "EX-APPR-001",
+      "evidence": [
+        {
+          "path": "evidence/EX-APPR-001/command.txt",
+          "sha256": "9d7c701ebecd2f3ee19cbadb7480669fbcc2fd96585b1bbe5a270b31f146383c"
+        },
+        {
+          "path": "evidence/EX-APPR-001/events.jsonl",
+          "sha256": "fa544c705b2f9b158b24af1062d3294c6340dfe8775fb4dc3f67dad733983334"
+        },
+        {
+          "path": "evidence/EX-APPR-001/alerts.json",
+          "sha256": "281882cd5a6085216ef9dadda12401b3d6e17ac996ce4de9182a8df62d9a20f6"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-25T13:04:51.476Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "traffic command exits 0",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-001 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-002 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-003 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-004 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-005 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "alert",
+          "name": "DET-PAY-006 fires",
+          "note": "condition met after 3 matching event(s), 0.072 s",
+          "observed": "1 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-007 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        }
+      ],
+      "references": [
+        "Stolen session: transaction signing bypass attempt"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-25T13:04:47.067Z",
+      "status": "PASS",
+      "summary": "9 event(s) read; fired: ['DET-PAY-006']; expected: ['DET-PAY-006']",
+      "title": "Six approvals with a session token but no device key"
+    },
+    {
+      "control_id": "EX-APPR-002",
+      "evidence": [
+        {
+          "path": "evidence/EX-APPR-002/command.txt",
+          "sha256": "3c7dcba3921ef166a2bd3c20f3439b0ddca3da162de3d4a1cfd00a8ff741b7a7"
+        },
+        {
+          "path": "evidence/EX-APPR-002/events.jsonl",
+          "sha256": "0b056815c5ba8f29727a298411df3ab4ce6b129505c000728bf09ddbe386dded"
+        },
+        {
+          "path": "evidence/EX-APPR-002/alerts.json",
+          "sha256": "36d0e642c014bed6710fed027bafb9298a8ba96210243e9b35fdced5d1bb9483"
+        }
+      ],
+      "exception": null,
+      "family": "detection",
+      "finished_at": "2026-12-25T13:04:55.156Z",
+      "observations": [
+        {
+          "expected": 0,
+          "name": "traffic command exits 0",
+          "note": "",
+          "observed": 0,
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-001 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-002 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-003 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-004 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-005 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "no alert",
+          "name": "DET-PAY-006 stays silent",
+          "note": "",
+          "observed": "0 alert(s)",
+          "ok": true
+        },
+        {
+          "expected": "alert",
+          "name": "DET-PAY-007 fires",
+          "note": "condition met after 5 matching event(s), 0.106 s",
+          "observed": "1 alert(s)",
+          "ok": true
+        }
+      ],
+      "references": [
+        "Replay of an approval / double-spend race"
+      ],
+      "severity": "medium",
+      "started_at": "2026-12-25T13:04:51.476Z",
+      "status": "PASS",
+      "summary": "11 event(s) read; fired: ['DET-PAY-007']; expected: ['DET-PAY-007']",
+      "title": "Eight approvals of a transfer that is already closed"
+    }
+  ],
+  "run_id": "20261225T130239Z-exercise-payproof-7c9617"
+}
