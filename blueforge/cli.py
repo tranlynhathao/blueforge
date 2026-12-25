@@ -5,6 +5,9 @@
     blueforge verify --environment local       execute controls, record evidence, render report
     blueforge init --project NAME --out DIR    write a profile for another running Compose project
     blueforge verify --profile DIR             execute that profile's controls against that project
+    blueforge detect --profile DIR --since 15m evaluate the profile's detection rules on recent logs (or --input FILE)
+    blueforge detect-test --profile DIR        replay recorded events: every rule must fire and stay silent as recorded
+    blueforge exercise --profile DIR           run traffic against the project and compare the rules that fired
     blueforge drill --scenario waf             run a controlled detection drill
     blueforge report --run-id <id>             re-render a report and re-verify evidence integrity
     blueforge runs                             list recorded runs
@@ -53,6 +56,16 @@ def cmd_validate(args) -> int:
         ctx = load_profile(args.profile)
         controls = load_all(ctx.spec_root)
         print(f"profile {ctx.env_name}: {len(controls)} controls are valid for project root {ctx.repo_root}")
+        from .events import load_sources
+        from .exercise import load_exercises, rules_of
+
+        rules, sources = rules_of(ctx.spec_root), load_sources(ctx.env)
+        missing = sorted({r.source for r in rules.values()} - set(sources))
+        if missing:
+            raise SpecError(f"detection rules read source(s) {missing} that environment.yaml does not describe")
+        if rules:
+            n = len(load_exercises(ctx.spec_root, rules)) if (ctx.spec_root / "exercises.yaml").is_file() else 0
+            print(f"profile {ctx.env_name}: {len(rules)} detection rules, {len(sources)} event sources, {n} exercises")
         return ExitCode.OK
     controls = load_all(REPO_ROOT)
     rules = load_rules(REPO_ROOT / "detections")
@@ -89,6 +102,52 @@ def cmd_verify(args) -> int:
     if problems:
         return ExitCode.EVIDENCE_INVALID
     return aggregate_exit_code([r.status for r in results], strict=args.strict)
+
+
+def cmd_detect(args) -> int:
+    from .exercise import rules_of, scan
+
+    ctx = _context(args)
+    rules = rules_of(ctx.spec_root)
+    if args.rule:
+        unknown = sorted(set(args.rule) - set(rules))
+        if unknown:
+            _p(f"unknown rule id(s): {unknown}")
+            return ExitCode.INVALID_SPEC
+        rules = {rid: rules[rid] for rid in args.rule}
+    found = scan(ctx, rules, None if args.input else args.since, args.input)
+    print(json.dumps({"rules": sorted(rules), **found.summary()}, indent=2, default=str))
+    return ExitCode.CONTROL_FAILED if found.alerts and args.fail_on_alert else ExitCode.OK
+
+
+def cmd_detect_test(args) -> int:
+    from .exercise import replay_recordings
+
+    ctx = _context(args)
+    results = replay_recordings(ctx.spec_root, ctx.env)
+    print(json.dumps(results, indent=2))
+    statuses = {r["status"] for r in results}
+    if "FAIL" in statuses:
+        return ExitCode.CONTROL_FAILED
+    return ExitCode.CHECK_ERROR if "UNTESTED" in statuses and args.strict else ExitCode.OK
+
+
+def cmd_exercise(args) -> int:
+    from .exercise import run_exercises
+    from .report import render
+
+    ctx = _context(args)
+    store, results = run_exercises(ctx, args.runs_dir, set(args.only) if args.only else None, progress=_p)
+    report, problems = render(args.runs_dir, store.run_id)
+    counts = {s.value: sum(1 for r in results if r.status == s) for s in Status}
+    print(
+        json.dumps(
+            {"run_id": store.run_id, "counts": counts, "report": str(report), "integrity_problems": problems}, indent=2
+        )
+    )
+    if problems:
+        return ExitCode.EVIDENCE_INVALID
+    return aggregate_exit_code([r.status for r in results])
 
 
 def cmd_init(args) -> int:
@@ -295,6 +354,21 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--control", "-c", action="append", help="run only this control id (repeatable)")
     v.add_argument("--strict", action="store_true", help="treat NOT_TESTED as a failure")
     v.set_defaults(fn=cmd_verify)
+    dt = sub.add_parser("detect", parents=[profile], help="evaluate detection rules on recent logs or a file")
+    dt.add_argument("--environment", "-e", default="local")
+    dt.add_argument("--since", default="15m", help="how far back to read the service logs (15m, 2h, RFC 3339 UTC)")
+    dt.add_argument("--input", type=Path, help="read this file of JSON lines instead of the service logs")
+    dt.add_argument("--rule", "-r", action="append", help="evaluate only this rule id (repeatable)")
+    dt.add_argument("--fail-on-alert", action="store_true", help="exit 1 when any rule fires")
+    dt.set_defaults(fn=cmd_detect)
+    tt = sub.add_parser("detect-test", parents=[profile], help="replay the recorded events of every rule")
+    tt.add_argument("--environment", "-e", default="local")
+    tt.add_argument("--strict", action="store_true", help="a rule without both kinds of recording is an error")
+    tt.set_defaults(fn=cmd_detect_test)
+    ex = sub.add_parser("exercise", parents=[profile], help="run the profile's traffic exercises (loopback only)")
+    ex.add_argument("--environment", "-e", default="local")
+    ex.add_argument("--only", "-o", action="append", help="run only this exercise id (repeatable)")
+    ex.set_defaults(fn=cmd_exercise)
     d = sub.add_parser("drill")
     d.add_argument("--scenario", "-s", required=True, choices=list(SCENARIOS))
     d.add_argument("--environment", "-e", default="local")
