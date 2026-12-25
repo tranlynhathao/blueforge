@@ -1,0 +1,20 @@
+id: DET-PAY-003
+kind: threshold
+title: One source fails to sign in many times in a minute
+source: audit
+severity: medium
+match:
+  audit.action: LOGIN
+  audit.outcome: DENIED
+group_by: source
+threshold: 8
+window_seconds: 60
+rationale: >
+  One password tried on many usernames never reaches the five-failure lock of
+  any single account, and unknown usernames have no account at all. The source
+  address is the only thing those failures share.
+false_positives:
+  - Many users behind one address (an office, a mobile carrier) at a busy time.
+evasion:
+  - Changing the source address between attempts.
+  - Fewer than eight failures a minute.

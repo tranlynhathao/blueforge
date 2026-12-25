@@ -1,0 +1,23 @@
+id: DET-PAY-001
+kind: threshold
+title: One account is refused many objects in a minute
+source: audit
+severity: medium
+match:
+  audit.outcome: DENIED
+  audit.reason: [foreign_transfer, not_found, not_found_or_foreign, source_not_owned]
+group_by: audit.user_id
+threshold: 5
+window_seconds: 60
+rationale: >
+  The client only shows a user their own transfers and accounts, so a signed-in
+  account that is refused five objects in a minute is guessing identifiers or
+  walking a list of them (OWASP API1:2023, broken object level authorization).
+  The API already answers 404 to each; the rule exists so that someone looks at
+  the account. It counts events, because the log holds no identifier for an
+  object that does not exist.
+false_positives:
+  - A client that keeps polling a transfer after it was removed.
+evasion:
+  - Fewer than five refusals a minute (see DET-PAY-002 for identifiers that exist).
+  - Spreading the requests over several accounts.

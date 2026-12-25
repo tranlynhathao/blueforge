@@ -16,3 +16,10 @@ edge:
   server_name: 127.0.0.1
   connect_address: 127.0.0.1
   http_port: 8080
+# Where the detection rules read their events (detections/*.yaml, "source:").
+event_sources:
+  audit:
+    service: app
+    ts_field: "@timestamp"
+    where:
+      logger_name: payproof.audit

@@ -1,0 +1,56 @@
+# Traffic run against the PayProof lab by `blueforge exercise --profile profiles/payproof`.
+# After each command the detection rules are evaluated on the events PayProof
+# logged for it. Rules in expect_fire must raise an alert; every other rule
+# must stay silent. Loopback only.
+exercises:
+  - id: EX-USE-001
+    title: Ordinary use by two users, with a mistyped password and a stale link
+    technique: baseline (no attack)
+    command: [python3, traffic.py, ordinary]
+    expect_fire: []
+    note: Anything that fires here would page someone for normal behaviour.
+
+  - id: EX-ENUM-001
+    title: Fast guessing of transfer and account identifiers by one account
+    technique: "OWASP API1:2023 Broken Object Level Authorization"
+    command: [python3, traffic.py, enumerate-fast, --count, "12"]
+    expect_fire: [DET-PAY-001]
+
+  - id: EX-ENUM-002
+    title: Slow requests for three existing transfers of another user
+    technique: "OWASP API1:2023, paced under the per-minute rule"
+    command: [python3, traffic.py, enumerate-slow, --gap, "20"]
+    timeout_seconds: 180
+    expect_fire: [DET-PAY-002]
+    note: DET-PAY-001 is expected to miss this; the hour-long rule is what catches it.
+
+  - id: EX-AUTH-001
+    title: One guessed password tried on sixteen usernames
+    technique: "MITRE ATT&CK T1110.003 Password Spraying"
+    command: [python3, traffic.py, spray, --count, "12"]
+    expect_fire: [DET-PAY-003]
+    note: No account locks, so the per-account lock rule must stay silent.
+
+  - id: EX-AUTH-002
+    title: Six wrong passwords for one account
+    technique: "MITRE ATT&CK T1110.001 Password Guessing"
+    command: [python3, traffic.py, lock-account]
+    expect_fire: [DET-PAY-004]
+
+  - id: EX-AUTH-003
+    title: Twelve well-formed tokens that were never issued
+    technique: "OWASP API2:2023 Broken Authentication (token guessing)"
+    command: [python3, traffic.py, invalid-tokens, --count, "12"]
+    expect_fire: [DET-PAY-005]
+
+  - id: EX-APPR-001
+    title: Six approvals with a session token but no device key
+    technique: "Stolen session: transaction signing bypass attempt"
+    command: [python3, traffic.py, forge-approval, --count, "6"]
+    expect_fire: [DET-PAY-006]
+
+  - id: EX-APPR-002
+    title: Eight approvals of a transfer that is already closed
+    technique: "Replay of an approval / double-spend race"
+    command: [python3, traffic.py, replay-approval, --count, "8"]
+    expect_fire: [DET-PAY-007]
