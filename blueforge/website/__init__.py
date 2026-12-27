@@ -40,6 +40,7 @@ from ..publish import verify_published
 INERT_SUFFIXES = {".json", ".jsonl", ".txt"}
 REPO_URL = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 CI_RUN_URL = re.compile(r"^(https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/actions/runs/\d+(/attempts/\d+)?$")
+FULL_SHA = re.compile(r"[0-9a-f]{40}")
 # "oidc-claims" is a cloud-verify run with claims_only=true: no AWS call, shown apart
 CI_WORKFLOWS = {"ci", "cloud-verify", "oidc-claims"}
 
@@ -473,7 +474,16 @@ class Builder:
                 self.problems.append(f"evidence/ci-runs.json: unknown workflow {r.get('workflow')!r}")
             if r.get("conclusion") not in {"success", "failure", "cancelled"}:
                 self.problems.append(f"evidence/ci-runs.json: invalid conclusion {r.get('conclusion')!r}")
-            if not git(self.root, "rev-parse", "--verify", "--quiet", f"{r.get('commit', '')}^{{commit}}"):
+            commit = str(r.get("commit", ""))
+            if "pull_request" in r:
+                # the head of a pull request that was never merged is not in
+                # this history, and its branch goes away with the pull request
+                number = r["pull_request"]
+                if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+                    self.problems.append(f"evidence/ci-runs.json: invalid pull_request {number!r}")
+                if not FULL_SHA.fullmatch(commit):
+                    self.problems.append(f"evidence/ci-runs.json: not a full commit id: {commit!r}")
+            elif not git(self.root, "rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}"):
                 self.problems.append(f"evidence/ci-runs.json: unknown commit {r.get('commit')}")
         return runs
 
