@@ -127,6 +127,10 @@ failed, 2 check error, 3 invalid spec, 4 evidence integrity failure.
   HIGH CVEs in the Go standard library of the sample API. Rebuilt with Go
   1.27.5; 16 of 16 pass again. A clean scan is true for the day it ran.
   [`docs/FINDINGS.md`](docs/FINDINGS.md)
+- **FND-003, closed.** On a lab kept for 25 days, TLS-001 failed: the 30-day
+  certificate had 5 days left and could only be replaced together with the
+  database passwords. `make up` now renews it alone and checks that the edge
+  serves it. [`docs/FINDINGS.md`](docs/FINDINGS.md)
 - **WAF-TUNE-001.** Paranoia level 2 blocked 5 of 15 legitimate requests, all
   on the free-text transfer memo. A scoped exclusion (7 rules, one argument,
   one endpoint) removed them while all attacks stayed blocked, including the

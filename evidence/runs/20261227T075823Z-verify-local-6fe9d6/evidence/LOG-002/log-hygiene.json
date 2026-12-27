@@ -1,0 +1,15 @@
+{
+  "api": {
+    "lines_scanned": 52,
+    "secret_labels_found": []
+  },
+  "db": {
+    "lines_scanned": 12,
+    "secret_labels_found": []
+  },
+  "edge": {
+    "lines_scanned": 69,
+    "secret_labels_found": []
+  },
+  "method": "authenticated requests with real local tokens plus a random canary in a password query parameter; logs scanned for exact values and credential patterns"
+}

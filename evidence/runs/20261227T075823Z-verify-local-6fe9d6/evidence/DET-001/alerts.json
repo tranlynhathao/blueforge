@@ -1,0 +1,26 @@
+{
+  "alerts": [
+    {
+      "actor": "usr_mallory",
+      "count": 5,
+      "events": 5,
+      "fired_at_event": "2026-12-27T07:58:36.312109+00:00",
+      "first_event": "2026-12-27T07:58:36.276698+00:00",
+      "reasons": [
+        "account_not_found",
+        "not_owner"
+      ],
+      "request_ids": [
+        "1b4e53f51b5ff86614feabc504d9c527",
+        "119d985449462877b837248f1d03eff3",
+        "dac2451b25e49e6a8e2c9e92079f104e",
+        "f26e933c25f6bc30a56c568069cd4846",
+        "9e7c2475505d0379a23d706d60a5a7d0"
+      ],
+      "rule_id": "DET-APP-001",
+      "severity": "medium",
+      "title": "Repeated object-level authorization denials by one actor"
+    }
+  ],
+  "rule": "DET-APP-001"
+}

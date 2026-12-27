@@ -34,6 +34,19 @@ retest run that is committed under `evidence/runs/`.
 | Retest | Run `20261224T110321Z-verify-local-310a66`, commit `cbb1895`: both images CRITICAL 0, HIGH 0; all 16 local controls pass |
 | Residual risk | The same will happen again. A passing VUL-001 is true for the day it ran; the README's 16 of 16 names dated runs for that reason. The CI workflow now also runs every Monday, so a new CVE fails a run within a week; it reports the problem and does not rebuild on a newer base by itself, and the schedule starts only once the workflow is on the default branch |
 
+## FND-003: the local lab certificate expired with no way to renew it alone
+
+| | |
+|---|---|
+| Status | **Closed** (retest passed) |
+| Discovered by | TLS-001 (TLS inspection of the edge), run `20261227T075823Z-verify-local-6fe9d6`, commit `83bc697`: 15 of 16 local controls pass. Certificate validity remaining: 5 days, expected at least 7 |
+| Asset | `.secrets/tls.crt`, the self-signed certificate of the local edge, issued on 2026-12-02 for 30 days |
+| Severity | LOW. A lab certificate that nobody trusts; the pattern is what matters, because an expired certificate is an outage on a real edge |
+| Root cause | `make secrets` issued the certificate once and kept it. Only `--force` replaced it, and that also replaces the database passwords the existing volume was initialised with, so the documented way out breaks the lab. CI never saw this: every run starts from a new certificate |
+| Remediation | `scripts/gen-local-secrets.sh` renews the certificate alone when under 10 days remain (commit `ecbe38b`). `make up` reloads the edge and waits until it serves the certificate on disk, failing otherwise (commit `98959f5`) |
+| Retest | A running lab given a certificate with 5 days left: TLS-001 fails, `make up` renews it, TLS-001 passes, database password unchanged. Run `20261227T080240Z-verify-local-45aef0`, commit `98959f5`: all 16 local controls pass, 29 days remaining |
+| Residual risk | Renewal happens only when someone runs `make up`. A lab left running past the date serves an expired certificate; TLS-001 reports it from 7 days before. The AWS variant issues a 14-day server certificate with the same property and has not been deployed |
+
 ## OBS-001: Docker keeps inactive port bindings on internal-only networks
 
 Not a vulnerability in this deployment; recorded because it changed how a
