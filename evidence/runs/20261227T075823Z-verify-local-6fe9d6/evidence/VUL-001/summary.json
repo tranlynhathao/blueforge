@@ -1,0 +1,40 @@
+{
+  "blueforge/edge:local": {
+    "blocking": [],
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "LOW": 0,
+      "MEDIUM": 6,
+      "UNKNOWN": 0
+    },
+    "image_id": "sha256:ddeace19d44bb9bd3e7a493a39d3043262089751ffa2ccc98ef46b9f32a70bc1",
+    "os": {
+      "Family": "alpine",
+      "Name": "3.24.4"
+    },
+    "repo_digests": [
+      "blueforge/edge@sha256:ddeace19d44bb9bd3e7a493a39d3043262089751ffa2ccc98ef46b9f32a70bc1"
+    ],
+    "unfixed_at_threshold": []
+  },
+  "blueforge/sample-api:local": {
+    "blocking": [],
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "UNKNOWN": 0
+    },
+    "image_id": "sha256:dd0bcf07f6bfbf283452b88b3db2fa43fbf5dba8d98f0c7fd1228fa1c3e06b8a",
+    "os": {
+      "Family": "debian",
+      "Name": "13.8"
+    },
+    "repo_digests": [
+      "blueforge/sample-api@sha256:dd0bcf07f6bfbf283452b88b3db2fa43fbf5dba8d98f0c7fd1228fa1c3e06b8a"
+    ],
+    "unfixed_at_threshold": []
+  }
+}

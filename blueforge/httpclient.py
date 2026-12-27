@@ -3,6 +3,10 @@
 It verifies the server certificate against the environment's CA bundle and
 sends SNI for the configured hostname while connecting to a fixed address, so
 local runs do not depend on /etc/hosts and never disable verification.
+
+An environment may set ``edge.scheme: http`` for a service that has no TLS
+listener (a lab API on loopback). Certificate verification is never turned
+off: the choice is between verified HTTPS and declared plain HTTP.
 """
 
 from __future__ import annotations
@@ -58,10 +62,13 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 class EdgeClient:
     def __init__(self, ctx: RunContext) -> None:
         edge = ctx.env.get("edge") or {}
+        self.scheme = edge.get("scheme", "https")
+        if self.scheme not in ("https", "http"):
+            raise CheckPrerequisiteMissing(f"environment edge.scheme must be https or http, not {self.scheme!r}")
         try:
             self.server_name = edge["server_name"]
             self.connect_addr = edge.get("connect_address", edge["server_name"])
-            self.port = int(edge.get("https_port", 443))
+            self.port = int(edge.get("https_port", 443) if self.scheme == "https" else edge["http_port"])
         except KeyError as e:
             raise CheckPrerequisiteMissing(f"environment edge.{e.args[0]} not configured") from e
         self.ctx = ctx
@@ -76,7 +83,12 @@ class EdgeClient:
 
     @property
     def base_url(self) -> str:
-        return f"https://{self.server_name}:{self.port}"
+        return f"{self.scheme}://{self.server_name}:{self.port}"
+
+    def _connection(self) -> http.client.HTTPConnection:
+        if self.scheme == "http":
+            return http.client.HTTPConnection(self.connect_addr, self.port, timeout=self.timeout)
+        return _PinnedHTTPSConnection(self.server_name, self.connect_addr, self.port, self.ssl, self.timeout)
 
     def request(
         self,
@@ -100,7 +112,9 @@ class EdgeClient:
             )
             hdrs.setdefault("Content-Type", "application/json")
         hdrs.update(headers or {})
-        conn = _PinnedHTTPSConnection(self.server_name, self.connect_addr, self.port, self.ssl, self.timeout)
+        if self.scheme == "http":
+            hdrs.setdefault("Host", f"{self.server_name}:{self.port}")
+        conn = self._connection()
         sent = time.time()
         t0 = time.perf_counter()
         try:

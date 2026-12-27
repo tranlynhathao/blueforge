@@ -8,23 +8,24 @@ from pathlib import Path
 
 from . import __version__
 from .checks import REGISTRY
-from .context import RunContext, host_platform, source_revision, tool_versions
+from .context import REPO_ROOT, RunContext, host_platform, source_revision, tool_versions
 from .evidence import EvidenceStore, new_run_id, utcnow
 from .model import CheckOutcome, CheckPrerequisiteMissing, ControlResult, Status
 from .spec import Control, load_controls
 
 
-def control_files(repo_root: Path) -> list[Path]:
-    return sorted((repo_root / "controls").glob("*.yaml"))
+def control_files(root: Path) -> list[Path]:
+    """Control files under ``root/controls``; root is the repository, or a profile directory."""
+    return sorted((root / "controls").glob("*.yaml"))
 
 
-def load_all(repo_root: Path) -> list[Control]:
-    return load_controls(control_files(repo_root), REGISTRY)
+def load_all(root: Path) -> list[Control]:
+    return load_controls(control_files(root), REGISTRY)
 
 
-def spec_digest(repo_root: Path) -> str:
+def spec_digest(root: Path) -> str:
     h = hashlib.sha256()
-    for p in control_files(repo_root):
+    for p in control_files(root):
         h.update(p.name.encode())
         h.update(p.read_bytes())
     return h.hexdigest()
@@ -112,11 +113,15 @@ def run_verify(
         "started_at": utcnow(),
         "blueforge_version": __version__,
         "source": source_revision(ctx.repo_root),
-        "control_spec_sha256": spec_digest(ctx.repo_root),
+        "control_spec_sha256": spec_digest(ctx.spec_root),
         "platform": host_platform(),
         "tools": tool_versions(),
         "selected_controls": sorted(only) if only else "all",
     }
+    if ctx.profile_dir:
+        # "source" is then the audited project; keep the revision of the tool too.
+        meta["profile"] = {"name": ctx.env_name, "compose_project": ctx.env.get("compose_project")}
+        meta["blueforge_source"] = source_revision(REPO_ROOT)
     store.write_json("run.json", meta)
     results = []
     for c in controls:

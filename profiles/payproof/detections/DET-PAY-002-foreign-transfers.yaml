@@ -1,0 +1,22 @@
+id: DET-PAY-002
+kind: threshold
+title: One account asks for several transfers that belong to other users
+source: audit
+severity: high
+match:
+  audit.outcome: DENIED
+  audit.reason: foreign_transfer
+group_by: audit.user_id
+distinct: audit.transfer_id
+threshold: 3
+window_seconds: 3600
+rationale: >
+  A transfer identifier is a random UUID. Asking for one that exists and
+  belongs to someone else means the caller holds an identifier it was never
+  given: a leak, a shared screenshot, or another flaw that lists them. Three
+  different ones in an hour is not a typing mistake, and the long window
+  catches a caller that stays under the per-minute rule.
+false_positives:
+  - Support staff using a customer account to look at transfers reported by others.
+evasion:
+  - Fewer than three foreign transfers per account per hour.

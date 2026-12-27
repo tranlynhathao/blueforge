@@ -1,0 +1,18 @@
+$ gitleaks git --no-banner --redact --report-format json --report-path /var/folders/85/x1zwmt_n01nbrs89f3txmsgw0000gn/T/blueforge-gitleaks-nz3l7rji/report.json --exit-code 3 --config <repo>/.gitleaks.toml <repo>
+# exit 0
+--- stdout ---
+
+--- stderr ---
+[90m2:58PM[0m [32mINF[0m [1m172 commits scanned.[0m
+[90m2:58PM[0m [32mINF[0m [1mscanned ~6145445 bytes (6.15 MB) in 1.02s[0m
+[90m2:58PM[0m [32mINF[0m [1mno leaks found[0m
+
+
+$ gitleaks dir --no-banner --redact --report-format json --report-path /var/folders/85/x1zwmt_n01nbrs89f3txmsgw0000gn/T/blueforge-gitleaks-nz3l7rji/report.json --exit-code 3 --config <repo>/.gitleaks.toml <repo>
+# exit 0
+--- stdout ---
+
+--- stderr ---
+[90m2:58PM[0m [32mINF[0m [1mscanned ~13766615 bytes (13.77 MB) in 3.59s[0m
+[90m2:58PM[0m [32mINF[0m [1mno leaks found[0m
+

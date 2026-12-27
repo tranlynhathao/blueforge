@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -44,6 +45,14 @@ class RunContext:
     redactor: Redactor
     secrets: dict[str, str] = field(default_factory=dict)
     command_log: list[CommandResult] = field(default_factory=list)
+    # Set for a profile: the audited project is not this repository, and its
+    # controls live beside the profile's environment.yaml.
+    profile_dir: Path | None = None
+
+    @property
+    def spec_root(self) -> Path:
+        """Directory that holds ``controls/``: the profile, else the repository."""
+        return self.profile_dir or self.repo_root
 
     @property
     def kind(self) -> str:
@@ -162,15 +171,59 @@ class RunContext:
 # linux-lab: isolated Amazon Linux container for the Ansible baseline.
 # aws: the deployed lab account.
 ENV_KINDS = frozenset({"local", "linux-lab", "aws"})
+MAX_SECRET_FILE = 64 * 1024
 
 
 def load_environment(name: str, repo_root: Path = REPO_ROOT) -> RunContext:
     path = repo_root / "environments" / f"{name}.yaml"
     if not path.is_file():
         raise EnvironmentError_(f"unknown environment {name!r} ({path} not found)")
+    return _context(name, _read_environment(path), repo_root)
+
+
+PROFILE_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+
+
+def load_profile(profile_dir: Path) -> RunContext:
+    """Load a profile: a directory with ``environment.yaml`` and ``controls/``
+    that describes a Compose project kept somewhere else on this machine.
+
+    ``project_root`` is the checkout of the audited project (relative paths are
+    resolved against the profile directory). Every command of a run starts
+    there, so the Git, Compose and scanner checks look at that project and
+    not at BlueForge."""
+    profile_dir = profile_dir.resolve()
+    path = profile_dir / "environment.yaml"
+    if not path.is_file():
+        raise EnvironmentError_(f"{profile_dir} is not a profile (environment.yaml not found)")
+    env = _read_environment(path)
+    if env["kind"] != "local":
+        raise EnvironmentError_(f"{path}: a profile audits a local Compose project; 'kind' must be local")
+    name = env.get("name", profile_dir.name)
+    if not isinstance(name, str) or not PROFILE_NAME.match(name):
+        raise EnvironmentError_(f"{path}: 'name' must match {PROFILE_NAME.pattern} (got {name!r})")
+    root = env.get("project_root")
+    if not isinstance(root, str) or not root:
+        raise EnvironmentError_(f"{path}: 'project_root' is required")
+    project_root = (profile_dir / root).resolve()
+    if not project_root.is_dir():
+        raise EnvironmentError_(f"{path}: project_root {project_root} is not a directory")
+    if not (profile_dir / "controls").is_dir():
+        raise EnvironmentError_(f"{profile_dir}: controls/ not found")
+    ctx = _context(name, env, project_root, every_secret_file=True)
+    ctx.profile_dir = profile_dir
+    ctx.redactor.add_path(str(profile_dir), "<profile>")
+    return ctx
+
+
+def _read_environment(path: Path) -> dict[str, Any]:
     env = yaml.safe_load(path.read_text())
     if not isinstance(env, dict) or env.get("kind") not in ENV_KINDS:
         raise EnvironmentError_(f"{path}: 'kind' must be one of {sorted(ENV_KINDS)}")
+    return env
+
+
+def _context(name: str, env: dict[str, Any], repo_root: Path, every_secret_file: bool = False) -> RunContext:
     redactor = Redactor()
     redactor.add_path(str(repo_root.resolve()), "<repo>")
     redactor.add_path(str(Path.home()), "~")
@@ -188,10 +241,16 @@ def load_environment(name: str, repo_root: Path = REPO_ROOT) -> RunContext:
         d = (repo_root / sdir).resolve()
         if d.is_dir():
             for f in sorted(d.iterdir()):
-                if f.is_file() and f.name.startswith(("token_", "db_")):
+                if not f.is_file():
+                    continue
+                if f.name.startswith(("token_", "db_")):
                     value = f.read_text().strip()
                     secrets[f.name] = value
                     redactor.add(f.name, value)
+                elif every_secret_file and f.stat().st_size <= MAX_SECRET_FILE:
+                    # Another project names its secret files its own way: no
+                    # value in that directory may reach the evidence.
+                    redactor.add(f.name, f.read_text(errors="replace").strip())
             key = d / "tls.key"
             if key.is_file():
                 redactor.add("tls_key", key.read_text().strip())

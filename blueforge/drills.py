@@ -293,7 +293,7 @@ def run_drill(ctx: RunContext, runs_dir: Path, scenario: str, progress=None) -> 
         "started_at": utcnow(),
         "blueforge_version": __version__,
         "source": source_revision(ctx.repo_root),
-        "control_spec_sha256": spec_digest(ctx.repo_root),
+        "control_spec_sha256": spec_digest(ctx.spec_root),
         "platform": host_platform(),
         "tools": tool_versions(),
     }

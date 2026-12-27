@@ -1,0 +1,18 @@
+id: DET-PAY-007
+kind: threshold
+title: One account keeps approving transfers that are already closed
+source: audit
+severity: medium
+match:
+  audit.action: TRANSFER_APPROVE
+  audit.outcome: REJECTED
+  audit.reason: transfer_not_pending
+group_by: audit.user_id
+threshold: 5
+window_seconds: 60
+rationale: >
+  A transfer is approved once. Five approvals of closed transfers in a minute
+  is a replay of a captured approval or a race for a double payment. The API
+  executes each transfer once; the rule shows who is trying.
+false_positives:
+  - A client that retries without an idempotency key after a timeout.

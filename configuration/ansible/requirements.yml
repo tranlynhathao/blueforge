@@ -1,8 +1,23 @@
 # Versions verified with ansible-core 2.21.3 on 2026-12-03.
+# Each collection comes from its own repository at the commit of the release
+# tag, so an install needs GitHub only and gets exactly these files. Galaxy
+# was the source until 2026-12-27, when it answered 503 for hours and no
+# check that needs Ansible could run. A dependency of a collection has to be
+# listed here too, or the installer asks Galaxy for it.
 collections:
-  - name: community.docker   # docker connection for the container lab
-    version: "5.2.2"
-  - name: amazon.aws         # aws_ssm connection for the EC2 host
-    version: "11.4.0"
-  - name: ansible.posix      # sysctl
-    version: "2.2.2"
+  # docker connection for the container lab (5.2.2)
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: 44812d46a5072eec78175a41a1100ee77218c8a2
+  # required by community.docker (community.library_inventory_filtering_v1 1.1.5)
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 5f70dd8678885157cb186e8b64382a30cab3e12f
+  # aws_ssm connection for the EC2 host (11.4.0)
+  - name: https://github.com/ansible-collections/amazon.aws.git
+    type: git
+    version: 8ff76a823b69d888e2306265f5bd91796bf81cbd
+  # sysctl (2.2.2)
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e98d9a0756458be1ac710988498000973889075c

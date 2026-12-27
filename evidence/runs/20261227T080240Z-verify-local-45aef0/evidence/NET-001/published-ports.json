@@ -1,0 +1,20 @@
+{
+  "api": {
+    "configured": [],
+    "effective": []
+  },
+  "db": {
+    "configured": [],
+    "effective": []
+  },
+  "edge": {
+    "configured": [
+      "127.0.0.1:8080->8080/tcp",
+      "127.0.0.1:8443->8443/tcp"
+    ],
+    "effective": [
+      "127.0.0.1:8080->8080/tcp",
+      "127.0.0.1:8443->8443/tcp"
+    ]
+  }
+}

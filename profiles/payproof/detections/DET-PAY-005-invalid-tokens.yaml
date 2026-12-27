@@ -1,0 +1,19 @@
+id: DET-PAY-005
+kind: threshold
+title: One source sends many tokens that are not valid
+source: audit
+severity: medium
+match:
+  audit.action: TOKEN
+  audit.reason: invalid_token
+group_by: source
+threshold: 10
+window_seconds: 60
+rationale: >
+  A client whose session expired sends its old token once or twice and signs
+  in again. Ten in a minute from one source is token guessing, a stolen token
+  used after it was revoked, or a scanner sending made-up credentials.
+false_positives:
+  - A broken client retrying with an expired token in a loop.
+evasion:
+  - Changing the source address.

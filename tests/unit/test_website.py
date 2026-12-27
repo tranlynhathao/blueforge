@@ -115,6 +115,39 @@ def test_ci_runs_require_an_actions_run_url(clone, tmp_path, url):
     assert any("not a GitHub Actions run URL" in p for p in problems(clone, tmp_path / "out"))
 
 
+RUN_URL = "https://github.com/someone/blueforge/actions/runs/1"
+ABSENT = "0123456789abcdef0123456789abcdef01234567"
+
+
+def ci_run_problems(clone, tmp_path, **fields):
+    run = {"workflow": "ci", "url": RUN_URL, "conclusion": "success", **fields}
+    (clone / "evidence/ci-runs.json").write_text(json.dumps([run]))
+    return [p for p in problems(clone, tmp_path / "out") if "ci-runs.json" in p]
+
+
+def test_a_ci_run_must_cite_a_commit_of_this_history(clone, tmp_path):
+    assert any("unknown commit" in p for p in ci_run_problems(clone, tmp_path, commit=ABSENT))
+
+
+def test_a_run_on_an_unmerged_pull_request_may_cite_a_commit_outside_the_history(clone, tmp_path):
+    run = {"workflow": "ci", "url": RUN_URL, "conclusion": "success", "commit": ABSENT, "pull_request": 2}
+    (clone / "evidence/ci-runs.json").write_text(json.dumps([run]))
+    assert (build_site(clone, tmp_path / "out") / "ci.html").is_file()
+
+
+@pytest.mark.parametrize(
+    ("fields", "problem"),
+    [
+        ({"commit": "98cffa0", "pull_request": 2}, "not a full commit id"),
+        ({"commit": ABSENT, "pull_request": 0}, "invalid pull_request"),
+        ({"commit": ABSENT, "pull_request": True}, "invalid pull_request"),
+        ({"commit": ABSENT, "pull_request": "2"}, "invalid pull_request"),
+    ],
+)
+def test_a_pull_request_run_still_needs_a_number_and_a_full_commit_id(clone, tmp_path, fields, problem):
+    assert any(problem in p for p in ci_run_problems(clone, tmp_path, **fields))
+
+
 def test_repo_url_must_be_a_plain_github_repository():
     with pytest.raises(ValueError):
         Builder(REPO_ROOT, 'https://github.com/a/b" onmouseover="x')

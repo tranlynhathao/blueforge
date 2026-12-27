@@ -1,0 +1,17 @@
+id: DET-PAY-004
+kind: threshold
+title: A sign-in is refused because the account is locked
+source: audit
+severity: low
+match:
+  audit.outcome: DENIED
+  audit.reason: account_locked
+group_by: audit.user_id
+threshold: 1
+window_seconds: 900
+rationale: >
+  The lock means five wrong passwords were already sent for this account. One
+  alert per account per lock period tells who is being targeted, and whether
+  the owner is now shut out of their money.
+false_positives:
+  - A user who forgot their password.

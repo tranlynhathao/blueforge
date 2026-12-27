@@ -1,0 +1,22 @@
+id: DET-PAY-006
+kind: threshold
+title: One account has several approvals refused
+source: audit
+severity: high
+match:
+  audit.action: TRANSFER_APPROVE
+  audit.outcome: DENIED
+group_by: audit.user_id
+threshold: 3
+window_seconds: 600
+rationale: >
+  Approval is the step that moves money, and it needs a signature from a key
+  registered on the user's device. A session that keeps sending approvals the
+  server refuses holds the token but not the key: a stolen session, or someone
+  testing whether the signature is really checked. Every refusal counts (bad
+  signature, unknown or revoked device, closed or unknown challenge, a transfer
+  of someone else), so a new refusal reason is covered without editing the rule.
+false_positives:
+  - A user who changed the transfer in one tab and approves the old challenge in another.
+evasion:
+  - Fewer than three refused approvals per account in ten minutes.

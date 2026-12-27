@@ -32,7 +32,8 @@ Each track is a separate claim; results are never combined across them.
 | CI (GitHub Actions) | **Runs on GitHub**: lint and unit tests, full-history secret scan, the Ansible baseline in an AL2023 container, and the local stack with strict verification, drills and negative tests. Every run, including the failed and cancelled first attempts, is listed with its commit and conclusion | [`evidence/ci-runs.json`](evidence/ci-runs.json) |
 | Independent review | Seven review sessions run by an AI model, not by a person, and not a human audit; the last two were short pre-deployment checks. Every High or blocking finding fixed except one closed only after apply (policies rendered at apply time are checked right after apply); open items listed | [`docs/REVIEW_FINDINGS.md`](docs/REVIEW_FINDINGS.md) |
 | Evidence website | **Published on GitHub Pages**: https://tranlynhathao.github.io/blueforge/. Built by the `pages` workflow from committed evidence (or locally with `make site`); the build refuses invalid evidence; accessibility checked with axe-core on every page | `blueforge/website/`, `scripts/axe-check.mjs` |
-| PayProof integration | **Not started.** The workload contract is defined; BlueForge runs on its own sample API | [`docs/WORKLOAD_CONTRACT.md`](docs/WORKLOAD_CONTRACT.md) |
+| Another project (PayProof) | **Audited locally, 2026-12-24**: a generated profile of 8 baseline controls ran against PayProof's own Compose stack. The public release failed two (database container hardening, fixable image CVEs); after PayProof's fixes all eight pass. Running PayProof behind BlueForge's edge ([`docs/WORKLOAD_CONTRACT.md`](docs/WORKLOAD_CONTRACT.md)) is not started, so the WAF, logging and detection controls still run only on the sample API | [`docs/AUDIT_ANOTHER_PROJECT.md`](docs/AUDIT_ANOTHER_PROJECT.md), `profiles/payproof/recorded/` |
+| Detection on another project (PayProof) | **Measured locally, 2026-12-25**: seven threshold rules on PayProof's audit events. Eight traffic exercises (ordinary use and seven attack patterns, loopback only) raised exactly the expected alerts; PayProof's own 39 attack tests raised three of the seven rules; a two-object access-control check by an external tool raised none. Each rule has recorded events that must fire it and must not, replayed in the unit tests | `profiles/payproof/recorded/20261225T130239Z-exercise-payproof-7c9617`, [`docs/DETECTION_EXERCISES.md`](docs/DETECTION_EXERCISES.md) |
 
 ## Where to start
 
@@ -40,6 +41,8 @@ Each track is a separate claim; results are never combined across them.
 - How the system is built and where its trust boundaries are: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - One worked example of WAF false-positive tuning: [`docs/WAF_TUNING.md`](docs/WAF_TUNING.md).
 - A 10-minute local walkthrough with real commands: [`docs/DEMO.md`](docs/DEMO.md).
+- Running the controls on a Compose project of your own: [`docs/AUDIT_ANOTHER_PROJECT.md`](docs/AUDIT_ANOTHER_PROJECT.md).
+- Detection rules for that project, measured against attack traffic: [`docs/DETECTION_EXERCISES.md`](docs/DETECTION_EXERCISES.md).
 - The evidence itself: https://tranlynhathao.github.io/blueforge/ (or `make site`, then open `site/dist/index.html`); every status links to the run that produced it.
 
 ## What runs
@@ -120,6 +123,14 @@ failed, 2 check error, 3 invalid spec, 4 evidence integrity failure.
 - **FND-001, closed.** The pinned CRS image carried 9 fixable HIGH CVEs
   (busybox, OpenSSL). Patched at build time; retest shows 0 findings in both
   images. [`docs/FINDINGS.md`](docs/FINDINGS.md)
+- **FND-002, closed.** Eleven days after the release, VUL-001 failed on five
+  HIGH CVEs in the Go standard library of the sample API. Rebuilt with Go
+  1.27.5; 16 of 16 pass again. A clean scan is true for the day it ran.
+  [`docs/FINDINGS.md`](docs/FINDINGS.md)
+- **FND-003, closed.** On a lab kept for 25 days, TLS-001 failed: the 30-day
+  certificate had 5 days left and could only be replaced together with the
+  database passwords. `make up` now renews it alone and checks that the edge
+  serves it. [`docs/FINDINGS.md`](docs/FINDINGS.md)
 - **WAF-TUNE-001.** Paranoia level 2 blocked 5 of 15 legitimate requests, all
   on the free-text transfer memo. A scoped exclusion (7 rules, one argument,
   one endpoint) removed them while all attacks stayed blocked, including the
@@ -129,6 +140,16 @@ failed, 2 check error, 3 invalid spec, 4 evidence integrity failure.
   makes NET-001, NET-002, CTR-001 and DRF-001 fail as expected.
 - **OBS-001.** Docker keeps a configured port binding inactive on internal
   networks; NET-001 checks both configured and effective bindings.
+- **A second project.** `blueforge init` writes baseline controls for any
+  running Compose project. On PayProof they found an unhardened database
+  container and 36 fixable HIGH or CRITICAL entries in its two images that
+  its own release checks had not covered. [`docs/AUDIT_ANOTHER_PROJECT.md`](docs/AUDIT_ANOTHER_PROJECT.md)
+- **Detections that were run against what they describe.** Seven rules for
+  PayProof fire on fast and slow object enumeration, password spraying, a
+  locked account, token guessing and forged or replayed approvals, and stay
+  silent on ordinary use. Two of them exist because PayProof's own attack
+  tests raised nothing at the approval step; one careful access-control check
+  is still not detected. [`docs/DETECTION_EXERCISES.md`](docs/DETECTION_EXERCISES.md)
 
 ## Repository layout
 
@@ -139,6 +160,7 @@ detections/         detection rules; also the source for CloudWatch/EventBridge 
 edge/               Nginx templates, CRS exclusions, WAF corpus
 workloads/          sample API (Go) and database schema
 environments/       target environments (local, linux-lab, aws example; seeded insecure fixture)
+profiles/           controls for other Compose projects (generated by `blueforge init`)
 evidence/           published runs (verified, redacted, tied to a commit)
 docs/ runbooks/     architecture, contract, findings, tuning, exceptions, runbooks
 infra/ configuration/   Terraform and Ansible (baseline, deploy, audit)

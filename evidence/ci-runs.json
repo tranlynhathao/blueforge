@@ -88,14 +88,16 @@
     "url": "https://github.com/tranlynhathao/blueforge/actions/runs/48483119841",
     "commit": "7aab3a7a594b26e64ca69ca2312b659df6d30026",
     "conclusion": "success",
-    "note": "Pull-request run for Dependabot PR #1 (setup-uv 10.4.1 to 10.4.2): read-only, no secrets. The PR was left unmerged."
+    "note": "Pull-request run for Dependabot PR #1 (setup-uv 10.4.1 to 10.4.2): read-only, no secrets. The PR was left unmerged.",
+    "pull_request": 1
   },
   {
     "workflow": "ci",
     "url": "https://github.com/tranlynhathao/blueforge/actions/runs/48483138245",
     "commit": "98cffa0c1f53883a5abaa8e159ebf3e709156581",
     "conclusion": "success",
-    "note": "Pull-request run for Dependabot PR #2 (boto3 1.44.17 to 1.44.19): read-only, no secrets. The PR was left unmerged."
+    "note": "Pull-request run for Dependabot PR #2 (boto3 1.44.17 to 1.44.19): read-only, no secrets. The PR was left unmerged.",
+    "pull_request": 2
   },
   {
     "workflow": "ci",
