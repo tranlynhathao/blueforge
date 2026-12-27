@@ -10,9 +10,16 @@ secrets: ## Generate local-only secrets and TLS certificate in .secrets/
 
 # The edge reads its certificate at start and on reload only, so a certificate
 # that `secrets` just renewed needs the reload when the stack was already up.
+# The reload returns before the workers are replaced: wait until the edge
+# serves the certificate that is on disk, and fail if it never does.
 up: secrets ## Build and start the local stack (edge on 127.0.0.1:8443)
 	docker compose up -d --build --wait
 	docker compose exec -T edge nginx -s reload
+	@want=$$(openssl x509 -noout -fingerprint -sha256 -in .secrets/tls.crt); \
+	for _ in 1 2 3 4 5 6 7 8 9 10; do \
+	  got=$$(openssl s_client -connect 127.0.0.1:8443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256 2>/dev/null); \
+	  [ "$$got" = "$$want" ] && exit 0; sleep 1; \
+	done; echo "the edge does not serve the certificate in .secrets/tls.crt" >&2; exit 1
 
 down: ## Stop the stack and delete its volume
 	docker compose down -v --remove-orphans
