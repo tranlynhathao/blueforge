@@ -8,8 +8,11 @@ help:
 secrets: ## Generate local-only secrets and TLS certificate in .secrets/
 	./scripts/gen-local-secrets.sh
 
+# The edge reads its certificate at start and on reload only, so a certificate
+# that `secrets` just renewed needs the reload when the stack was already up.
 up: secrets ## Build and start the local stack (edge on 127.0.0.1:8443)
 	docker compose up -d --build --wait
+	docker compose exec -T edge nginx -s reload
 
 down: ## Stop the stack and delete its volume
 	docker compose down -v --remove-orphans

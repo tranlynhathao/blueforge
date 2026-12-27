@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Generates local-only secrets under .secrets/ (git-ignored). Re-running keeps
-# existing files unless --force is given. Nothing here is used in AWS.
+# existing files unless --force is given, except the TLS certificate, which is
+# replaced when it has under RENEW_BEFORE_DAYS left. Nothing here is used in AWS.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DIR=.secrets
@@ -21,7 +22,18 @@ for actor in alice bob mallory; do
   echo "usr_$actor:$digest" >> "$DIR/api_tokens"
 done
 
-if [[ ! -s "$DIR/tls.crt" || "$FORCE" == "--force" ]]; then
+# The certificate lasts 30 days and TLS-001 asks for 7 remaining, so a lab kept
+# for more than three weeks needs a new one. It is renewed alone: --force would
+# also replace the passwords the database volume was initialised with.
+RENEW_BEFORE_DAYS=10
+cert_is_current() {
+  [[ -s "$DIR/tls.crt" && -s "$DIR/tls.key" ]] &&
+    openssl x509 -checkend $((RENEW_BEFORE_DAYS * 86400)) -noout -in "$DIR/tls.crt" >/dev/null 2>&1
+}
+if [[ "$FORCE" == "--force" ]] || ! cert_is_current; then
+  if [[ -s "$DIR/tls.crt" && "$FORCE" != "--force" ]]; then
+    echo "the TLS certificate has under $RENEW_BEFORE_DAYS days left: renewing it"
+  fi
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 30 \
     -subj "/CN=blueforge.local" -addext "subjectAltName=DNS:blueforge.local,DNS:localhost,IP:127.0.0.1" \
     -keyout "$DIR/tls.key" -out "$DIR/tls.crt" 2>/dev/null
